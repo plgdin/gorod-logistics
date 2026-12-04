@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Lock } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
-import { CBW_DETAILS } from '../sop/sopData';
+import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
+import { CBW_DETAILS, REMOVAL_TYPES } from '../sop/sopData';
 import {
   createInwardJob,
   gateOut,
@@ -29,29 +30,32 @@ import {
 } from '../../lib/format';
 
 const inputClass =
-  'w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900 disabled:bg-slate-100';
-const labelClass = 'mb-1 block text-xs font-medium text-slate-700';
+  'h-10 w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 text-xs text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
+const textareaClass =
+  'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 py-2 text-xs text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
+const labelClass =
+  'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#5A5A5A]';
 const primaryButtonClass =
-  'inline-flex items-center justify-center rounded bg-[#852929] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#6e2222] disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[4px] bg-[#852929] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#6E2020] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 const secondaryButtonClass =
-  'inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100';
+  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[4px] border border-[#C1C1C1] bg-white px-4 text-xs font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]';
 
 const DialogError: React.FC<{ message: string | null }> = ({ message }) => {
   if (!message) return null;
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-900"
+      className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2.5 text-xs font-medium leading-relaxed text-[#852929]"
     >
-      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <span>{message}</span>
     </div>
   );
 };
 
 const DialogNotice: React.FC<{ message: string }> = ({ message }) => (
-  <div className="flex items-start gap-2 rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11px] leading-relaxed text-emerald-900">
-    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+  <div className="flex items-start gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2] px-3 py-2.5 text-xs leading-relaxed text-[#191919]">
+    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#191919]" />
     <span>{message}</span>
   </div>
 );
@@ -63,7 +67,7 @@ const FormActions: React.FC<{
   onCancel: () => void;
   disabled?: boolean;
 }> = ({ busy, busyLabel, submitLabel, onCancel, disabled }) => (
-  <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
+  <div className="flex items-center justify-end gap-2 border-t border-[#D8D8D8] pt-4">
     <button type="button" className={secondaryButtonClass} onClick={onCancel}>
       Cancel
     </button>
@@ -87,11 +91,11 @@ interface JobDialogProps extends DialogProps {
   job: DashboardJob;
 }
 
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
 // ---------------------------------------------------------------------------
 // New inward job
 // ---------------------------------------------------------------------------
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) => {
   const [form, setForm] = useState({
@@ -166,169 +170,180 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
       open={open}
       onClose={onClose}
       title="Register inward consignment"
-      description="SOP 4.1.1 — each Bill of Entry maps to exactly one job number."
+      sopTag="SOP 4.1.1"
+      description="Each Into-Bond Bill of Entry maps 1:1 to a unique Job Reference."
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-        <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-700">
-          <strong className="text-slate-900">Statutory rule:</strong> customer and IEC details are
-          recorded against the consignment. Do not open a second job for an existing BOE.
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <DialogNotice message="Statutory 1:1 Rule: Customer KYC & IEC are linked directly to this consignment. Never open a second job for an existing BOE." />
+
+        <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/40 p-4">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
+            1. Importer &amp; KYC Particulars (SOP 4.1.2)
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="new-customer">
+                Customer / importer name <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-customer"
+                className={inputClass}
+                required
+                value={form.customerName}
+                onChange={(e) => update('customerName', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-iec">
+                IEC code (10 chars) <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-iec"
+                className={`${inputClass} font-mono uppercase`}
+                required
+                maxLength={10}
+                value={form.iecCode}
+                onChange={(e) => update('iecCode', e.target.value)}
+                placeholder="IEC0801001"
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-contact-person">
+                Contact person <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-contact-person"
+                className={inputClass}
+                required
+                value={form.contactPerson}
+                onChange={(e) => update('contactPerson', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-contact-email">
+                Contact email <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-contact-email"
+                type="email"
+                className={inputClass}
+                required
+                value={form.contactEmail}
+                onChange={(e) => update('contactEmail', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-contact-phone">
+                Contact phone <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-contact-phone"
+                className={inputClass}
+                required
+                value={form.contactPhone}
+                onChange={(e) => update('contactPhone', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-city">
+                City <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-city"
+                className={inputClass}
+                required
+                value={form.city}
+                onChange={(e) => update('city', e.target.value)}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="new-address">
+                Registered address <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-address"
+                className={inputClass}
+                required
+                value={form.addressLine}
+                onChange={(e) => update('addressLine', e.target.value)}
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className={labelClass} htmlFor="new-customer">
-              Customer / importer name <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-customer"
-              className={inputClass}
-              required
-              value={form.customerName}
-              onChange={(e) => update('customerName', e.target.value)}
-            />
+        <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-white p-4">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
+            2. Into-Bond BOE &amp; Cargo Manifest
           </div>
-          <div>
-            <label className={labelClass} htmlFor="new-iec">
-              IEC code <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-iec"
-              className={`${inputClass} font-mono uppercase`}
-              required
-              maxLength={10}
-              value={form.iecCode}
-              onChange={(e) => update('iecCode', e.target.value)}
-              placeholder="IEC0801001234"
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-contact-person">
-              Contact person <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-contact-person"
-              className={inputClass}
-              required
-              value={form.contactPerson}
-              onChange={(e) => update('contactPerson', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-contact-email">
-              Contact email <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-contact-email"
-              type="email"
-              className={inputClass}
-              required
-              value={form.contactEmail}
-              onChange={(e) => update('contactEmail', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-contact-phone">
-              Contact phone <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-contact-phone"
-              className={inputClass}
-              required
-              value={form.contactPhone}
-              onChange={(e) => update('contactPhone', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-city">
-              City <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-city"
-              className={inputClass}
-              required
-              value={form.city}
-              onChange={(e) => update('city', e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="new-address">
-              Address <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-address"
-              className={inputClass}
-              required
-              value={form.addressLine}
-              onChange={(e) => update('addressLine', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-boe">
-              Into-bond BOE number <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-boe"
-              className={`${inputClass} font-mono`}
-              required
-              value={form.boeNumber}
-              onChange={(e) => update('boeNumber', e.target.value)}
-              placeholder="BOE-9081234"
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-boe-date">
-              BOE filing date <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-boe-date"
-              type="date"
-              className={inputClass}
-              required
-              value={form.boeDate}
-              onChange={(e) => update('boeDate', e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="new-cargo">
-              Cargo description <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-cargo"
-              className={inputClass}
-              required
-              value={form.cargoDesc}
-              onChange={(e) => update('cargoDesc', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-packages">
-              Declared package count <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-packages"
-              type="number"
-              min={1}
-              className={inputClass}
-              required
-              value={form.packages}
-              onChange={(e) => update('packages', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="new-weight">
-              Declared gross weight (kg) <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-weight"
-              type="number"
-              min={0.01}
-              step="0.01"
-              className={`${inputClass} font-mono`}
-              required
-              value={form.declaredWeightKg}
-              onChange={(e) => update('declaredWeightKg', e.target.value)}
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="new-boe">
+                Into-bond BOE number <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-boe"
+                className={`${inputClass} font-mono`}
+                required
+                value={form.boeNumber}
+                onChange={(e) => update('boeNumber', e.target.value)}
+                placeholder="BOE-9081234"
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-boe-date">
+                BOE filing date <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-boe-date"
+                type="date"
+                className={`${inputClass} font-mono`}
+                required
+                value={form.boeDate}
+                onChange={(e) => update('boeDate', e.target.value)}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="new-cargo">
+                Cargo description <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-cargo"
+                className={inputClass}
+                required
+                value={form.cargoDesc}
+                onChange={(e) => update('cargoDesc', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-packages">
+                Declared package count <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-packages"
+                type="number"
+                min={1}
+                className={`${inputClass} font-mono tabular-nums`}
+                required
+                value={form.packages}
+                onChange={(e) => update('packages', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-weight">
+                Declared gross weight (kg) <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="new-weight"
+                type="number"
+                min={0.01}
+                step="0.01"
+                className={`${inputClass} font-mono tabular-nums`}
+                required
+                value={form.declaredWeightKg}
+                onChange={(e) => update('declaredWeightKg', e.target.value)}
+              />
+            </div>
           </div>
         </div>
 
@@ -387,6 +402,31 @@ const EMPTY_CHECKPOINTS: Checkpoints = {
   chk_unloading_readiness_confirmed: false,
 };
 
+const ARRIVAL_SECURITY_OPTIONS: Array<SelectOption<'otl' | 'customs_escort'>> = [
+  {
+    value: 'otl',
+    label: 'OTL Seal',
+    badge: 'SOP 4.1.6',
+    description: 'Customs One-Time-Lock affixed at port/dispatch',
+  },
+  {
+    value: 'customs_escort',
+    label: 'Customs Escort',
+    badge: 'OFFICER',
+    description: 'Accompanied by designated Preventive/Bond Officer',
+  },
+];
+
+type OtlCondition = 'intact' | 'broken' | 'tampered' | 'missing' | 'inconsistent';
+
+const OTL_CONDITION_OPTIONS: Array<SelectOption<OtlCondition>> = [
+  { value: 'intact', label: 'Intact', badge: 'CLEARED', description: 'Seal intact & matches manifest' },
+  { value: 'broken', label: 'Broken', badge: 'HOLD', description: 'Requires Customs escalation' },
+  { value: 'tampered', label: 'Tampered', badge: 'HOLD', description: 'Requires Customs escalation' },
+  { value: 'missing', label: 'Missing', badge: 'HOLD', description: 'Requires Customs escalation' },
+  { value: 'inconsistent', label: 'Inconsistent ID', badge: 'HOLD', description: 'Seal mismatch — escalate' },
+];
+
 export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }> = ({
   open,
   job,
@@ -404,9 +444,7 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
   const [driverLicense, setDriverLicense] = useState('');
   const [securityType, setSecurityType] = useState<'otl' | 'customs_escort'>('otl');
   const [otlNumber, setOtlNumber] = useState('');
-  const [otlCondition, setOtlCondition] = useState<
-    'intact' | 'broken' | 'tampered' | 'missing' | 'inconsistent'
-  >('intact');
+  const [otlCondition, setOtlCondition] = useState<OtlCondition>('intact');
   const [escortName, setEscortName] = useState('');
   const [escortDesignation, setEscortDesignation] = useState('');
   const [conditionNotes, setConditionNotes] = useState('');
@@ -417,7 +455,8 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
   const toggleCheckpoint = (key: keyof Checkpoints) =>
     setCheckpoints((previous) => ({ ...previous, [key]: !previous[key] }));
 
-  const allCheckpointsComplete = Object.values(checkpoints).every(Boolean);
+  const completedCount = Object.values(checkpoints).filter(Boolean).length;
+  const allCheckpointsComplete = completedCount === CHECKPOINT_LABELS.length;
 
   const handleScaleCapture = (reading: CapturedScaleReading) => {
     setCapturedScaleReading(reading);
@@ -499,12 +538,13 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
       open={open}
       onClose={onClose}
       title="Record inward weighbridge weighment"
-      description={`SOP 4.1.7–4.1.8 — declared weight ${formatKg(
+      sopTag="SOP 4.1.7–4.1.8"
+      description={`Declared weight ${formatKg(
         job.declaredWeightKg
-      )}; internal threshold ±${thresholdKg} kg.`}
+      )}; internal tolerance ±${thresholdKg} kg.`}
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <WeighingStationPanel
           direction="inward"
           jobNumber={job.jobNumber}
@@ -521,206 +561,201 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
           }}
         />
 
-        <div className="flex items-center justify-between rounded border border-slate-200 bg-white px-3 py-2">
-          <label className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#191919]">
             <input
               type="checkbox"
-              className="h-3.5 w-3.5 rounded border-slate-300"
+              className="h-4 w-4 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
               checked={manualOverride}
               onChange={(e) => {
                 setManualOverride(e.target.checked);
                 if (e.target.checked) setCapturedScaleReading(null);
               }}
             />
-            <span>Manual scale entry fallback (recorded as MANUAL in audit ledger)</span>
+            <span>Manual scale entry fallback (logged as MANUAL in audit trail)</span>
           </label>
-          <span className="font-mono text-[10px] text-slate-500">
-            Source: {capturedScaleReading ? capturedScaleReading.stabilitySource : manualOverride ? 'MANUAL' : 'PENDING'}
+          <span className="font-mono text-[10px] font-bold uppercase text-[#5A5A5A]">
+            Source:{' '}
+            {capturedScaleReading
+              ? capturedScaleReading.stabilitySource
+              : manualOverride
+                ? 'MANUAL'
+                : 'PENDING'}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className={labelClass} htmlFor="weigh-actual">
-              Actual gross weight (kg) <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="weigh-actual"
-              type="number"
-              min={0.001}
-              step="0.001"
-              className={`${inputClass} font-mono`}
-              required
-              readOnly={!manualOverride}
-              value={actualWeight}
-              onChange={(e) => setActualWeight(e.target.value)}
-              placeholder={manualOverride ? 'Enter manual weight in kg' : 'Capture from live scale above'}
-            />
+        <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-white p-4">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
+            2. Vehicle, Driver &amp; Arrival Security
           </div>
-          <div>
-            <label className={labelClass} htmlFor="weigh-packages">
-              Actual package count <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="weigh-packages"
-              type="number"
-              min={1}
-              className={inputClass}
-              required
-              value={actualPackages}
-              onChange={(e) => setActualPackages(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="weigh-vehicle">
-              Vehicle registration <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="weigh-vehicle"
-              className={`${inputClass} font-mono uppercase`}
-              required
-              value={vehicleRegistration}
-              onChange={(e) => setVehicleRegistration(e.target.value)}
-              placeholder="KL-01-AB-1234"
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="weigh-driver">
-              Driver name <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="weigh-driver"
-              className={inputClass}
-              required
-              value={driverName}
-              onChange={(e) => setDriverName(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="weigh-license">
-              Driver licence (optional)
-            </label>
-            <input
-              id="weigh-license"
-              className={inputClass}
-              value={driverLicense}
-              onChange={(e) => setDriverLicense(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="weigh-security">
-              Arrival security <span className="text-red-500">*</span>
-            </label>
-            <select
-              id="weigh-security"
-              className={inputClass}
-              value={securityType}
-              onChange={(e) =>
-                setSecurityType(e.target.value as 'otl' | 'customs_escort')
-              }
-            >
-              <option value="otl">OTL seal</option>
-              <option value="customs_escort">Customs escort</option>
-            </select>
-          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="weigh-actual">
+                Actual gross weight (kg) <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="weigh-actual"
+                type="number"
+                min={0.001}
+                step="0.001"
+                className={`${inputClass} font-mono tabular-nums`}
+                required
+                readOnly={!manualOverride}
+                value={actualWeight}
+                onChange={(e) => setActualWeight(e.target.value)}
+                placeholder={
+                  manualOverride ? 'Enter manual weight in kg' : 'Capture from live scale above'
+                }
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="weigh-packages">
+                Actual package count <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="weigh-packages"
+                type="number"
+                min={1}
+                className={`${inputClass} font-mono tabular-nums`}
+                required
+                value={actualPackages}
+                onChange={(e) => setActualPackages(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="weigh-vehicle">
+                Vehicle registration <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="weigh-vehicle"
+                className={`${inputClass} font-mono uppercase`}
+                required
+                value={vehicleRegistration}
+                onChange={(e) => setVehicleRegistration(e.target.value)}
+                placeholder="KL-01-AB-1234"
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="weigh-driver">
+                Driver name <span className="text-[#852929]">*</span>
+              </label>
+              <input
+                id="weigh-driver"
+                className={inputClass}
+                required
+                value={driverName}
+                onChange={(e) => setDriverName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="weigh-license">
+                Driver licence (optional)
+              </label>
+              <input
+                id="weigh-license"
+                className={inputClass}
+                value={driverLicense}
+                onChange={(e) => setDriverLicense(e.target.value)}
+              />
+            </div>
+            <div>
+              <SelectDropdown<'otl' | 'customs_escort'>
+                id="weigh-security"
+                label="Arrival security"
+                required
+                value={securityType}
+                options={ARRIVAL_SECURITY_OPTIONS}
+                onChange={setSecurityType}
+              />
+            </div>
 
-          {securityType === 'otl' ? (
-            <>
-              <div>
-                <label className={labelClass} htmlFor="weigh-otl">
-                  OTL number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="weigh-otl"
-                  className={`${inputClass} font-mono`}
-                  required
-                  value={otlNumber}
-                  onChange={(e) => setOtlNumber(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="weigh-otl-condition">
-                  OTL condition <span className="text-red-500">*</span>
-                </label>
-                <select
-                  id="weigh-otl-condition"
-                  className={inputClass}
-                  value={otlCondition}
-                  onChange={(e) =>
-                    setOtlCondition(
-                      e.target.value as
-                        | 'intact'
-                        | 'broken'
-                        | 'tampered'
-                        | 'missing'
-                        | 'inconsistent'
-                    )
-                  }
-                >
-                  <option value="intact">Intact</option>
-                  <option value="broken">Broken</option>
-                  <option value="tampered">Tampered</option>
-                  <option value="missing">Missing</option>
-                  <option value="inconsistent">Inconsistent</option>
-                </select>
-              </div>
-            </>
-          ) : (
-            <>
-              <div>
-                <label className={labelClass} htmlFor="weigh-escort-name">
-                  Escort name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="weigh-escort-name"
-                  className={inputClass}
-                  required
-                  value={escortName}
-                  onChange={(e) => setEscortName(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="weigh-escort-designation">
-                  Escort designation <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="weigh-escort-designation"
-                  className={inputClass}
-                  required
-                  value={escortDesignation}
-                  onChange={(e) => setEscortDesignation(e.target.value)}
-                />
-              </div>
-            </>
-          )}
+            {securityType === 'otl' ? (
+              <>
+                <div>
+                  <label className={labelClass} htmlFor="weigh-otl">
+                    OTL seal number <span className="text-[#852929]">*</span>
+                  </label>
+                  <input
+                    id="weigh-otl"
+                    className={`${inputClass} font-mono`}
+                    required
+                    value={otlNumber}
+                    onChange={(e) => setOtlNumber(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <SelectDropdown<OtlCondition>
+                    id="weigh-otl-condition"
+                    label="OTL seal condition"
+                    required
+                    value={otlCondition}
+                    options={OTL_CONDITION_OPTIONS}
+                    onChange={setOtlCondition}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className={labelClass} htmlFor="weigh-escort-name">
+                    Escort officer name <span className="text-[#852929]">*</span>
+                  </label>
+                  <input
+                    id="weigh-escort-name"
+                    className={inputClass}
+                    required
+                    value={escortName}
+                    onChange={(e) => setEscortName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="weigh-escort-designation">
+                    Escort designation <span className="text-[#852929]">*</span>
+                  </label>
+                  <input
+                    id="weigh-escort-designation"
+                    className={inputClass}
+                    required
+                    value={escortDesignation}
+                    onChange={(e) => setEscortDesignation(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
 
-          <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="weigh-notes">
-              Cargo condition notes (optional)
-            </label>
-            <textarea
-              id="weigh-notes"
-              className={inputClass}
-              rows={2}
-              value={conditionNotes}
-              onChange={(e) => setConditionNotes(e.target.value)}
-            />
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="weigh-notes">
+                Cargo condition notes (optional)
+              </label>
+              <textarea
+                id="weigh-notes"
+                className={textareaClass}
+                rows={2}
+                value={conditionNotes}
+                onChange={(e) => setConditionNotes(e.target.value)}
+              />
+            </div>
           </div>
         </div>
 
-        <fieldset className="rounded border border-slate-200 p-3">
-          <legend className="px-1 text-[11px] font-semibold text-slate-700">
-            Nine-point pre-unloading checklist <span className="text-red-500">*</span>
-          </legend>
-          <div className="mt-1 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        <fieldset className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/40 p-4">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <legend className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
+              3. Nine-Point Pre-Unloading Checklist <span className="text-[#852929]">*</span>
+            </legend>
+            <span className="rounded-[2px] border border-[#D8D8D8] bg-white px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#191919]">
+              {completedCount} / 9 VERIFIED
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {CHECKPOINT_LABELS.map((checkpoint) => (
               <label
                 key={checkpoint.key}
-                className="flex items-start gap-2 text-[11px] text-slate-700"
+                className="flex cursor-pointer items-center gap-2 rounded-[4px] border border-[#D8D8D8] bg-white px-3 py-2 text-xs font-medium text-[#191919] transition-colors hover:bg-[#F2F2F2]"
               >
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300"
+                  className="h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
                   checked={checkpoints[checkpoint.key]}
                   onChange={() => toggleCheckpoint(checkpoint.key)}
                 />
@@ -745,6 +780,27 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
 // ---------------------------------------------------------------------------
 // Removal request
 // ---------------------------------------------------------------------------
+
+const REMOVAL_TYPE_OPTIONS: Array<SelectOption<RemovalType>> = [
+  {
+    value: 'home_consumption',
+    label: 'Home Consumption (Ex-Bond)',
+    badge: 'SEC 68',
+    description: 'Requires Ex-Bond BOE, Out of Charge (OOC) & duty challan',
+  },
+  {
+    value: 're_export',
+    label: 'Re-Export of Warehoused Goods',
+    badge: 'SEC 69',
+    description: 'Requires Shipping Bill, LEO, Sec 69 order & mandatory OTL seal',
+  },
+  {
+    value: 'warehouse_transfer',
+    label: 'Transfer to Another Bonded Warehouse',
+    badge: 'SEC 67',
+    description: 'Requires Form A, destination CBW code, Customs permission & OTL',
+  },
+];
 
 export const RemovalDialog: React.FC<JobDialogProps> = ({
   open,
@@ -786,6 +842,11 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
   const [outwardOtl, setOutwardOtl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedSopMeta = useMemo(
+    () => REMOVAL_TYPES.find((r) => r.id === type) || REMOVAL_TYPES[0],
+    [type]
+  );
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -882,34 +943,30 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
       open={open}
       onClose={onClose}
       title="Request outward removal"
-      description="SOP 4.2.1–4.2.3 — the removal cannot be released until the accounts NDC and outpass are issued."
+      sopTag="SOP 4.2.1–4.2.3"
+      description="Cargo remains locked until delivery verification, Accounts NDC, and Outpass issuance."
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className={labelClass} htmlFor="removal-type">
-              Removal type <span className="text-red-500">*</span>
-            </label>
-            <select
+            <SelectDropdown<RemovalType>
               id="removal-type"
-              className={inputClass}
+              label="Removal classification"
+              required
               value={type}
-              onChange={(e) => setType(e.target.value as RemovalType)}
-            >
-              <option value="home_consumption">Home consumption (Sec 68)</option>
-              <option value="re_export">Re-export (Sec 69)</option>
-              <option value="warehouse_transfer">Warehouse transfer (Sec 67)</option>
-            </select>
+              options={REMOVAL_TYPE_OPTIONS}
+              onChange={setType}
+            />
           </div>
           <div>
             <label className={labelClass} htmlFor="removal-etd">
-              Requested ETD <span className="text-red-500">*</span>
+              Requested ETD <span className="text-[#852929]">*</span>
             </label>
             <input
               id="removal-etd"
               type="datetime-local"
-              className={inputClass}
+              className={`${inputClass} font-mono`}
               required
               value={etd}
               onChange={(e) => setEtd(e.target.value)}
@@ -917,13 +974,13 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
           </div>
           <div>
             <label className={labelClass} htmlFor="removal-packages">
-              Requested packages <span className="text-red-500">*</span>
+              Requested packages <span className="text-[#852929]">*</span>
             </label>
             <input
               id="removal-packages"
               type="number"
               min={1}
-              className={inputClass}
+              className={`${inputClass} font-mono tabular-nums`}
               required
               value={packages}
               onChange={(e) => setPackages(e.target.value)}
@@ -931,14 +988,14 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
           </div>
           <div>
             <label className={labelClass} htmlFor="removal-weight">
-              Requested weight (kg) <span className="text-red-500">*</span>
+              Requested weight (kg) <span className="text-[#852929]">*</span>
             </label>
             <input
               id="removal-weight"
               type="number"
               min={0.01}
               step="0.01"
-              className={`${inputClass} font-mono`}
+              className={`${inputClass} font-mono tabular-nums`}
               required
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
@@ -946,11 +1003,28 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
           </div>
         </div>
 
+        {/* Dynamic SOP Document & OTL Guidance */}
+        <div className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-[#191919]">{selectedSopMeta.title}</span>
+            <span className="rounded-[2px] border border-[#852929] bg-[#F4E9E9] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#852929]">
+              {selectedSopMeta.legalBasis}
+            </span>
+          </div>
+          <div className="mt-2 flex items-start gap-2 text-[#5A5A5A]">
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#852929]" />
+            <span>
+              <strong className="text-[#191919]">Seal Mandate:</strong>{' '}
+              {selectedSopMeta.sealOrOTLRequirement}
+            </span>
+          </div>
+        </div>
+
         {type === 'home_consumption' && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelClass} htmlFor="removal-exbond">
-                Ex-bond BOE number <span className="text-red-500">*</span>
+                Ex-bond BOE number <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-exbond"
@@ -962,12 +1036,12 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-exbond-date">
-                Ex-bond BOE date <span className="text-red-500">*</span>
+                Ex-bond BOE date <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-exbond-date"
                 type="date"
-                className={inputClass}
+                className={`${inputClass} font-mono`}
                 required
                 value={exBondBoeDate}
                 onChange={(e) => setExBondBoeDate(e.target.value)}
@@ -975,7 +1049,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-ooc">
-                OOC number <span className="text-red-500">*</span>
+                OOC number <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-ooc"
@@ -987,12 +1061,12 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-ooc-date">
-                OOC date <span className="text-red-500">*</span>
+                OOC date <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-ooc-date"
                 type="date"
-                className={inputClass}
+                className={`${inputClass} font-mono`}
                 required
                 value={oocDate}
                 onChange={(e) => setOocDate(e.target.value)}
@@ -1000,7 +1074,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div className="sm:col-span-2">
               <label className={labelClass} htmlFor="removal-challan">
-                Duty payment challan reference <span className="text-red-500">*</span>
+                Duty payment challan reference <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-challan"
@@ -1017,7 +1091,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelClass} htmlFor="removal-sb">
-                Shipping bill number <span className="text-red-500">*</span>
+                Shipping bill number <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-sb"
@@ -1029,12 +1103,12 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-sb-date">
-                Shipping bill date <span className="text-red-500">*</span>
+                Shipping bill date <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-sb-date"
                 type="date"
-                className={inputClass}
+                className={`${inputClass} font-mono`}
                 required
                 value={shippingBillDate}
                 onChange={(e) => setShippingBillDate(e.target.value)}
@@ -1042,7 +1116,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-leo">
-                LEO number <span className="text-red-500">*</span>
+                LEO number <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-leo"
@@ -1054,12 +1128,12 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-leo-date">
-                LEO date <span className="text-red-500">*</span>
+                LEO date <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-leo-date"
                 type="date"
-                className={inputClass}
+                className={`${inputClass} font-mono`}
                 required
                 value={leoDate}
                 onChange={(e) => setLeoDate(e.target.value)}
@@ -1067,7 +1141,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-s69">
-                Section 69 order reference <span className="text-red-500">*</span>
+                Section 69 order reference <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-s69"
@@ -1079,7 +1153,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-otl-export">
-                Outward OTL number <span className="text-red-500">*</span>
+                Outward OTL number <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-otl-export"
@@ -1096,7 +1170,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelClass} htmlFor="removal-forma">
-                Form A number <span className="text-red-500">*</span>
+                Form A number <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-forma"
@@ -1108,7 +1182,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-dest-code">
-                Destination warehouse code <span className="text-red-500">*</span>
+                Destination warehouse code <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-dest-code"
@@ -1120,7 +1194,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-dest-name">
-                Destination warehouse name <span className="text-red-500">*</span>
+                Destination warehouse name <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-dest-name"
@@ -1132,7 +1206,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div>
               <label className={labelClass} htmlFor="removal-transfer-permission">
-                Customs transfer permission <span className="text-red-500">*</span>
+                Customs transfer permission <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-transfer-permission"
@@ -1144,7 +1218,7 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             </div>
             <div className="sm:col-span-2">
               <label className={labelClass} htmlFor="removal-otl-transfer">
-                Outward OTL number <span className="text-red-500">*</span>
+                Outward OTL number <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="removal-otl-transfer"
@@ -1226,18 +1300,17 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
       open={open}
       onClose={onClose}
       title="Issue No-Due Certificate"
-      description={`SOP 4.2.6 — accounts clearance for ${job.removalNumber || 'the removal'} (${formatKg(
+      sopTag="SOP 4.2.6"
+      description={`Accounts clearance for ${job.removalNumber || 'the removal'} (${formatKg(
         job.requestedWeightKg
       )}).`}
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-        <DialogNotice
-          message="The NDC is issued only after the commercial invoice is raised and the payment is received and reconciled."
-        />
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <DialogNotice message="Issue the NDC only after the commercial invoice is raised and bank settlement is verified and reconciled." />
         <div>
           <label className={labelClass} htmlFor="ndc-invoice">
-            Invoice number <span className="text-red-500">*</span>
+            Invoice number <span className="text-[#852929]">*</span>
           </label>
           <input
             id="ndc-invoice"
@@ -1249,28 +1322,28 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
         </div>
         <div>
           <label className={labelClass} htmlFor="ndc-amount">
-            Invoice amount (INR) <span className="text-red-500">*</span>
+            Invoice amount (INR) <span className="text-[#852929]">*</span>
           </label>
           <input
             id="ndc-amount"
             type="number"
             min={0.01}
             step="0.01"
-            className={`${inputClass} font-mono`}
+            className={`${inputClass} font-mono tabular-nums`}
             required
             value={invoiceAmount}
             onChange={(e) => setInvoiceAmount(e.target.value)}
           />
         </div>
-        <label className="flex items-start gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2.5 text-xs text-[#191919]">
           <input
             type="checkbox"
-            className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300"
+            className="mt-0.5 h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
             checked={paymentVerified}
             onChange={(e) => setPaymentVerified(e.target.checked)}
           />
           <span>
-            I confirm the customer payment has been received, reconciled and the invoice amount
+            I confirm the customer payment has been received, reconciled, and the invoice amount
             is correct.
           </span>
         </label>
@@ -1323,40 +1396,51 @@ export const OutpassDialog: React.FC<JobDialogProps> = ({
       open={open}
       onClose={onClose}
       title="Issue outpass gate pass"
-      description="SOP 4.2.8 — the outpass unlocks physical release of the consignment."
+      sopTag="SOP 4.2.8"
+      description="Unlocks physical cargo release at the Main Gate."
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-        <div className="grid grid-cols-2 gap-3 rounded border border-slate-200 bg-slate-50 p-3">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-4">
           <div>
-            <span className="text-[11px] text-slate-500">Removal</span>
-            <div className="font-mono font-medium text-slate-900">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+              Removal Ref
+            </span>
+            <div className="mt-0.5 font-mono font-bold text-[#191919]">
               {job.removalNumber || '—'}
             </div>
           </div>
           <div>
-            <span className="text-[11px] text-slate-500">NDC</span>
-            <div className="font-mono font-medium text-slate-900">{job.ndcNumber || '—'}</div>
-          </div>
-          <div>
-            <span className="text-[11px] text-slate-500">Invoice</span>
-            <div className="font-mono font-medium text-slate-900">
-              {job.invoiceNumber || '—'} · {formatCurrency(job.invoiceAmount)}
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+              NDC Reference
+            </span>
+            <div className="mt-0.5 font-mono font-bold text-[#191919]">
+              {job.ndcNumber || '—'}
             </div>
           </div>
           <div>
-            <span className="text-[11px] text-slate-500">Requested weight</span>
-            <div className="font-mono font-medium text-slate-900">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+              Invoice
+            </span>
+            <div className="mt-0.5 font-mono text-[#191919]">
+              {job.invoiceNumber || '—'} &middot; {formatCurrency(job.invoiceAmount)}
+            </div>
+          </div>
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+              Requested Weight
+            </span>
+            <div className="mt-0.5 font-mono tabular-nums text-[#191919]">
               {formatKg(job.requestedWeightKg)}
             </div>
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2.5 text-xs leading-relaxed text-[#852929]">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
-            Confirm the original Customs documents and the physical cargo are present before
-            issuing the gate pass.
+            Confirm original Customs orders and physical cargo are verified before issuing the
+            gate pass.
           </span>
         </div>
 
@@ -1392,6 +1476,9 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const otlMandatory =
+    job.removalType === 're_export' || job.removalType === 'warehouse_transfer';
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -1411,10 +1498,7 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
       setError('Both Gorod and driver signatures must be recorded.');
       return;
     }
-    if (
-      (job.removalType === 're_export' || job.removalType === 'warehouse_transfer') &&
-      !otlSeal.trim()
-    ) {
+    if (otlMandatory && !otlSeal.trim()) {
       setError('An outward OTL seal number is mandatory for this removal type.');
       return;
     }
@@ -1444,17 +1528,18 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
       open={open}
       onClose={onClose}
       title="Record gate-out"
-      description="SOP 4.2.9 — security verifies the outpass and writes the outward gate register."
+      sopTag="SOP 4.2.9"
+      description="Security verifies the Outpass and writes the outward gate register."
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <DialogNotice
-          message={`Outpass ${job.outpassNumber || '—'} verified. Record the physical vehicle, driver and Customs authorisation details.`}
+          message={`Outpass ${job.outpassNumber || '—'} verified. Record the physical vehicle, driver, OTL seal, and statutory signatures.`}
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelClass} htmlFor="gate-vehicle">
-              Vehicle registration <span className="text-red-500">*</span>
+              Vehicle registration <span className="text-[#852929]">*</span>
             </label>
             <input
               id="gate-vehicle"
@@ -1466,7 +1551,7 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
           </div>
           <div>
             <label className={labelClass} htmlFor="gate-driver">
-              Driver name <span className="text-red-500">*</span>
+              Driver name <span className="text-[#852929]">*</span>
             </label>
             <input
               id="gate-driver"
@@ -1479,10 +1564,7 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
           <div>
             <label className={labelClass} htmlFor="gate-otl">
               Outward OTL seal number
-              {(job.removalType === 're_export' ||
-                job.removalType === 'warehouse_transfer') && (
-                <span className="text-red-500"> *</span>
-              )}
+              {otlMandatory && <span className="text-[#852929]"> *</span>}
             </label>
             <input
               id="gate-otl"
@@ -1493,7 +1575,7 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
           </div>
           <div>
             <label className={labelClass} htmlFor="gate-customs-auth">
-              Customs authorisation reference <span className="text-red-500">*</span>
+              Customs authorisation reference <span className="text-[#852929]">*</span>
             </label>
             <input
               id="gate-customs-auth"
@@ -1505,7 +1587,7 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
           </div>
           <div>
             <label className={labelClass} htmlFor="gate-gorod-sign">
-              Gorod representative signature <span className="text-red-500">*</span>
+              Gorod representative signature <span className="text-[#852929]">*</span>
             </label>
             <input
               id="gate-gorod-sign"
@@ -1518,7 +1600,7 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
           </div>
           <div>
             <label className={labelClass} htmlFor="gate-driver-sign">
-              Driver signature <span className="text-red-500">*</span>
+              Driver signature <span className="text-[#852929]">*</span>
             </label>
             <input
               id="gate-driver-sign"
@@ -1606,13 +1688,14 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
       open={open}
       onClose={onClose}
       title="Log Customs notification"
-      description={`SOP 4.1.8 — ${job.jobNumber} is on statutory hold with a ${formatKg(
+      sopTag="SOP 4.1.8"
+      description={`${job.jobNumber} is on statutory hold with a ${formatKg(
         job.weightVarianceKg
       )} variance.`}
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-        <div className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2.5 text-xs leading-relaxed text-[#852929]">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             Send the notification through the official Customs channel first. This form records
@@ -1621,7 +1704,7 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
         </div>
         <div>
           <label className={labelClass} htmlFor="notice-to">
-            Notified officer / email <span className="text-red-500">*</span>
+            Notified officer / email <span className="text-[#852929]">*</span>
           </label>
           <input
             id="notice-to"
@@ -1634,7 +1717,7 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
         </div>
         <div>
           <label className={labelClass} htmlFor="notice-ref">
-            Notification reference <span className="text-red-500">*</span>
+            Notification reference <span className="text-[#852929]">*</span>
           </label>
           <input
             id="notice-ref"
@@ -1645,10 +1728,10 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
             placeholder="Email subject / dispatch reference"
           />
         </div>
-        <label className="flex items-start gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2.5 text-xs text-[#191919]">
           <input
             type="checkbox"
-            className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300"
+            className="mt-0.5 h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
             checked={sentConfirmed}
             onChange={(e) => setSentConfirmed(e.target.checked)}
           />
@@ -1714,10 +1797,11 @@ export const ResolveHoldDialog: React.FC<JobDialogProps> = ({
       open={open}
       onClose={onClose}
       title="Resolve weight escalation"
-      description={`SOP 4.1.8 — record the Customs disposition for ${job.jobNumber}.`}
+      sopTag="SOP 4.1.8"
+      description={`Record the Customs disposition for ${job.jobNumber}.`}
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {job.escalationNotifiedAt && (
           <DialogNotice
             message={`Customs notification logged ${formatDateTime(
@@ -1727,7 +1811,7 @@ export const ResolveHoldDialog: React.FC<JobDialogProps> = ({
         )}
         <div>
           <label className={labelClass} htmlFor="resolve-ref">
-            Customs resolution / order reference <span className="text-red-500">*</span>
+            Customs resolution / order reference <span className="text-[#852929]">*</span>
           </label>
           <input
             id="resolve-ref"
@@ -1743,7 +1827,7 @@ export const ResolveHoldDialog: React.FC<JobDialogProps> = ({
           </label>
           <textarea
             id="resolve-notes"
-            className={inputClass}
+            className={textareaClass}
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -1763,8 +1847,29 @@ export const ResolveHoldDialog: React.FC<JobDialogProps> = ({
 };
 
 // ---------------------------------------------------------------------------
-// Inward Reweigh / Verification / Correction (Phase 7)
+// Inward Reweigh / Verification / Correction
 // ---------------------------------------------------------------------------
+
+const REWEIGH_PURPOSE_OPTIONS: Array<SelectOption<MeasurementPurpose>> = [
+  {
+    value: 'reweigh',
+    label: 'Reweighing',
+    badge: 'AUDIT',
+    description: 'Standard repeat scale verification',
+  },
+  {
+    value: 'verification',
+    label: 'Customs / Supervisor Verification',
+    badge: 'CUSTOMS',
+    description: 'Witnessed check requested by Bond Officer or Keeper',
+  },
+  {
+    value: 'correction',
+    label: 'Authorized Correction',
+    badge: 'REASON REQ',
+    description: 'Supersedes prior reading — requires written reason',
+  },
+];
 
 export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> = ({
   open,
@@ -1833,10 +1938,11 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
       open={open}
       onClose={onClose}
       title="Record reweigh / verification measurement"
-      description={`SOP 4.1.8 — preserves historical measurements for ${job.jobNumber} (${job.boeNumber}).`}
+      sopTag="SOP 4.1.8"
+      description={`Preserves historical measurements for ${job.jobNumber} (${job.boeNumber}).`}
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <WeighingStationPanel
           direction="inward"
           jobNumber={job.jobNumber}
@@ -1853,11 +1959,11 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
           }}
         />
 
-        <div className="flex items-center justify-between rounded border border-slate-200 bg-white px-3 py-2">
-          <label className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#191919]">
             <input
               type="checkbox"
-              className="h-3.5 w-3.5 rounded border-slate-300"
+              className="h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
               checked={manualOverride}
               onChange={(e) => {
                 setManualOverride(e.target.checked);
@@ -1866,37 +1972,32 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
             />
             <span>Manual scale entry fallback</span>
           </label>
-          <span className="font-mono text-[10px] text-slate-500">
+          <span className="font-mono text-[10px] font-semibold text-[#5A5A5A]">
             Prior recorded weight: {formatKg(job.actualWeightKg)}
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className={labelClass} htmlFor="reweigh-purpose">
-              Measurement purpose <span className="text-red-500">*</span>
-            </label>
-            <select
+            <SelectDropdown<MeasurementPurpose>
               id="reweigh-purpose"
-              className={inputClass}
+              label="Measurement purpose"
+              required
               value={purpose}
-              onChange={(e) => setPurpose(e.target.value as MeasurementPurpose)}
-            >
-              <option value="reweigh">Reweighing</option>
-              <option value="verification">Customs / Supervisor Verification</option>
-              <option value="correction">Authorized Correction</option>
-            </select>
+              options={REWEIGH_PURPOSE_OPTIONS}
+              onChange={setPurpose}
+            />
           </div>
           <div>
             <label className={labelClass} htmlFor="reweigh-weight">
-              Measured weight (kg) <span className="text-red-500">*</span>
+              Measured weight (kg) <span className="text-[#852929]">*</span>
             </label>
             <input
               id="reweigh-weight"
               type="number"
               min={0.001}
               step="0.001"
-              className={`${inputClass} font-mono`}
+              className={`${inputClass} font-mono tabular-nums`}
               required
               readOnly={!manualOverride}
               value={actualWeight}
@@ -1905,11 +2006,11 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
           </div>
           <div className="sm:col-span-2">
             <label className={labelClass} htmlFor="reweigh-reason">
-              Notes / Reason {purpose === 'correction' && <span className="text-red-500">*</span>}
+              Notes / Reason {purpose === 'correction' && <span className="text-[#852929]">*</span>}
             </label>
             <textarea
               id="reweigh-reason"
-              className={inputClass}
+              className={textareaClass}
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -2010,12 +2111,13 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
       open={open}
       onClose={onClose}
       title="Delivery-zone verification & weighing"
-      description={`SOP 4.2.5 — ${job.removalNumber || 'Removal'} linked to ${job.jobNumber} (${job.boeNumber}).`}
+      sopTag="SOP 4.2.5"
+      description={`${job.removalNumber || 'Removal'} linked to ${job.jobNumber} (${job.boeNumber}).`}
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-        <div className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2.5 text-xs leading-relaxed text-[#852929]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             Outward weighing does <strong>not</strong> constitute Customs clearance, Accounts NDC,
             or Gate-Out authorization. All statutory release locks remain enforced.
@@ -2038,11 +2140,11 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
           }}
         />
 
-        <div className="flex items-center justify-between rounded border border-slate-200 bg-white px-3 py-2">
-          <label className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#191919]">
             <input
               type="checkbox"
-              className="h-3.5 w-3.5 rounded border-slate-300"
+              className="h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
               checked={manualOverride}
               onChange={(e) => {
                 setManualOverride(e.target.checked);
@@ -2051,21 +2153,21 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
             />
             <span>Manual scale entry fallback</span>
           </label>
-          <span className="font-mono text-[10px] text-slate-500">
-            Requested: {job.requestedPackageCount ?? '—'} pkgs · {formatKg(referenceWeight)}
+          <span className="font-mono text-[10px] font-semibold text-[#5A5A5A]">
+            Requested: {job.requestedPackageCount ?? '—'} pkgs &middot; {formatKg(referenceWeight)}
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelClass} htmlFor="outward-packages">
-              Verified package count <span className="text-red-500">*</span>
+              Verified package count <span className="text-[#852929]">*</span>
             </label>
             <input
               id="outward-packages"
               type="number"
               min={1}
-              className={inputClass}
+              className={`${inputClass} font-mono tabular-nums`}
               required
               value={pickedPackages}
               onChange={(e) => setPickedPackages(e.target.value)}
@@ -2073,14 +2175,14 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
           </div>
           <div>
             <label className={labelClass} htmlFor="outward-weight">
-              Actual delivery weight (kg) <span className="text-red-500">*</span>
+              Actual delivery weight (kg) <span className="text-[#852929]">*</span>
             </label>
             <input
               id="outward-weight"
               type="number"
               min={0.001}
               step="0.001"
-              className={`${inputClass} font-mono`}
+              className={`${inputClass} font-mono tabular-nums`}
               required
               readOnly={!manualOverride}
               value={pickedWeight}
@@ -2094,7 +2196,7 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
             </label>
             <textarea
               id="outward-notes"
-              className={inputClass}
+              className={textareaClass}
               rows={2}
               value={conditionNotes}
               onChange={(e) => setConditionNotes(e.target.value)}

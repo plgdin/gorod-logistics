@@ -1,16 +1,18 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   BookOpen,
   Download,
   ExternalLink,
   FileText,
   Printer,
   Scale,
+  Search,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { SEO } from '../components/ui/SEO';
+import { StationHeader } from '../components/layout/StationHeader';
+import { SelectDropdown, type SelectOption } from '../components/ui/SelectDropdown';
 import { SOPDocumentTemplates } from '../features/sop/SOPDocumentTemplates';
 import { SOPRemovalValidator } from '../features/sop/SOPRemovalValidator';
 import { SOPWeightEscalationTool } from '../features/sop/SOPWeightEscalationTool';
@@ -36,14 +38,14 @@ const Runs: React.FC<{ runs: SOPTextRun[] }> = ({ runs }) => (
     {runs.map((run, index) => {
       if (run.bold && run.italic) {
         return (
-          <strong key={index} className="font-semibold text-white">
+          <strong key={index} className="font-semibold text-[#191919]">
             <em>{run.text}</em>
           </strong>
         );
       }
       if (run.bold) {
         return (
-          <strong key={index} className="font-semibold text-white">
+          <strong key={index} className="font-semibold text-[#191919]">
             {run.text}
           </strong>
         );
@@ -59,7 +61,7 @@ const Runs: React.FC<{ runs: SOPTextRun[] }> = ({ runs }) => (
 const BlockView: React.FC<{ block: SOPBlock }> = ({ block }) => {
   if (block.kind === 'paragraph') {
     return (
-      <p className="text-sm leading-relaxed text-slate-300">
+      <p className="max-w-[72ch] text-sm leading-relaxed text-[#191919]/85">
         <Runs runs={block.runs} />
       </p>
     );
@@ -72,11 +74,11 @@ const BlockView: React.FC<{ block: SOPBlock }> = ({ block }) => {
       </li>
     ));
     return block.ordered ? (
-      <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-300 marker:text-red-400">
+      <ol className="max-w-[72ch] list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#191919]/85 marker:font-mono marker:font-bold marker:text-[#852929]">
         {items}
       </ol>
     ) : (
-      <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-300 marker:text-red-400">
+      <ul className="max-w-[72ch] list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#191919]/85 marker:text-[#852929]">
         {items}
       </ul>
     );
@@ -86,24 +88,27 @@ const BlockView: React.FC<{ block: SOPBlock }> = ({ block }) => {
   const body = block.hasHeader ? block.rows.slice(1) : block.rows;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-800">
+    <div className="overflow-x-auto rounded-[6px] border border-[#D8D8D8]">
       <table className="w-full border-collapse text-left text-xs">
         {header && (
           <thead>
-            <tr className="bg-slate-900 text-[11px] uppercase tracking-wider text-slate-300">
+            <tr className="border-b border-[#D8D8D8] bg-[#F2F2F2] text-[10px] font-bold uppercase tracking-[0.14em] text-[#5A5A5A]">
               {header.map((cell, index) => (
-                <th key={index} className="px-3 py-2 font-semibold">
+                <th key={index} className="px-3.5 py-2.5 font-bold">
                   {cell}
                 </th>
               ))}
             </tr>
           </thead>
         )}
-        <tbody className="divide-y divide-slate-800">
+        <tbody className="divide-y divide-[#D8D8D8] bg-white">
           {body.map((row, rowIndex) => (
-            <tr key={rowIndex}>
+            <tr key={rowIndex} className="hover:bg-[#F2F2F2]/50">
               {row.map((cell, cellIndex) => (
-                <td key={cellIndex} className="px-3 py-2 align-top leading-relaxed text-slate-300">
+                <td
+                  key={cellIndex}
+                  className="px-3.5 py-2.5 align-top leading-relaxed text-[#191919]"
+                >
                   {cell}
                 </td>
               ))}
@@ -116,17 +121,17 @@ const BlockView: React.FC<{ block: SOPBlock }> = ({ block }) => {
 };
 
 const sectionSpacing: Record<SOPFullSection['level'], string> = {
-  1: 'mt-12 border-t border-slate-800 pt-8',
-  2: 'mt-10',
-  3: 'mt-8',
-  4: 'mt-6',
+  1: 'mt-10 border-t border-[#D8D8D8] pt-8 first:mt-0 first:border-t-0 first:pt-0',
+  2: 'mt-8',
+  3: 'mt-6',
+  4: 'mt-5',
 };
 
 const headingClass: Record<SOPFullSection['level'], string> = {
-  1: 'text-2xl font-black tracking-tight text-white',
-  2: 'text-xl font-extrabold tracking-tight text-white',
-  3: 'text-base font-bold text-red-300',
-  4: 'text-[13px] font-bold uppercase tracking-wider text-slate-300',
+  1: 'text-xl font-bold tracking-tight text-[#191919]',
+  2: 'text-lg font-bold tracking-tight text-[#191919]',
+  3: 'text-sm font-bold text-[#852929]',
+  4: 'text-xs font-bold uppercase tracking-[0.14em] text-[#5A5A5A]',
 };
 
 const SectionView: React.FC<{ section: SOPFullSection }> = ({ section }) => {
@@ -139,7 +144,7 @@ const SectionView: React.FC<{ section: SOPFullSection }> = ({ section }) => {
     <section id={section.id} className={`scroll-mt-24 ${sectionSpacing[section.level]}`}>
       <Heading className={headingClass[section.level]}>
         {section.number && (
-          <span className="mr-2 font-mono text-sm font-bold text-[#c0392b]">
+          <span className="mr-2 font-mono text-xs font-bold text-[#852929]">
             {section.number}
           </span>
         )}
@@ -148,7 +153,7 @@ const SectionView: React.FC<{ section: SOPFullSection }> = ({ section }) => {
 
       <div
         className={`mt-3 space-y-3 ${
-          section.level >= 3 ? 'border-l-2 border-slate-800 pl-4 sm:pl-5' : ''
+          section.level >= 3 ? 'border-l border-[#D8D8D8] pl-4 sm:pl-5' : ''
         }`}
       >
         {section.blocks.map((block, index) => (
@@ -162,171 +167,217 @@ const SectionView: React.FC<{ section: SOPFullSection }> = ({ section }) => {
 const tocSections = SOP_FULL_SECTIONS.filter((section) => section.level <= 3);
 
 const tocIndent: Record<number, string> = {
-  1: 'pl-2 font-semibold text-slate-200',
-  2: 'pl-4 text-slate-400',
-  3: 'pl-7 text-slate-500',
+  1: 'pl-2 font-bold text-[#191919]',
+  2: 'pl-4 font-medium text-[#191919]/85',
+  3: 'pl-7 text-[#5A5A5A]',
 };
-
-const ContentsNav: React.FC = () => (
-  <nav className="space-y-0.5">
-    {tocSections.map((section) => (
-      <a
-        key={section.id}
-        href={`#${section.id}`}
-        className={`block truncate rounded px-2 py-1 text-[11px] leading-snug transition-colors hover:bg-slate-800 hover:text-white ${tocIndent[section.level]}`}
-        title={`${section.number} ${section.title}`.trim()}
-      >
-        {section.number && <span className="mr-1 font-mono text-[#c0392b]">{section.number}</span>}
-        {section.title}
-      </a>
-    ))}
-  </nav>
-);
 
 export const SOPPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('manual');
+  const [tocQuery, setTocQuery] = useState('');
+  const [jumpSection, setJumpSection] = useState<string>(tocSections[0]?.id || '');
+
+  const filteredToc = useMemo(() => {
+    const q = tocQuery.trim().toLowerCase();
+    if (!q) return tocSections;
+    return tocSections.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        (s.number && s.number.toLowerCase().includes(q))
+    );
+  }, [tocQuery]);
+
+  const jumpOptions = useMemo<Array<SelectOption<string>>>(
+    () =>
+      tocSections.map((s) => ({
+        value: s.id,
+        label: s.number ? `${s.number} ${s.title}` : s.title,
+        badge: `§${s.number || s.level}`,
+      })),
+    []
+  );
 
   const handlePrint = () => {
     setActiveTab('manual');
     window.setTimeout(() => window.print(), 60);
   };
 
+  const handleJump = (sectionId: string) => {
+    setJumpSection(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div id="top" className="sop-document min-h-screen bg-slate-950 text-slate-100 font-sans">
+    <div id="top" className="sop-document desk-surface min-h-screen bg-[#F2F2F2] font-sans text-[#191919]">
       <SEO
-        title="SOP Manual | Gorod Logistics CBW"
+        title="SOP Manual & Compliance Console | Gorod Logistics CBW TRV1U001"
         description="Complete Standard Operating Procedure for the Gorod Logistics customs bonded warehouse, TRV1U001."
       />
 
-      <header className="sop-print-hide sticky top-0 z-30 border-b border-slate-800 bg-slate-900">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Dashboard
-            </Link>
-            <div>
-              <div className="text-sm font-extrabold tracking-wider text-white">SOP MANUAL</div>
-              <div className="font-mono text-[10px] text-red-400">
-                {CBW_DETAILS.warehouseCode} &bull; Bond {CBW_DETAILS.bondNumber}
-              </div>
-            </div>
+      <StationHeader />
+
+      {/* Paper Sub-Header */}
+      <div className="sop-print-hide border-b border-[#D8D8D8] bg-white">
+        <div className="mx-auto flex max-w-[1600px] flex-col justify-between gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+          <div>
+            <h1 className="text-xl font-bold tracking-[-0.02em] text-[#191919] sm:text-2xl">
+              Standard Operating Procedure
+            </h1>
+            <p className="mt-1 text-xs text-[#5A5A5A]">
+              <span className="font-mono font-semibold text-[#191919]">GL-BWH-SOP-01</span>{' '}
+              &middot; Complete clause-level manual §1–§4.4 &middot; {SOP_FULL_SECTIONS.length}{' '}
+              sections &middot; {CBW_DETAILS.location}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href="/sop/GL-BWH-SOP-01.pdf"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-xs font-bold uppercase tracking-[0.14em] text-[#191919] transition-colors hover:bg-[#F2F2F2]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">PDF</span>
+              <span>PDF</span>
             </a>
             <a
               href="/sop/GL-BWH-SOP-01.docx"
               download
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-xs font-bold uppercase tracking-[0.14em] text-[#191919] transition-colors hover:bg-[#F2F2F2]"
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">DOCX</span>
+              <span>DOCX</span>
             </a>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="sop-print-hide rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-900 via-slate-900 to-red-950/40 p-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h1 className="text-2xl font-black text-white">Standard Operating Procedure</h1>
-              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-400">
-                Complete clause-level text, §1&ndash;§4.4, generated from{' '}
-                <span className="font-mono text-slate-300">GL-BWH-SOP-01.docx</span>. Receipt, storage,
-                handling, removal, statutory documentation and ICEGATE returns at {CBW_DETAILS.location}.
-              </p>
-              <p className="mt-2 text-[11px] text-slate-500">
-                {SOP_FULL_SECTIONS.length} sections &bull; {tocSections.length} indexed headings
-              </p>
-            </div>
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#852929] px-4 py-2 text-xs font-bold text-white hover:bg-[#6b2020]"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] bg-[#852929] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#6E2020]"
             >
               <Printer className="h-3.5 w-3.5" />
-              Print / Save as PDF
+              <span>Print / Save as PDF</span>
             </button>
           </div>
         </div>
+      </div>
 
-        <div className="sop-print-hide flex flex-wrap gap-2 border-b border-slate-800 pb-3">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
-                  active
-                    ? 'bg-[#852929] text-white shadow'
-                    : 'bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
+      <main className="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+        {/* Mode Tabs */}
+        <div className="sop-print-hide flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#D8D8D8] bg-white px-4 py-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-[4px] px-3.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-[#191919] text-white'
+                      : 'bg-transparent text-[#5A5A5A] hover:bg-[#F2F2F2] hover:text-[#191919]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab === 'manual' && (
+            <div className="w-full sm:w-72 lg:hidden">
+              <SelectDropdown<string>
+                size="sm"
+                ariaLabel="Jump to SOP section"
+                value={jumpSection}
+                options={jumpOptions}
+                searchable
+                searchPlaceholder="Find clause…"
+                onChange={handleJump}
+              />
+            </div>
+          )}
         </div>
 
         {activeTab === 'manual' && (
-          <div className="grid gap-8 lg:grid-cols-[270px_minmax(0,1fr)]">
+          <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
             <aside className="sop-print-hide hidden lg:block">
-              <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-3">
-                <div className="px-2 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Contents
+              <div className="sticky top-20 flex max-h-[calc(100vh-6.5rem)] flex-col overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
+                <div className="border-b border-[#D8D8D8] bg-[#F2F2F2]/60 p-3">
+                  <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+                    Contents ({tocSections.length})
+                  </div>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A5A5A]" />
+                    <input
+                      type="text"
+                      value={tocQuery}
+                      onChange={(e) => setTocQuery(e.target.value)}
+                      placeholder="Filter clause or title…"
+                      className="h-8 w-full rounded-[4px] border border-[#C1C1C1] bg-white pl-8 pr-7 text-xs text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none"
+                    />
+                    {tocQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setTocQuery('')}
+                        aria-label="Clear contents filter"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-[#5A5A5A] hover:text-[#191919]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <ContentsNav />
+
+                <nav className="flex-1 space-y-0.5 overflow-y-auto p-2.5" aria-label="SOP table of contents">
+                  {filteredToc.map((section) => (
+                    <a
+                      key={section.id}
+                      href={`#${section.id}`}
+                      className={`block truncate rounded-[4px] px-2 py-1.5 text-xs leading-snug transition-colors hover:bg-[#F2F2F2] hover:text-[#191919] ${tocIndent[section.level]}`}
+                      title={`${section.number} ${section.title}`.trim()}
+                    >
+                      {section.number && (
+                        <span className="mr-1.5 font-mono font-bold text-[#852929]">
+                          {section.number}
+                        </span>
+                      )}
+                      {section.title}
+                    </a>
+                  ))}
+                  {filteredToc.length === 0 && (
+                    <div className="px-2 py-4 text-center text-xs text-[#5A5A5A]">
+                      No matching clauses
+                    </div>
+                  )}
+                </nav>
               </div>
             </aside>
 
-            <div className="sop-print-body min-w-0">
+            <div className="sop-print-body min-w-0 rounded-[6px] border border-[#D8D8D8] bg-white p-6 sm:p-8 lg:p-10">
               <div className="sop-print-only mb-8 border-b-2 border-[#852929] pb-4">
                 <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#852929]">
                   Gorod Logistics — Customs Bonded Warehouse
                 </div>
-                <h1 className="mt-1 text-2xl font-black text-black">
+                <h1 className="mt-1 text-2xl font-bold text-[#191919]">
                   Standard Operating Procedure
                 </h1>
-                <div className="mt-1 font-mono text-[11px] text-black">
-                  GL-BWH-SOP-01 &bull; Warehouse {CBW_DETAILS.warehouseCode} &bull; Bond{' '}
-                  {CBW_DETAILS.bondNumber} &bull; {CBW_DETAILS.location}
+                <div className="mt-1 font-mono text-xs text-[#191919]">
+                  GL-BWH-SOP-01 &middot; Warehouse {CBW_DETAILS.warehouseCode} &middot; Bond{' '}
+                  {CBW_DETAILS.bondNumber} &middot; {CBW_DETAILS.location}
                 </div>
               </div>
-
-              <details className="sop-print-hide mb-6 rounded-xl border border-slate-800 bg-slate-900 p-3 lg:hidden">
-                <summary className="cursor-pointer text-xs font-bold text-slate-300">
-                  Contents ({tocSections.length} sections)
-                </summary>
-                <div className="mt-2">
-                  <ContentsNav />
-                </div>
-              </details>
 
               {SOP_FULL_SECTIONS.map((section) => (
                 <SectionView key={section.id} section={section} />
               ))}
 
-              <div className="sop-print-hide mt-12 border-t border-slate-800 pt-6 text-center">
+              <div className="sop-print-hide mt-12 border-t border-[#D8D8D8] pt-6 text-center">
                 <a
                   href="#top"
-                  className="text-xs font-semibold text-slate-400 hover:text-white"
+                  className="text-xs font-bold uppercase tracking-[0.14em] text-[#5A5A5A] underline decoration-[#C1C1C1] underline-offset-4 hover:text-[#191919]"
                 >
                   Back to top
                 </a>

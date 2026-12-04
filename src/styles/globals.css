@@ -3,9 +3,14 @@
 @layer base {
   :root {
     --brand-red: #852929;
+    --brand-red-deep: #6e2020;
+    --brand-red-wash: #f4e9e9;
     --brand-black: #191919;
+    --brand-ink-muted: #5a5a5a;
     --brand-white: #ffffff;
     --brand-grey: #c1c1c1;
+    --brand-grey-wash: #f2f2f2;
+    --brand-hairline: #d8d8d8;
   }
 
   body {
@@ -17,6 +22,36 @@
   }
 }
 
+/* Operational paper desk surfaces: subtle scrollbar, crisp selection & caret */
+.desk-surface {
+  background-color: #f2f2f2;
+  color: #191919;
+  caret-color: #852929;
+}
+
+.desk-surface ::selection {
+  background-color: #852929;
+  color: #ffffff;
+}
+
+.desk-surface ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.desk-surface ::-webkit-scrollbar-track {
+  background: #f2f2f2;
+}
+
+.desk-surface ::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 2px;
+}
+
+.desk-surface ::-webkit-scrollbar-thumb:hover {
+  background: #5a5a5a;
+}
+
 /* Hide scrollbar while preserving scroll functionality */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -26,7 +61,7 @@
   scrollbar-width: none;
 }
 
-/* SOP manual printing: turn the dark screen view into a clean paper document. */
+/* SOP manual printing: clean paper document output */
 .sop-print-only {
   display: none;
 }
@@ -39,12 +74,12 @@
   html,
   body {
     background: #ffffff !important;
-    color: #111111 !important;
+    color: #191919 !important;
   }
 
   .sop-document {
     background: #ffffff !important;
-    color: #111111 !important;
+    color: #191919 !important;
     min-height: 0 !important;
   }
 
@@ -73,7 +108,7 @@
   .sop-document h3,
   .sop-document h4,
   .sop-document h5 {
-    color: #111111 !important;
+    color: #191919 !important;
     break-after: avoid-page;
     page-break-after: avoid;
   }
@@ -86,7 +121,7 @@
   .sop-document strong,
   .sop-document span,
   .sop-document a {
-    color: #111111 !important;
+    color: #191919 !important;
   }
 
   .sop-document a {
@@ -99,27 +134,16 @@
   }
 
   .sop-document table {
-    border-color: #999999 !important;
+    border-color: #c1c1c1 !important;
     width: 100% !important;
   }
 
   .sop-document thead tr {
-    background: #eeeeee !important;
+    background: #f2f2f2 !important;
   }
 
   .sop-document th,
   .sop-document td {
-    border-color: #bbbbbb !important;
-  }
-
-  .sop-document .border-slate-800,
-  .sop-document .border-slate-700 {
-    border-color: #bbbbbb !important;
-  }
-
-  .sop-document .bg-slate-800,
-  .sop-document .bg-slate-900,
-  .sop-document .bg-slate-950 {
-    background: transparent !important;
+    border-color: #d8d8d8 !important;
   }
 }
