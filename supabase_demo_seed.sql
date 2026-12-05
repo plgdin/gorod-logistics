@@ -52,7 +52,7 @@ begin
         r.email,
         extensions.crypt('Gorod@2026', extensions.gen_salt('bf')),
         now(), now(), now(),
-        '{"provider":"email","providers":["email"]}'::jsonb,
+        '{"provider":"email","providers":["email"],"provisioned_by":"admin"}'::jsonb,
         jsonb_build_object(
           'full_name',    r.full_name,
           'role',         r.role,
@@ -81,9 +81,9 @@ begin
       where id = v_uid;
     end if;
 
-    insert into public.profiles (id, email, full_name, role, department, badge_number)
+    insert into public.profiles (id, email, full_name, role, department, badge_number, is_active)
     values (
-      v_uid, r.email, r.full_name, r.role::public.user_role, r.department, r.badge_number
+      v_uid, r.email, r.full_name, r.role::public.user_role, r.department, r.badge_number, true
     )
     on conflict (id) do update
       set email        = excluded.email,
@@ -91,6 +91,7 @@ begin
           role         = excluded.role,
           department   = excluded.department,
           badge_number = excluded.badge_number,
+          is_active    = true,
           updated_at   = now();
   end loop;
 end;

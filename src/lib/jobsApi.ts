@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { CBW_DETAILS } from '../features/sop/sopData';
+import type { UserRole } from '../features/auth/AuthContext';
 import type {
   CapturedScaleReading,
   MeasurementPurpose,
@@ -171,6 +172,101 @@ export function deriveJobStatus(fields: JobStatusFields): JobStatus {
     default:
       return 'Enquiry';
   }
+}
+
+export interface WorkflowStepInfo {
+  stepNumber: number;
+  totalSteps: number;
+  label: string;
+  ownerRole: string;
+  isHold: boolean;
+  isComplete: boolean;
+}
+
+export function getNextWorkflowStep(job: DashboardJob): WorkflowStepInfo {
+  const totalSteps = 7;
+  if (job.status === 'Gate Out Closed') {
+    return {
+      stepNumber: 7,
+      totalSteps,
+      label: 'Closed & Dispatched',
+      ownerRole: 'Completed',
+      isHold: false,
+      isComplete: true,
+    };
+  }
+  if (job.escalationTriggered && !job.escalationResolved) {
+    return {
+      stepNumber: 2,
+      totalSteps,
+      label: job.escalationNotifiedAt
+        ? 'Awaiting Customs / Keeper Resolution'
+        : 'Log Customs Notice & Resolve Hold',
+      ownerRole: job.escalationNotifiedAt
+        ? 'Customs Officer / Keeper'
+        : 'Admin Compliance / Keeper',
+      isHold: true,
+      isComplete: false,
+    };
+  }
+  if (job.actualWeightKg == null) {
+    return {
+      stepNumber: 2,
+      totalSteps,
+      label: 'Inward Weighment & 9-Point Check',
+      ownerRole: 'Operations / Admin / Keeper',
+      isHold: false,
+      isComplete: false,
+    };
+  }
+  if (!job.removalId) {
+    return {
+      stepNumber: 3,
+      totalSteps,
+      label: 'Request Outward Removal',
+      ownerRole: 'Admin Compliance / Keeper',
+      isHold: false,
+      isComplete: false,
+    };
+  }
+  if (!job.deliveryZoneVerifiedAt) {
+    return {
+      stepNumber: 4,
+      totalSteps,
+      label: 'Delivery-Zone Scale Weighing',
+      ownerRole: 'Operations / Admin / Keeper',
+      isHold: false,
+      isComplete: false,
+    };
+  }
+  if (!job.ndcNumber) {
+    return {
+      stepNumber: 5,
+      totalSteps,
+      label: 'Issue No-Due Certificate (NDC)',
+      ownerRole: 'Accounts Team / Keeper',
+      isHold: false,
+      isComplete: false,
+    };
+  }
+  if (!job.outpassNumber) {
+    return {
+      stepNumber: 6,
+      totalSteps,
+      label: 'Issue Outpass Gate Pass',
+      ownerRole: 'Admin Compliance / Keeper',
+      isHold: false,
+      isComplete: false,
+    };
+  }
+  return {
+    stepNumber: 7,
+    totalSteps,
+    label: 'Security Gate-Out & Register',
+    ownerRole: 'Security Team / Keeper',
+    isHold: false,
+    isComplete: false,
+  };
 }
 
 function mapStatus(row: DashboardJobRow): JobStatus {
@@ -864,6 +960,149 @@ export async function updateWeighingExceptionStatus(input: {
   });
 
   const mappedError = errorFrom(error, 'Could not update exception status.');
+  if (mappedError) throw mappedError;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  performedById: string | null;
+  performedByName: string;
+  performedByRole: string;
+  performedByBadge: string;
+  details: Record<string, unknown>;
+  timestamp: string;
+}
+
+interface AuditLogRow {
+  id: string;
+  entity_type: string;
+  entity_id: string;
+  action: string;
+  performed_by: string | null;
+  details: Record<string, unknown> | null;
+  timestamp: string;
+}
+
+interface StaffProfileSummary {
+  id: string;
+  full_name: string;
+  role: string;
+  badge_number: string | null;
+}
+
+export async function fetchAuditLogs(
+  limit: number = 120,
+  filterEntityIds?: string[]
+): Promise<AuditLogEntry[]> {
+  let query = supabase
+    .from('audit_logs')
+    .select('id, entity_type, entity_id, action, performed_by, details, timestamp')
+    .order('timestamp', { ascending: false })
+    .limit(limit);
+
+  if (filterEntityIds && filterEntityIds.length > 0) {
+    query = query.in('entity_id', filterEntityIds);
+  }
+
+  const [{ data: logs, error: logsError }, { data: profiles }] = await Promise.all([
+    query,
+    supabase.from('profiles').select('id, full_name, role, badge_number'),
+  ]);
+
+  if (logsError) {
+    if (logsError.code === 'PGRST205' || logsError.message.includes('does not exist')) {
+      return [];
+    }
+    throw errorFrom(logsError, 'Could not load activity logs.')!;
+  }
+
+  const profileMap = new Map<string, StaffProfileSummary>();
+  for (const p of (profiles ?? []) as StaffProfileSummary[]) {
+    profileMap.set(p.id, p);
+  }
+
+  return ((logs ?? []) as AuditLogRow[]).map((row) => {
+    const staff = row.performed_by ? profileMap.get(row.performed_by) : undefined;
+    return {
+      id: row.id,
+      entityType: row.entity_type,
+      entityId: row.entity_id,
+      action: row.action,
+      performedById: row.performed_by,
+      performedByName: staff?.full_name || 'System / Unknown',
+      performedByRole: staff?.role || 'system',
+      performedByBadge: staff?.badge_number || '—',
+      details: row.details ?? {},
+      timestamp: row.timestamp,
+    };
+  });
+}
+
+export interface StaffAccountRecord {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  badgeNumber: string;
+  department: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+interface StaffProfileRow {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  badge_number: string | null;
+  department: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export async function fetchStaffProfiles(): Promise<StaffAccountRecord[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, email, full_name, role, badge_number, department, is_active, created_at')
+    .order('is_active', { ascending: true })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    if (error.code === 'PGRST205' || error.message.includes('does not exist')) return [];
+    throw errorFrom(error, 'Could not load staff profiles.')!;
+  }
+
+  return ((data ?? []) as StaffProfileRow[]).map((row) => ({
+    id: row.id,
+    email: row.email,
+    fullName: row.full_name,
+    role: row.role,
+    badgeNumber: row.badge_number || '—',
+    department: row.department || 'Unassigned',
+    isActive: Boolean(row.is_active),
+    createdAt: row.created_at,
+  }));
+}
+
+export async function updateStaffAccount(input: {
+  userId: string;
+  role: UserRole;
+  isActive: boolean;
+  badgeNumber?: string;
+  department?: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc('admin_update_staff_account', {
+    p_user_id: input.userId,
+    p_role: input.role,
+    p_is_active: input.isActive,
+    p_badge_number: input.badgeNumber?.trim() || null,
+    p_department: input.department?.trim() || null,
+  });
+
+  const mappedError = errorFrom(error, 'Could not update staff account.');
   if (mappedError) throw mappedError;
 }
 

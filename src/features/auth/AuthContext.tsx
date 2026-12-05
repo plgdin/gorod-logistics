@@ -47,6 +47,15 @@ interface ProfileRow {
   role: UserRole;
   badge_number: string | null;
   department: string | null;
+  is_active?: boolean;
+}
+
+export interface RegisterStaffInput {
+  fullName: string;
+  email: string;
+  password: string;
+  department?: string;
+  badgeNumber?: string;
 }
 
 interface AuthContextType {
@@ -61,6 +70,7 @@ interface AuthContextType {
   isSupabaseConnected: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  register: (input: RegisterStaffInput) => Promise<{ needsEmailConfirmation: boolean }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   clearError: () => void;
@@ -108,13 +118,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const hydrateProfile = useCallback(async (authUser: User) => {
     const { data, error: profileError } = await supabase
       .from('profiles')
-      .select('id, email, full_name, role, badge_number, department')
+      .select('id, email, full_name, role, badge_number, department, is_active')
       .eq('id', authUser.id)
       .maybeSingle<ProfileRow>();
 
-    if (data && isUserRole(data.role)) {
-      setCurrentUser(mapProfile(data));
-      return;
+    if (data) {
+      if (data.is_active === false) {
+        setCurrentUser(null);
+        setError(
+          'Your account is pending approval by the Warehouse Keeper. Once approved and assigned a role, sign in again.'
+        );
+        return;
+      }
+      if (isUserRole(data.role)) {
+        setCurrentUser(mapProfile(data));
+        return;
+      }
     }
 
     if (profileError) {
@@ -221,6 +240,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [hydrateProfile]
   );
 
+  const register = useCallback(
+    async (input: RegisterStaffInput): Promise<{ needsEmailConfirmation: boolean }> => {
+      setError(null);
+
+      if (!isSupabaseConfigured) {
+        throw new Error('Authentication is not configured. Contact the system administrator.');
+      }
+
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: input.email.trim(),
+        password: input.password,
+        options: {
+          data: {
+            full_name: input.fullName.trim(),
+            department: input.department?.trim() || 'Pending Assignment',
+            badge_number: input.badgeNumber?.trim() || 'PENDING',
+          },
+        },
+      });
+
+      if (signUpError) {
+        setError(signUpError.message);
+        throw new Error(signUpError.message);
+      }
+
+      // Sign out immediately if Supabase issued a session, since self-registered
+      // accounts must wait for Warehouse Keeper approval & role assignment.
+      if (data.session) {
+        await supabase.auth.signOut().catch(() => undefined);
+      }
+      setCurrentUser(null);
+      setSession(null);
+      setAuthMode('signed_out');
+
+      return {
+        needsEmailConfirmation: !data.session,
+      };
+    },
+    []
+  );
+
   const logout = useCallback(async () => {
     if (isSupabaseConfigured) {
       try {
@@ -256,8 +316,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         authMode,
         isSupabaseConfigured,
         isSupabaseConnected: isSupabaseConfigured,
-        isAuthenticated: authMode === 'supabase' && Boolean(session),
+        isAuthenticated: authMode === 'supabase' && Boolean(session) && Boolean(currentUser),
         login,
+        register,
         logout,
         refreshProfile,
         clearError,

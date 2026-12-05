@@ -18,7 +18,9 @@ import { CBW_DETAILS, SOP_ROLES, SOPRole } from '../features/sop/sopData';
 import { SEO } from '../components/ui/SEO';
 import {
   fetchDashboardJobs,
+  fetchStaffProfiles,
   fetchWeighingThresholdKg,
+  getNextWorkflowStep,
   type DashboardJob,
   type JobStatus,
 } from '../lib/jobsApi';
@@ -42,17 +44,20 @@ import {
   ReweighDialog,
   WeighmentDialog,
 } from '../features/cbw/CBWDialogs';
+import { ActivityLogsPanel } from '../features/cbw/ActivityLogsPanel';
+import { AccessGuidePanel } from '../features/cbw/AccessGuidePanel';
+import { StaffManagementPanel } from '../features/cbw/StaffManagementPanel';
 import { JobWeighingHistory } from '../features/weighing/JobWeighingHistory';
 import { WeighingReportsTab } from '../features/weighing/WeighingReportsTab';
 
 type ActiveTab =
-  | 'all_jobs'
-  | 'awaiting'
-  | 'holds'
-  | 'removals'
-  | 'outpass'
+  | 'consignments'
+  | 'activity_logs'
   | 'weighing_reports'
-  | 'roles';
+  | 'staff_roles'
+  | 'access_guide';
+
+type JobFilter = 'all' | 'awaiting' | 'holds' | 'removals' | 'closed';
 
 type DialogState =
   | { kind: 'new_job' }
@@ -133,7 +138,8 @@ export const AdminDashboard: React.FC = () => {
 
   const [jobs, setJobs] = useState<DashboardJob[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<ActiveTab>('all_jobs');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('consignments');
+  const [jobFilter, setJobFilter] = useState<JobFilter>('all');
   const [loadingJobs, setLoadingJobs] = useState<boolean>(isLive);
   const [dbHealth, setDbHealth] = useState<DbHealth | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -142,6 +148,7 @@ export const AdminDashboard: React.FC = () => {
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [thresholdKg, setThresholdKg] = useState<number>(CBW_DETAILS.weightThresholdKg);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [pendingStaffCount, setPendingStaffCount] = useState(0);
 
   const loadLiveJobs = useCallback(async () => {
     if (!isLive) {
@@ -153,21 +160,25 @@ export const AdminDashboard: React.FC = () => {
     setLoadingJobs(true);
     setSyncError(null);
     try {
-      const [rows, health, configuredThreshold] = await Promise.all([
+      const [rows, health, configuredThreshold, staffRows] = await Promise.all([
         fetchDashboardJobs(),
         checkSupabaseHealth(),
         fetchWeighingThresholdKg(),
+        currentRole === 'warehouse_keeper'
+          ? fetchStaffProfiles().catch(() => [])
+          : Promise.resolve([]),
       ]);
       setJobs(rows);
       setDbHealth(health);
       setThresholdKg(configuredThreshold);
+      setPendingStaffCount(staffRows.filter((s) => !s.isActive).length);
       setHistoryRefreshKey((k) => k + 1);
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : 'Could not sync with Supabase.');
     } finally {
       setLoadingJobs(false);
     }
-  }, [isLive]);
+  }, [currentRole, isLive]);
 
   useEffect(() => {
     void loadLiveJobs();
@@ -225,25 +236,22 @@ export const AdminDashboard: React.FC = () => {
   const canResolve = currentRole === 'warehouse_keeper' || currentRole === 'customs_bond_officer';
   const canRequestRemoval =
     currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
-  const canIssueNdc = currentRole === 'accounts_team';
+  const canIssueNdc = currentRole === 'accounts_team' || currentRole === 'warehouse_keeper';
   const canIssueOutpass =
     currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
-  const canGateOut = currentRole === 'security_team';
+  const canGateOut = currentRole === 'security_team' || currentRole === 'warehouse_keeper';
 
   const awaitingCount = jobs.filter((job) => job.actualWeightKg == null).length;
   const holdCount = jobs.filter(
     (job) => job.escalationTriggered && !job.escalationResolved
   ).length;
-  const removalPendingCount = jobs.filter(
+  const removalActiveCount = jobs.filter(
     (job) =>
       job.actualWeightKg != null &&
-      !job.escalationTriggered &&
-      !job.ndcNumber &&
-      !job.outpassNumber
+      (!job.escalationTriggered || job.escalationResolved) &&
+      job.status !== 'Gate Out Closed'
   ).length;
-  const outpassCount = jobs.filter(
-    (job) => Boolean(job.ndcNumber) || Boolean(job.outpassNumber)
-  ).length;
+  const closedCount = jobs.filter((job) => job.status === 'Gate Out Closed').length;
   const activeEscalationJob = jobs.find(
     (job) => job.escalationTriggered && !job.escalationResolved
   );
@@ -261,19 +269,27 @@ export const AdminDashboard: React.FC = () => {
       if (!matches) return false;
     }
 
-    if (activeTab === 'awaiting') return job.actualWeightKg == null;
-    if (activeTab === 'holds') return job.escalationTriggered && !job.escalationResolved;
-    if (activeTab === 'removals') {
+    if (jobFilter === 'awaiting') return job.actualWeightKg == null;
+    if (jobFilter === 'holds') return job.escalationTriggered && !job.escalationResolved;
+    if (jobFilter === 'removals') {
       return (
         job.actualWeightKg != null &&
-        !job.escalationTriggered &&
-        !job.ndcNumber &&
-        !job.outpassNumber
+        (!job.escalationTriggered || job.escalationResolved) &&
+        job.status !== 'Gate Out Closed'
       );
     }
-    if (activeTab === 'outpass') return Boolean(job.ndcNumber) || Boolean(job.outpassNumber);
+    if (jobFilter === 'closed') return job.status === 'Gate Out Closed';
     return true;
   });
+
+  const canViewActivityLogs =
+    currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
+  const canViewWeighingAudit =
+    currentRole === 'warehouse_keeper' ||
+    currentRole === 'admin_compliance' ||
+    currentRole === 'warehouse_manager' ||
+    currentRole === 'customs_bond_officer';
+  const canManageStaffRoles = currentRole === 'warehouse_keeper';
 
   const tabs: Array<{
     id: ActiveTab;
@@ -281,23 +297,24 @@ export const AdminDashboard: React.FC = () => {
     count?: number;
     alert?: boolean;
   }> = [
-    { id: 'all_jobs', label: 'All Consignments', count: jobs.length },
-    {
-      id: 'awaiting',
-      label: 'Awaiting Weighment',
-      count: awaitingCount,
-    },
-    {
-      id: 'holds',
-      label: 'Weight Holds',
-      count: holdCount,
-      alert: holdCount > 0,
-    },
-    { id: 'removals', label: 'Removal / NDC', count: removalPendingCount },
-    { id: 'outpass', label: 'Outpass / Gate Out', count: outpassCount },
-    { id: 'weighing_reports', label: 'Weighing Audit' },
-    { id: 'roles', label: 'Role Authority Matrix (SOP Sec 3)' },
+    { id: 'consignments', label: 'Consignments', count: jobs.length, alert: holdCount > 0 },
+    ...(canViewActivityLogs ? [{ id: 'activity_logs' as const, label: 'Activity Logs' }] : []),
+    ...(canViewWeighingAudit ? [{ id: 'weighing_reports' as const, label: 'Weighing Audit' }] : []),
+    ...(canManageStaffRoles
+      ? [
+          {
+            id: 'staff_roles' as const,
+            label: 'Staff & Roles',
+            count: pendingStaffCount > 0 ? pendingStaffCount : undefined,
+          },
+        ]
+      : []),
+    { id: 'access_guide', label: 'Access & Workflow Guide' },
   ];
+
+  const resolvedActiveTab: ActiveTab = tabs.some((t) => t.id === activeTab)
+    ? activeTab
+    : 'consignments';
 
   const rowActions = (job: DashboardJob): Array<{
     label: string;
@@ -355,7 +372,7 @@ export const AdminDashboard: React.FC = () => {
     if (
       canRequestRemoval &&
       job.actualWeightKg != null &&
-      !job.escalationTriggered &&
+      (!job.escalationTriggered || job.escalationResolved) &&
       !job.removalId
     ) {
       actions.push({
@@ -631,17 +648,72 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
 
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('consignments');
+              setJobFilter('all');
+            }}
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-colors hover:border-slate-300"
+          >
+            <div className="text-[11px] font-medium text-slate-500">Total Consignments</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-slate-900">{jobs.length}</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('consignments');
+              setJobFilter('awaiting');
+            }}
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-colors hover:border-amber-300"
+          >
+            <div className="text-[11px] font-medium text-slate-500">Awaiting Weighment</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-amber-700">{awaitingCount}</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('consignments');
+              setJobFilter('holds');
+            }}
+            className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+              holdCount > 0
+                ? 'border-red-300 bg-red-50/70 hover:border-red-400'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="text-[11px] font-medium text-slate-600">Weight Holds (&gt;±{thresholdKg} kg)</div>
+            <div className={`mt-0.5 font-mono text-lg font-bold ${holdCount > 0 ? 'text-red-700' : 'text-slate-900'}`}>
+              {holdCount}
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('consignments');
+              setJobFilter('removals');
+            }}
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-colors hover:border-slate-300"
+          >
+            <div className="text-[11px] font-medium text-slate-500">In Removal / Closed</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-[#0c323b]">
+              {removalActiveCount} <span className="text-xs font-normal text-slate-500">/ {closedCount} closed</span>
+            </div>
+          </button>
+        </div>
+
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
           <div className="flex flex-col justify-between gap-3 border-b border-slate-200 bg-slate-50/60 px-4 py-2.5 md:flex-row md:items-center">
             <div className="flex flex-wrap items-center gap-1">
               {tabs.map((tab) => {
-                const isSelected = activeTab === tab.id;
+                const isSelected = resolvedActiveTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold transition-colors ${
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
                       isSelected
                         ? 'bg-slate-900 text-white'
                         : 'bg-transparent text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
@@ -665,7 +737,7 @@ export const AdminDashboard: React.FC = () => {
                             : 'border border-amber-300 bg-amber-100 text-amber-900'
                         }`}
                       >
-                        Hold
+                        {holdCount} Hold
                       </span>
                     )}
                   </button>
@@ -673,36 +745,62 @@ export const AdminDashboard: React.FC = () => {
               })}
             </div>
 
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Filter by job, BOE, consignee…"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full rounded border border-slate-300 bg-white py-1 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900"
-              />
-            </div>
+            {resolvedActiveTab === 'consignments' && (
+              <div className="relative w-full md:w-64">
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Filter by job, BOE, consignee…"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  className="w-full rounded border border-slate-300 bg-white py-1 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                />
+              </div>
+            )}
           </div>
 
-          {activeTab !== 'roles' && activeTab !== 'weighing_reports' && (
+          {resolvedActiveTab === 'consignments' && (
+            <>
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-4 py-2 text-[11px]">
+                {(
+                  [
+                    { id: 'all', label: `All (${jobs.length})` },
+                    { id: 'awaiting', label: `Awaiting Weighment (${awaitingCount})` },
+                    { id: 'holds', label: `Weight Holds (${holdCount})` },
+                    { id: 'removals', label: `In Removal (${removalActiveCount})` },
+                    { id: 'closed', label: `Gate-Out Closed (${closedCount})` },
+                  ] as Array<{ id: JobFilter; label: string }>
+                ).map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setJobFilter(pill.id)}
+                    className={`rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
+                      jobFilter === pill.id
+                        ? 'border-[#0c323b] bg-[#0c323b] text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-100/70 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    <th className="px-4 py-2.5 font-semibold">Job / Reference</th>
-                    <th className="px-4 py-2.5 font-semibold">Bill of Entry</th>
-                    <th className="px-4 py-2.5 font-semibold">Consignee</th>
-                    <th className="px-4 py-2.5 font-semibold">Cargo Particulars &amp; Bay</th>
-                    <th className="px-4 py-2.5 font-semibold">Gross Weight (Scale vs Manifest)</th>
-                    <th className="px-4 py-2.5 font-semibold">Statutory Status</th>
+                    <th className="px-4 py-2.5 font-semibold">Job &amp; BOE</th>
+                    <th className="px-4 py-2.5 font-semibold">Consignee &amp; Cargo</th>
+                    <th className="px-4 py-2.5 font-semibold">Weight (Scale vs Manifest)</th>
+                    <th className="px-4 py-2.5 font-semibold">Next Step &amp; Owner</th>
+                    <th className="px-4 py-2.5 font-semibold">Status</th>
                     <th className="px-4 py-2.5 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loadingJobs && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
+                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
                         <div className="flex items-center justify-center gap-2">
                           <RefreshCw className="h-4 w-4 animate-spin text-slate-400" />
                           <span>Loading live consignments…</span>
@@ -713,7 +811,7 @@ export const AdminDashboard: React.FC = () => {
 
                   {!loadingJobs && jobs.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
+                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
                         No consignments are registered yet. Use{' '}
                         <strong className="text-slate-700">Register Inward BOE</strong> to open the
                         first job.
@@ -723,7 +821,7 @@ export const AdminDashboard: React.FC = () => {
 
                   {!loadingJobs && jobs.length > 0 && filteredJobs.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
+                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
                         No consignments match {searchTerm ? `“${searchTerm}”` : 'this filter'}.
                       </td>
                     </tr>
@@ -734,6 +832,7 @@ export const AdminDashboard: React.FC = () => {
                       job.weightVarianceKg !== undefined &&
                       Math.abs(job.weightVarianceKg) > thresholdKg;
                     const actions = rowActions(job);
+                    const nextStep = getNextWorkflowStep(job);
 
                     return (
                       <tr
@@ -754,43 +853,23 @@ export const AdminDashboard: React.FC = () => {
                             <ChevronRight className="h-3.5 w-3.5 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100" />
                           </div>
                           <div className="mt-0.5 font-mono text-[10px] text-slate-500">
-                            Bond: {job.bondNumber} &bull; {CBW_DETAILS.warehouseCode}
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top font-mono">
-                          <div className="font-medium text-slate-800">{job.boeNumber}</div>
-                          <div className="mt-0.5 font-sans text-[10px] text-slate-500">
-                            Date: {formatDate(job.boeDate)}
+                            {job.boeNumber} &bull; {formatDate(job.boeDate)}
                           </div>
                         </td>
 
                         <td className="px-4 py-3 align-top">
                           <div className="font-medium text-slate-900">{job.customerName}</div>
-                          <div className="text-[10px] text-slate-500">Into-Bond Custody</div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top">
                           <div
-                            className="max-w-[200px] truncate text-slate-800"
+                            className="mt-0.5 max-w-[220px] truncate text-[11px] text-slate-600"
                             title={job.cargoDesc}
                           >
-                            {job.cargoDesc}
-                          </div>
-                          <div className="mt-0.5 text-[10px] text-slate-500">
-                            {job.packages} pkgs &bull;{' '}
-                            <span className="font-medium text-slate-700">
-                              Bay: {job.assignedBin || 'Pending allocation'}
-                            </span>
+                            {job.cargoDesc} ({job.packages} pkgs)
                           </div>
                         </td>
 
                         <td className="px-4 py-3 align-top">
                           <div className="font-mono text-[11px] text-slate-600">
-                            Declared:{' '}
-                            <span className="font-medium text-slate-900">
-                              {formatKg(job.declaredWeightKg)}
-                            </span>
+                            Manifest: <span className="font-medium text-slate-900">{formatKg(job.declaredWeightKg)}</span>
                           </div>
                           {job.actualWeightKg != null ? (
                             <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px]">
@@ -805,14 +884,22 @@ export const AdminDashboard: React.FC = () => {
                                 }`}
                               >
                                 {formatSignedKg(job.weightVarianceKg)}
-                                {deltaBreach ? ' BREACH' : ' OK'}
                               </span>
                             </div>
                           ) : (
                             <span className="mt-0.5 inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">
-                              <Clock className="h-3 w-3" /> Awaiting weigh scale
+                              <Clock className="h-3 w-3" /> Pending scale
                             </span>
                           )}
+                        </td>
+
+                        <td className="px-4 py-3 align-top">
+                          <div className={`text-[11px] font-semibold ${nextStep.isHold ? 'text-red-700' : nextStep.isComplete ? 'text-emerald-700' : 'text-slate-900'}`}>
+                            Step {nextStep.stepNumber}/{nextStep.totalSteps}: {nextStep.label}
+                          </div>
+                          <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                            Owner: {nextStep.ownerRole}
+                          </div>
                         </td>
 
                         <td className="px-4 py-3 align-top">
@@ -848,9 +935,14 @@ export const AdminDashboard: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
-          {activeTab === 'weighing_reports' && (
+          {resolvedActiveTab === 'activity_logs' && canViewActivityLogs && (
+            <ActivityLogsPanel refreshKey={historyRefreshKey} />
+          )}
+
+          {resolvedActiveTab === 'weighing_reports' && canViewWeighingAudit && (
             <WeighingReportsTab
               jobs={jobs}
               thresholdKg={thresholdKg}
@@ -862,68 +954,18 @@ export const AdminDashboard: React.FC = () => {
             />
           )}
 
-          {activeTab === 'roles' && (
-            <div className="space-y-4 p-5">
-              <div className="border-b border-slate-200 pb-3">
-                <h2 className="text-sm font-bold text-slate-900">
-                  Customs Bonded Warehouse — Role Authority &amp; Escalation Protocol (SOP
-                  Section 3)
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Statutory organogram establishing custody, physical weighbridge governance, and
-                  Customs escalation paths.
-                </p>
-              </div>
+          {resolvedActiveTab === 'staff_roles' && canManageStaffRoles && (
+            <StaffManagementPanel
+              currentUserId={currentUser?.id}
+              canManageRoles={canManageStaffRoles}
+              onUpdated={(message) => {
+                void handleSaved(message);
+              }}
+            />
+          )}
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {SOP_ROLES.map((role) => {
-                  const isCurrentRole = role.id === currentRole;
-                  return (
-                    <div
-                      key={role.id}
-                      className={`space-y-2.5 rounded-lg border p-4 ${
-                        isCurrentRole
-                          ? 'border-[#0c323b] bg-slate-50/70 ring-1 ring-[#0c323b]/20'
-                          : 'border-slate-200 bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">
-                          SOP Sec 3
-                        </span>
-                        {isCurrentRole && (
-                          <span className="rounded bg-[#0c323b] px-2 py-0.5 text-[10px] font-semibold text-white">
-                            Active Officer
-                          </span>
-                        )}
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900">{role.title}</h3>
-                        <div className="text-[11px] text-slate-500">{role.department}</div>
-                      </div>
-                      <p className="text-xs leading-relaxed text-slate-600">{role.summary}</p>
-                      <div className="border-t border-slate-100 pt-2">
-                        <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-700">
-                          Mandatory Duties:
-                        </span>
-                        <ul className="space-y-1 text-xs text-slate-600">
-                          {role.keyResponsibilities.slice(0, 3).map((responsibility, index) => (
-                            <li key={index} className="flex items-start gap-1.5">
-                              <span className="text-slate-400">&bull;</span>
-                              <span className="text-[11px] leading-snug">{responsibility}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="border-t border-slate-100 pt-2 font-mono text-[11px] text-slate-500">
-                        Escalation Authority:{' '}
-                        <strong className="text-slate-800">{role.escalationRole}</strong>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {resolvedActiveTab === 'access_guide' && (
+            <AccessGuidePanel currentRole={currentRole} />
           )}
         </div>
       </main>
@@ -1195,22 +1237,41 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              <JobWeighingHistory
-                jobId={selectedJob.id}
-                refreshKey={historyRefreshKey}
-                canReviewException={
-                  currentRole === 'warehouse_keeper' ||
-                  currentRole === 'admin_compliance' ||
-                  currentRole === 'warehouse_manager'
-                }
-                canResolveException={
-                  currentRole === 'warehouse_keeper' ||
-                  currentRole === 'customs_bond_officer'
-                }
-                onUpdated={(message) => {
-                  void handleSaved(message);
-                }}
-              />
+              {canViewActivityLogs && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Staff Activity Log (Who Did What)
+                  </h3>
+                  <ActivityLogsPanel
+                    compact
+                    refreshKey={historyRefreshKey}
+                    entityIds={[
+                      selectedJob.id,
+                      ...(selectedJob.receiptId ? [selectedJob.receiptId] : []),
+                      ...(selectedJob.removalId ? [selectedJob.removalId] : []),
+                    ]}
+                  />
+                </div>
+              )}
+
+              {canViewWeighingAudit && (
+                <JobWeighingHistory
+                  jobId={selectedJob.id}
+                  refreshKey={historyRefreshKey}
+                  canReviewException={
+                    currentRole === 'warehouse_keeper' ||
+                    currentRole === 'admin_compliance' ||
+                    currentRole === 'warehouse_manager'
+                  }
+                  canResolveException={
+                    currentRole === 'warehouse_keeper' ||
+                    currentRole === 'customs_bond_officer'
+                  }
+                  onUpdated={(message) => {
+                    void handleSaved(message);
+                  }}
+                />
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 p-4">
