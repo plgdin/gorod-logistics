@@ -33,7 +33,7 @@ export const CustomsStampBadge: React.FC<CustomsStampBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border px-2 py-[3px] text-[10px] font-bold uppercase tracking-[0.12em] ${styles[variant]}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-0.5 text-xs font-semibold ${styles[variant]}`}
     >
       {icon}
       <span>{label}</span>
@@ -131,7 +131,7 @@ export const CopyableRef: React.FC<{
   };
 
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap font-mono tabular-nums ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${className}`}>
       <span>{label || value}</span>
       {value && value !== '—' && (
         <button

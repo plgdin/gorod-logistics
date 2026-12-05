@@ -75,17 +75,17 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="flex items-start justify-between gap-4 border-b border-[#D8D8D8] bg-white px-6 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id={titleId} className="text-base font-bold tracking-tight text-[#191919]">
+              <h2 id={titleId} className="text-lg font-semibold text-[#191919]">
                 {title}
               </h2>
               {sopTag && (
-                <span className="rounded-[2px] border border-[#852929] bg-[#F4E9E9] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#852929]">
+                <span className="rounded-[4px] border border-[#852929]/30 bg-[#F4E9E9] px-2.5 py-0.5 text-xs font-semibold text-[#852929]">
                   {sopTag}
                 </span>
               )}
             </div>
             {description && (
-              <p id={descriptionId} className="mt-1 text-xs leading-relaxed text-[#5A5A5A]">
+              <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-[#5A5A5A]">
                 {description}
               </p>
             )}

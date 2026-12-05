@@ -89,12 +89,12 @@ const BlockView: React.FC<{ block: SOPBlock }> = ({ block }) => {
 
   return (
     <div className="overflow-x-auto rounded-[6px] border border-[#D8D8D8]">
-      <table className="w-full border-collapse text-left text-xs">
+      <table className="w-full border-collapse text-left text-sm">
         {header && (
           <thead>
-            <tr className="border-b border-[#D8D8D8] bg-[#F2F2F2] text-[10px] font-bold uppercase tracking-[0.14em] text-[#5A5A5A]">
+            <tr className="border-b border-[#D8D8D8] bg-[#F2F2F2] text-xs font-semibold text-[#5A5A5A]">
               {header.map((cell, index) => (
-                <th key={index} className="px-3.5 py-2.5 font-bold">
+                <th key={index} className="px-4 py-3 font-semibold">
                   {cell}
                 </th>
               ))}
@@ -131,7 +131,7 @@ const headingClass: Record<SOPFullSection['level'], string> = {
   1: 'text-xl font-bold tracking-tight text-[#191919]',
   2: 'text-lg font-bold tracking-tight text-[#191919]',
   3: 'text-sm font-bold text-[#852929]',
-  4: 'text-xs font-bold uppercase tracking-[0.14em] text-[#5A5A5A]',
+  4: 'text-sm font-semibold text-[#5A5A5A]',
 };
 
 const SectionView: React.FC<{ section: SOPFullSection }> = ({ section }) => {
@@ -236,26 +236,26 @@ export const SOPPage: React.FC = () => {
               href="/sop/GL-BWH-SOP-01.pdf"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-xs font-bold uppercase tracking-[0.14em] text-[#191919] transition-colors hover:bg-[#F2F2F2]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-sm font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2]"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
+              <ExternalLink className="h-4 w-4" />
               <span>PDF</span>
             </a>
             <a
               href="/sop/GL-BWH-SOP-01.docx"
               download
-              className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-xs font-bold uppercase tracking-[0.14em] text-[#191919] transition-colors hover:bg-[#F2F2F2]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-sm font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4" />
               <span>DOCX</span>
             </a>
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] bg-[#852929] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#6E2020]"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] bg-[#852929] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6E2020]"
             >
-              <Printer className="h-3.5 w-3.5" />
-              <span>Print / Save as PDF</span>
+              <Printer className="h-4 w-4" />
+              <span>Print / Save PDF</span>
             </button>
           </div>
         </div>
@@ -273,7 +273,7 @@ export const SOPPage: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-[4px] px-3.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] px-4 text-sm font-semibold transition-colors ${
                     active
                       ? 'bg-[#191919] text-white'
                       : 'bg-transparent text-[#5A5A5A] hover:bg-[#F2F2F2] hover:text-[#191919]'
@@ -306,17 +306,17 @@ export const SOPPage: React.FC = () => {
             <aside className="sop-print-hide hidden lg:block">
               <div className="sticky top-20 flex max-h-[calc(100vh-6.5rem)] flex-col overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
                 <div className="border-b border-[#D8D8D8] bg-[#F2F2F2]/60 p-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+                  <div className="mb-2 text-xs font-semibold text-[#5A5A5A]">
                     Contents ({tocSections.length})
                   </div>
                   <div className="relative">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A5A5A]" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5A5A]" />
                     <input
                       type="text"
                       value={tocQuery}
                       onChange={(e) => setTocQuery(e.target.value)}
-                      placeholder="Filter clause or title…"
-                      className="h-8 w-full rounded-[4px] border border-[#C1C1C1] bg-white pl-8 pr-7 text-xs text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none"
+                      placeholder="Find section…"
+                      className="h-9 w-full rounded-[4px] border border-[#C1C1C1] bg-white pl-9 pr-7 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none"
                     />
                     {tocQuery && (
                       <button
@@ -336,7 +336,7 @@ export const SOPPage: React.FC = () => {
                     <a
                       key={section.id}
                       href={`#${section.id}`}
-                      className={`block truncate rounded-[4px] px-2 py-1.5 text-xs leading-snug transition-colors hover:bg-[#F2F2F2] hover:text-[#191919] ${tocIndent[section.level]}`}
+                      className={`block truncate rounded-[4px] px-2.5 py-2 text-sm leading-snug transition-colors hover:bg-[#F2F2F2] hover:text-[#191919] ${tocIndent[section.level]}`}
                       title={`${section.number} ${section.title}`.trim()}
                     >
                       {section.number && (

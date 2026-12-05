@@ -118,18 +118,18 @@ export const LoginPage: React.FC = () => {
             <h1 className="text-2xl font-bold tracking-tight text-white">
               {tab === 'signin' ? 'Staff Sign In' : 'Register Staff Account'}
             </h1>
-            <p className="mt-1 text-xs text-[#a0a0a0]">
+            <p className="mt-1 text-sm text-[#a0a0a0]">
               {tab === 'signin'
                 ? 'Sign in to open the Operations Desk.'
-                : 'Create an account. The Warehouse Keeper will assign your role.'}
+                : 'Create an account. The Warehouse Keeper will approve your role.'}
             </p>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-1 rounded bg-[#141414] p-1 text-xs font-semibold">
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded bg-[#141414] p-1 text-sm font-semibold">
             <button
               type="button"
               onClick={() => switchTab('signin')}
-              className={`rounded py-1.5 transition-colors ${
+              className={`rounded py-2 transition-colors ${
                 tab === 'signin' ? 'bg-[#852929] text-white' : 'text-[#a0a0a0] hover:text-white'
               }`}
             >
@@ -138,7 +138,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="button"
               onClick={() => switchTab('register')}
-              className={`rounded py-1.5 transition-colors ${
+              className={`rounded py-2 transition-colors ${
                 tab === 'register' ? 'bg-[#852929] text-white' : 'text-[#a0a0a0] hover:text-white'
               }`}
             >
@@ -225,7 +225,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting || !isSupabaseConfigured}
-                className="w-full rounded bg-[#852929] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9a3232] disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-11 w-full rounded bg-[#852929] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#9a3232] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Signing in…' : 'Sign in'}
               </button>
@@ -322,7 +322,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting || !isSupabaseConfigured}
-                className="w-full rounded bg-[#852929] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#9a3232] disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-11 w-full rounded bg-[#852929] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#9a3232] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Creating account…' : 'Create staff account'}
               </button>

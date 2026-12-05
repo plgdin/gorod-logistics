@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { DashboardJob } from '../../lib/jobsApi';
-import { analyzeJobWorkflow } from './workflow';
+import {
+  analyzeJobWorkflow,
+  buildSopProcessSteps,
+  getJobPipelineBucket,
+} from './workflow';
 
 const baseJob: DashboardJob = {
   id: 'job-1',
@@ -112,5 +116,54 @@ describe('SOP workflow engine', () => {
     const security = analyzeJobWorkflow(outpassJob, 'security_team');
     expect(security.needsMyAction).toBe(true);
     expect(security.availableActions.map((a) => a.kind)).toContain('gate_out');
+  });
+
+  it('keeps ops delivery weighment actionable in parallel even if accounts NDC is issued first', () => {
+    const removalWithNdcNoWeigh: DashboardJob = {
+      ...baseJob,
+      receiptId: 'rec-1',
+      actualWeightKg: 501,
+      weightVarianceKg: 1,
+      removalId: 'rem-1',
+      removalNumber: 'GL-REM-2026-0001',
+      ndcNumber: 'NDC-001',
+      ndcCleared: true,
+      status: 'NDC Cleared',
+    };
+
+    const ops = analyzeJobWorkflow(removalWithNdcNoWeigh, 'warehouse_manager');
+    expect(ops.needsMyAction).toBe(true);
+    expect(ops.availableActions.map((a) => a.kind)).toContain('outward_weigh');
+
+    const steps = buildSopProcessSteps(removalWithNdcNoWeigh, 'warehouse_manager', 5);
+    const parallelStep = steps.find((s) => s.id === 'parallel_clearance');
+    expect(parallelStep?.status).toBe('parallel');
+    expect(parallelStep?.parallelTracks).toHaveLength(2);
+    expect(parallelStep?.parallelTracks?.[0].status).toBe('active');
+    expect(parallelStep?.parallelTracks?.[1].status).toBe('done');
+  });
+
+  it('maps jobs into mutually exclusive SOP pipeline buckets and builds hold branch steps', () => {
+    expect(getJobPipelineBucket(baseJob)).toBe('awaiting_weigh');
+
+    const holdJob: DashboardJob = {
+      ...baseJob,
+      receiptId: 'rec-1',
+      actualWeightKg: 512,
+      weightVarianceKg: 12,
+      escalationTriggered: true,
+      escalationResolved: false,
+      status: 'Weight Escalated',
+    };
+    expect(getJobPipelineBucket(holdJob)).toBe('weight_hold');
+
+    const steps = buildSopProcessSteps(holdJob, 'admin_compliance', 5);
+    const holdStep = steps.find((s) => s.id === 'weight_hold');
+    expect(holdStep?.status).toBe('hold');
+    expect(holdStep?.parallelTracks?.map((t) => t.id)).toEqual([
+      'hold_notice',
+      'hold_reweigh',
+      'hold_resolve',
+    ]);
   });
 });

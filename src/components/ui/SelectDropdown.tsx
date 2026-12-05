@@ -214,14 +214,14 @@ export function SelectDropdown<T extends string = string>({
     }
   };
 
-  const heightClass = size === 'sm' ? 'h-9 px-3 text-xs' : 'h-10 px-3 text-xs';
+  const heightClass = size === 'sm' ? 'h-10 px-3.5 text-sm' : 'h-11 px-3.5 text-sm';
 
   return (
     <div className={`relative ${className}`}>
       {label && (
         <label
           htmlFor={triggerId}
-          className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#5A5A5A]"
+          className="mb-1.5 block text-xs font-semibold text-[#5A5A5A]"
         >
           {label} {required && <span className="text-[#852929]">*</span>}
         </label>
@@ -345,7 +345,7 @@ export function SelectDropdown<T extends string = string>({
                       aria-disabled={option.disabled}
                       onMouseEnter={() => !option.disabled && setActiveIndex(index)}
                       onClick={() => handleSelect(option)}
-                      className={`flex cursor-pointer items-start justify-between gap-2.5 rounded-[4px] px-2.5 py-2 text-xs transition-colors ${
+                      className={`flex cursor-pointer items-start justify-between gap-2.5 rounded-[4px] px-3 py-2.5 text-sm transition-colors ${
                         option.disabled
                           ? 'cursor-not-allowed text-[#C1C1C1]'
                           : isSelected

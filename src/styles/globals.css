@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Open Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Open Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
 @layer base {
   :root {
     --brand-red: #852929;
@@ -16,7 +21,7 @@
   body {
     color: #ffffff;
     background-color: #191919;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Open Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -27,6 +32,8 @@
   background-color: #f2f2f2;
   color: #191919;
   caret-color: #852929;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .desk-surface ::selection {

@@ -1,5 +1,12 @@
 import type { UserRole } from '../../features/auth/AuthContext';
 import type { DashboardJob } from '../../lib/jobsApi';
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  formatKg,
+  formatSignedKg,
+} from '../../lib/format';
 
 export type JobActionKind =
   | 'weighment'
@@ -260,15 +267,18 @@ export function analyzeJobWorkflow(
   }
 
   if (job.ndcNumber) {
+    const needsDeliveryWeigh = !job.deliveryZoneVerifiedAt;
     return {
       stage: 6,
-      stageLabel: 'NDC Cleared',
-      sopRef: 'SOP 4.2.8',
-      nextStepSummary: 'Accounts cleared dues. Issue Outpass Gate Pass to unlock exit.',
-      waitingOnRole: 'Admin / Keeper',
+      stageLabel: needsDeliveryWeigh ? 'NDC Cleared · Weigh Pending' : 'NDC Cleared',
+      sopRef: needsDeliveryWeigh ? 'SOP 4.2.5 & 4.2.8' : 'SOP 4.2.8',
+      nextStepSummary: needsDeliveryWeigh
+        ? 'Accounts NDC issued. Ops must finish delivery weighment; Admin can issue Outpass.'
+        : 'Accounts cleared dues and Ops verified cargo. Issue Outpass Gate Pass to unlock exit.',
+      waitingOnRole: needsDeliveryWeigh ? 'Admin / Keeper & Ops' : 'Admin / Keeper',
       isHold: false,
       isCompleted: false,
-      needsMyAction: perms.canIssueOutpass,
+      needsMyAction: perms.canIssueOutpass || (perms.canWeigh && needsDeliveryWeigh),
       availableActions: actions,
     };
   }
@@ -332,4 +342,497 @@ export function analyzeJobWorkflow(
     needsMyAction: perms.canWeigh,
     availableActions: actions,
   };
+}
+
+export type SopPipelineBucket =
+  | 'awaiting_weigh'
+  | 'weight_hold'
+  | 'in_bond'
+  | 'removal_parallel'
+  | 'outpass_gate'
+  | 'closed';
+
+export interface SopPipelineBucketMeta {
+  id: SopPipelineBucket;
+  stepNum: string;
+  label: string;
+  sopRef: string;
+  isParallel?: boolean;
+}
+
+export const SOP_PIPELINE_BUCKETS: SopPipelineBucketMeta[] = [
+  {
+    id: 'awaiting_weigh',
+    stepNum: '01',
+    label: 'Inward Weigh',
+    sopRef: '4.1.5–4.1.8',
+  },
+  {
+    id: 'weight_hold',
+    stepNum: '02',
+    label: 'Weight Holds',
+    sopRef: '4.1.8',
+  },
+  {
+    id: 'in_bond',
+    stepNum: '03',
+    label: 'In Bond',
+    sopRef: '4.1.9–4.1.12',
+  },
+  {
+    id: 'removal_parallel',
+    stepNum: '04',
+    label: 'Ops Weigh || NDC',
+    sopRef: '4.2.1–4.2.6',
+    isParallel: true,
+  },
+  {
+    id: 'outpass_gate',
+    stepNum: '05',
+    label: 'Outpass & Gate',
+    sopRef: '4.2.8–4.2.9',
+  },
+  {
+    id: 'closed',
+    stepNum: '06',
+    label: 'Closed',
+    sopRef: '4.2.10',
+  },
+];
+
+export function getJobPipelineBucket(job: DashboardJob): SopPipelineBucket {
+  const isClosed =
+    job.removalStatus === 'gate_exited' || job.removalStatus === 'removal_closed';
+  if (isClosed) return 'closed';
+
+  const isHold = Boolean(job.escalationTriggered && !job.escalationResolved);
+  if (isHold) return 'weight_hold';
+
+  if (job.actualWeightKg == null) return 'awaiting_weigh';
+
+  if (job.ndcNumber || job.outpassNumber) return 'outpass_gate';
+
+  if (job.removalId) return 'removal_parallel';
+
+  return 'in_bond';
+}
+
+export type SopStepStatus = 'done' | 'active' | 'hold' | 'parallel' | 'locked';
+
+export interface SopStepEvidence {
+  label: string;
+  value: string;
+}
+
+export interface SopParallelTrack {
+  id: string;
+  sopRef: string;
+  title: string;
+  owner: string;
+  status: 'done' | 'active' | 'locked';
+  summary: string;
+  evidence: SopStepEvidence[];
+  actions: RoleAction[];
+}
+
+export interface SopProcessStep {
+  id: string;
+  stepCode: string;
+  sopRef: string;
+  title: string;
+  owner: string;
+  status: SopStepStatus;
+  summary: string;
+  waitingHint?: string;
+  evidence: SopStepEvidence[];
+  actions: RoleAction[];
+  parallelTracks?: SopParallelTrack[];
+  parallelNote?: string;
+}
+
+/**
+ * Builds the sequential + parallel SOP GL-BWH-SOP-01 step-by-step lifecycle
+ * for a single consignment based on live database state and the signed-in role.
+ */
+export function buildSopProcessSteps(
+  job: DashboardJob,
+  role: UserRole | null,
+  thresholdKg: number
+): SopProcessStep[] {
+  const perms = getRolePermissions(role);
+  const isClosed =
+    job.removalStatus === 'gate_exited' || job.removalStatus === 'removal_closed';
+  const hasInwardWeigh = job.actualWeightKg != null;
+  const isHold = Boolean(job.escalationTriggered && !job.escalationResolved);
+  const hasHoldHistory = Boolean(job.escalationTriggered);
+  const hasRemoval = Boolean(job.removalId);
+  const hasDeliveryWeigh = Boolean(job.deliveryZoneVerifiedAt);
+  const hasNdc = Boolean(job.ndcNumber);
+  const hasOutpass = Boolean(job.outpassNumber);
+  const deltaBreach =
+    job.weightVarianceKg !== undefined && Math.abs(job.weightVarianceKg) > thresholdKg;
+
+  const steps: SopProcessStep[] = [];
+
+  // Step 1: BOE Intake & Job Registration (SOP 4.1.1 – 4.1.4)
+  steps.push({
+    id: 'intake',
+    stepCode: '01',
+    sopRef: 'SOP 4.1.1–4.1.4',
+    title: 'Into-Bond BOE & Job Registration',
+    owner: 'Admin Team / Keeper',
+    status: 'done',
+    summary: 'Job opened with customer details and Bill of Entry.',
+    evidence: [
+      { label: 'BOE', value: `${job.boeNumber} (${formatDate(job.boeDate)})` },
+      { label: 'Declared', value: `${job.packages} pkgs · ${formatKg(job.declaredWeightKg)}` },
+      { label: 'Consignee', value: job.customerName },
+    ],
+    actions: [],
+  });
+
+  // Step 2: Gate Arrival, 9-Point Check & Inward Weighment (SOP 4.1.5 – 4.1.8)
+  const step2Actions: RoleAction[] = [];
+  if (perms.canWeigh && !hasInwardWeigh) {
+    step2Actions.push({
+      kind: 'weighment',
+      label: 'Record Weighment',
+      primary: true,
+      sopRef: 'SOP 4.1.8',
+    });
+  } else if (perms.canWeigh && hasInwardWeigh && job.receiptId && !isClosed && !isHold) {
+    step2Actions.push({
+      kind: 'reweigh',
+      label: 'Reweigh Inward',
+      primary: false,
+      sopRef: 'SOP 4.1.8',
+    });
+  }
+
+  steps.push({
+    id: 'inward_weigh',
+    stepCode: '02',
+    sopRef: 'SOP 4.1.5–4.1.8',
+    title: 'Arrival Check & Weighment',
+    owner: 'Warehouse Manager / Ops',
+    status: !hasInwardWeigh ? 'active' : isHold ? 'hold' : 'done',
+    summary: !hasInwardWeigh
+      ? `Check vehicle, seal, and weigh cargo (allowed difference: ±${thresholdKg} kg).`
+      : deltaBreach
+        ? `Weighed ${formatKg(job.actualWeightKg)} (${formatSignedKg(job.weightVarianceKg)}) — over the ±${thresholdKg} kg limit.`
+        : `Weighed ${formatKg(job.actualWeightKg)} (${formatSignedKg(job.weightVarianceKg)}) — within limit.`,
+    waitingHint: !hasInwardWeigh && !perms.canWeigh ? 'Waiting on Warehouse Manager / Ops' : undefined,
+    evidence: hasInwardWeigh
+      ? [
+          { label: 'Scale Weight', value: formatKg(job.actualWeightKg) },
+          { label: 'Variance', value: formatSignedKg(job.weightVarianceKg) },
+          { label: 'Vehicle / OTL', value: `${job.vehicleRegistration || '—'} · ${job.otlNumber || 'Escort'}` },
+        ]
+      : [{ label: 'Tolerance', value: `±${thresholdKg} kg` }],
+    actions: step2Actions,
+  });
+
+  // Step 2B: Conditional Statutory Weight Hold Branch (SOP 4.1.8)
+  if (hasHoldHistory) {
+    const noticeSent = Boolean(job.escalationNotifiedAt);
+    const holdTracks: SopParallelTrack[] = [
+      {
+        id: 'hold_notice',
+        sopRef: 'SOP 4.1.8',
+        title: 'Notify Customs',
+        owner: 'Admin / Keeper',
+        status: noticeSent ? 'done' : 'active',
+        summary: noticeSent
+          ? `Sent on ${formatDateTime(job.escalationNotifiedAt)}.`
+          : 'Email Customs about the weight difference and log it here.',
+        evidence: noticeSent
+          ? [{ label: 'Sent', value: formatDateTime(job.escalationNotifiedAt) }]
+          : [],
+        actions:
+          perms.canNotify && isHold && !noticeSent
+            ? [
+                {
+                  kind: 'customs_notice',
+                  label: 'Log Customs Notice',
+                  primary: true,
+                  sopRef: 'SOP 4.1.8',
+                },
+              ]
+            : [],
+      },
+      {
+        id: 'hold_reweigh',
+        sopRef: 'SOP 4.1.8',
+        title: 'Reweigh (Optional)',
+        owner: 'Ops / Admin / Keeper',
+        status: job.escalationResolved ? 'done' : 'active',
+        summary: 'Weigh the cargo again if needed while waiting for Customs.',
+        evidence: [
+          { label: 'Checks', value: String(job.measurementCount ?? 1) },
+        ],
+        actions:
+          perms.canWeigh && isHold && job.receiptId
+            ? [
+                {
+                  kind: 'reweigh',
+                  label: 'Reweigh Cargo',
+                  primary: false,
+                  sopRef: 'SOP 4.1.8',
+                },
+              ]
+            : [],
+      },
+      {
+        id: 'hold_resolve',
+        sopRef: 'SOP 4.1.8',
+        title: 'Customs Approval',
+        owner: 'Customs Officer / Keeper',
+        status: job.escalationResolved ? 'done' : 'active',
+        summary: job.escalationResolved
+          ? 'Customs approved. Hold cleared.'
+          : 'Enter Customs approval reference to unfreeze cargo.',
+        evidence: [],
+        actions:
+          perms.canResolve && isHold
+            ? [
+                {
+                  kind: 'resolve_hold',
+                  label: 'Resolve Hold',
+                  primary: noticeSent || !perms.canNotify,
+                  sopRef: 'SOP 4.1.8',
+                },
+              ]
+            : [],
+      },
+    ];
+
+    steps.push({
+      id: 'weight_hold',
+      stepCode: '2B',
+      sopRef: 'SOP 4.1.8 Hold',
+      title: 'Weight Hold',
+      owner: 'Admin · Customs · Keeper',
+      status: isHold ? 'hold' : 'done',
+      summary: isHold
+        ? 'Cargo is on hold because weight differs by more than ±5 kg. Notify Customs and record their approval to continue.'
+        : 'Weight hold cleared. Cargo is ready for storage.',
+      evidence: [],
+      actions: [],
+      parallelNote: 'Hold resolution: Customs notice + optional parallel reweigh → Bond Officer disposition',
+      parallelTracks: holdTracks,
+    });
+  }
+
+  // Step 3: Bonded Storage & GRA (SOP 4.1.9 – 4.1.12)
+  const inCleanCustody = hasInwardWeigh && !isHold;
+  steps.push({
+    id: 'custody',
+    stepCode: '03',
+    sopRef: 'SOP 4.1.9–4.1.12',
+    title: 'Stored in Warehouse',
+    owner: 'Ops Team & Admin',
+    status: !inCleanCustody ? 'locked' : 'done',
+    summary: !inCleanCustody
+      ? 'Starts once arrival weighment passes.'
+      : 'Cargo is stored in warehouse.',
+    evidence: inCleanCustody
+      ? [
+          { label: 'Storage Bay', value: job.assignedBin || 'Assigned on floor' },
+          { label: 'Packages', value: `${job.actualPackageCount ?? job.packages} pkgs` },
+        ]
+      : [],
+    actions: [],
+  });
+
+  // Step 4: Ex-Bond Removal Filing (SOP 4.2.1 – 4.2.3)
+  const step4Actions: RoleAction[] = [];
+  if (perms.canRequestRemoval && inCleanCustody && !hasRemoval) {
+    step4Actions.push({
+      kind: 'removal',
+      label: 'Request Removal',
+      primary: true,
+      sopRef: 'SOP 4.2.1',
+    });
+  }
+
+  steps.push({
+    id: 'removal_request',
+    stepCode: '04',
+    sopRef: 'SOP 4.2.1–4.2.3',
+    title: 'Removal Request',
+    owner: 'Admin Team / Keeper',
+    status: !inCleanCustody ? 'locked' : hasRemoval ? 'done' : 'active',
+    summary: !inCleanCustody
+      ? 'Available once cargo is stored in warehouse.'
+      : hasRemoval
+        ? `${job.removalNumber || 'Removal filed'} (${(job.removalType || '').replace(/_/g, ' ')}) planned for ${formatDateTime(job.requestedEtd)}.`
+        : 'Submit removal papers to take cargo out of the warehouse.',
+    waitingHint:
+      inCleanCustody && !hasRemoval && !perms.canRequestRemoval
+        ? 'Waiting on Admin Team / Keeper'
+        : undefined,
+    evidence: hasRemoval
+      ? [
+          { label: 'Removal Ref', value: job.removalNumber || '—' },
+          { label: 'Type', value: (job.removalType || '—').replace(/_/g, ' ') },
+          {
+            label: 'Requested',
+            value: `${job.requestedPackageCount ?? '—'} pkgs · ${formatKg(job.requestedWeightKg)}`,
+          },
+        ]
+      : [],
+    actions: step4Actions,
+  });
+
+  // Step 5: Parallel Pre-Release Clearances (SOP 4.2.4–4.2.5 || SOP 4.2.6)
+  const opsTrackActions: RoleAction[] = [];
+  if (perms.canWeigh && hasRemoval && !isClosed) {
+    opsTrackActions.push({
+      kind: 'outward_weigh',
+      label: hasDeliveryWeigh ? 'Reweigh Delivery' : 'Weigh Delivery',
+      primary: !hasDeliveryWeigh,
+      sopRef: 'SOP 4.2.5',
+    });
+  }
+
+  const accountsTrackActions: RoleAction[] = [];
+  if (perms.canIssueNdc && hasRemoval && !hasNdc) {
+    accountsTrackActions.push({
+      kind: 'ndc',
+      label: 'Issue NDC',
+      primary: true,
+      sopRef: 'SOP 4.2.6',
+    });
+  }
+
+  const parallelTracks: SopParallelTrack[] = [
+    {
+      id: 'track_ops_weigh',
+      sopRef: 'SOP 4.2.4–4.2.5',
+      title: 'Ops: Weigh Before Dispatch',
+      owner: 'Warehouse Manager / Ops',
+      status: !hasRemoval ? 'locked' : hasDeliveryWeigh ? 'done' : 'active',
+      summary: !hasRemoval
+        ? 'Waiting for removal request.'
+        : hasDeliveryWeigh
+          ? `Weighed ${formatKg(job.pickedActualWeightKg)} (${job.pickedPackageCount ?? '—'} pkgs).`
+          : 'Move cargo to dispatch zone and weigh it.',
+      evidence: hasDeliveryWeigh
+        ? [
+            { label: 'Picked Weight', value: formatKg(job.pickedActualWeightKg) },
+            { label: 'Delta', value: formatSignedKg(job.deliveryZoneWeightVarianceKg) },
+          ]
+        : [],
+      actions: opsTrackActions,
+    },
+    {
+      id: 'track_accounts_ndc',
+      sopRef: 'SOP 4.2.6',
+      title: 'Accounts: Payment & NDC',
+      owner: 'Accounts Team',
+      status: !hasRemoval ? 'locked' : hasNdc ? 'done' : 'active',
+      summary: !hasRemoval
+        ? 'Waiting for removal request.'
+        : hasNdc
+          ? `Payment cleared (${job.ndcNumber}).`
+          : 'Confirm invoice payment and issue No-Due Certificate.',
+      evidence: hasNdc
+        ? [
+            { label: 'NDC', value: job.ndcNumber || '—' },
+            { label: 'Invoice', value: `${job.invoiceNumber || '—'} · ${formatCurrency(job.invoiceAmount)}` },
+          ]
+        : [],
+      actions: accountsTrackActions,
+    },
+  ];
+
+  const step5Status: SopStepStatus = !hasRemoval
+    ? 'locked'
+    : hasDeliveryWeigh && hasNdc
+      ? 'done'
+      : 'parallel';
+
+  steps.push({
+    id: 'parallel_clearance',
+    stepCode: '05',
+    sopRef: 'SOP 4.2.4–4.2.6',
+    title: 'Dispatch Clearances (Can Run Together)',
+    owner: 'Ops Team || Accounts Team',
+    status: step5Status,
+    summary: !hasRemoval
+      ? 'Starts once removal is requested.'
+      : step5Status === 'done'
+        ? 'Both dispatch weighing and payment clearance are done.'
+        : 'Ops weighing and Accounts payment check can be done at the same time.',
+    evidence: [],
+    actions: [],
+    parallelNote: 'Parallel tracks — Ops weighing and Accounts NDC can execute in any order',
+    parallelTracks,
+  });
+
+  // Step 6: Outpass / Gate Pass Issuance (SOP 4.2.7 – 4.2.8)
+  const step6Actions: RoleAction[] = [];
+  if (perms.canIssueOutpass && hasNdc && !hasOutpass) {
+    step6Actions.push({
+      kind: 'outpass',
+      label: 'Issue Outpass',
+      primary: true,
+      sopRef: 'SOP 4.2.8',
+    });
+  }
+
+  steps.push({
+    id: 'outpass',
+    stepCode: '06',
+    sopRef: 'SOP 4.2.7–4.2.8',
+    title: 'Issue Gate Pass',
+    owner: 'Admin Team / Keeper',
+    status: !hasNdc ? 'locked' : hasOutpass ? 'done' : 'active',
+    summary: !hasNdc
+      ? 'Locked until Accounts clears payment (NDC).'
+      : hasOutpass
+        ? `Gate Pass ${job.outpassNumber} issued.`
+        : !hasDeliveryWeigh
+          ? 'Payment cleared. Note: Ops still needs to weigh cargo before it leaves.'
+          : 'Everything cleared. Issue Gate Pass so Security can let the truck out.',
+    waitingHint:
+      hasNdc && !hasOutpass && !perms.canIssueOutpass
+        ? 'Waiting on Admin Team / Keeper'
+        : undefined,
+    evidence: hasOutpass ? [{ label: 'Outpass', value: job.outpassNumber || '—' }] : [],
+    actions: step6Actions,
+  });
+
+  // Step 7: Security Gate-Out & Inventory Closure (SOP 4.2.9 – 4.2.10)
+  const step7Actions: RoleAction[] = [];
+  if (perms.canGateOut && hasOutpass && !isClosed) {
+    step7Actions.push({
+      kind: 'gate_out',
+      label: 'Record Gate Out',
+      primary: true,
+      sopRef: 'SOP 4.2.9',
+    });
+  }
+
+  steps.push({
+    id: 'gate_out',
+    stepCode: '07',
+    sopRef: 'SOP 4.2.9–4.2.10',
+    title: 'Security Gate Exit',
+    owner: 'Security Team',
+    status: !hasOutpass ? 'locked' : isClosed ? 'done' : 'active',
+    summary: !hasOutpass
+      ? 'Locked until Gate Pass is issued.'
+      : isClosed
+        ? 'Truck exited gate and job is closed.'
+        : 'Check Gate Pass, vehicle, driver, seal, and signatures at the main gate.',
+    waitingHint:
+      hasOutpass && !isClosed && !perms.canGateOut
+        ? 'Waiting on Security Team'
+        : undefined,
+    evidence: isClosed ? [{ label: 'Status', value: 'GATE CLEARED & CLOSED' }] : [],
+    actions: step7Actions,
+  });
+
+  return steps;
 }

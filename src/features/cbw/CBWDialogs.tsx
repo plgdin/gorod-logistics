@@ -17,7 +17,7 @@ import {
   type DashboardJob,
   type RemovalType,
 } from '../../lib/jobsApi';
-import { WeighingStationPanel } from '../weighing/WeighingStationPanel';
+import { WeighingStationPanel, type WeightInputMode } from '../weighing/WeighingStationPanel';
 import type {
   CapturedScaleReading,
   MeasurementPurpose,
@@ -30,15 +30,15 @@ import {
 } from '../../lib/format';
 
 const inputClass =
-  'h-10 w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 text-xs text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
+  'h-11 w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
 const textareaClass =
-  'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 py-2 text-xs text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
+  'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3.5 py-2.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
 const labelClass =
-  'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#5A5A5A]';
+  'mb-1.5 block text-xs font-semibold text-[#5A5A5A]';
 const primaryButtonClass =
-  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[4px] bg-[#852929] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#6E2020] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-11 cursor-pointer items-center justify-center rounded-[4px] bg-[#852929] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6E2020] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 const secondaryButtonClass =
-  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[4px] border border-[#C1C1C1] bg-white px-4 text-xs font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]';
+  'inline-flex h-11 cursor-pointer items-center justify-center rounded-[4px] border border-[#C1C1C1] bg-white px-5 text-sm font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]';
 
 const DialogError: React.FC<{ message: string | null }> = ({ message }) => {
   if (!message) return null;
@@ -169,17 +169,15 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
     <Modal
       open={open}
       onClose={onClose}
-      title="Register inward consignment"
+      title="Register inward shipment"
       sopTag="SOP 4.1.1"
-      description="Each Into-Bond Bill of Entry maps 1:1 to a unique Job Reference."
+      description="Create a new job for one Bill of Entry."
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-        <DialogNotice message="Statutory 1:1 Rule: Customer KYC & IEC are linked directly to this consignment. Never open a second job for an existing BOE." />
-
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/40 p-4">
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
-            1. Importer &amp; KYC Particulars (SOP 4.1.2)
+          <div className="text-sm font-semibold text-[#191919]">
+            1. Customer Details
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -273,8 +271,8 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
         </div>
 
         <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-white p-4">
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
-            2. Into-Bond BOE &amp; Cargo Manifest
+          <div className="text-sm font-semibold text-[#191919]">
+            2. Bill of Entry &amp; Cargo Details
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -437,7 +435,7 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
   const [actualWeight, setActualWeight] = useState('');
   const [capturedScaleReading, setCapturedScaleReading] =
     useState<CapturedScaleReading | null>(null);
-  const [manualOverride, setManualOverride] = useState(false);
+  const [entryMode, setEntryMode] = useState<WeightInputMode>('manual');
   const [actualPackages, setActualPackages] = useState(String(job.packages));
   const [vehicleRegistration, setVehicleRegistration] = useState('');
   const [driverName, setDriverName] = useState('');
@@ -461,7 +459,7 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
   const handleScaleCapture = (reading: CapturedScaleReading) => {
     setCapturedScaleReading(reading);
     setActualWeight(reading.weightKg.toFixed(3));
-    setManualOverride(false);
+    setEntryMode('scale');
     setCheckpoints((prev) => ({ ...prev, chk_weight_identified: true }));
   };
 
@@ -523,7 +521,7 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
           securityType === 'customs_escort' ? escortDesignation : undefined,
         cargoConditionNotes: conditionNotes,
         checkpoints,
-        scaleReading: manualOverride ? null : capturedScaleReading,
+        scaleReading: entryMode === 'manual' ? null : capturedScaleReading,
       });
       onSaved('Weighment and telemetry recorded on the inward receipt.');
     } catch (submitError) {
@@ -544,7 +542,7 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
       )}; internal tolerance ±${thresholdKg} kg.`}
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <WeighingStationPanel
           direction="inward"
           jobNumber={job.jobNumber}
@@ -554,57 +552,44 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
           isAuthorized
           isTransactionValid={Boolean(job.id)}
           capturedReading={capturedScaleReading}
+          entryMode={entryMode}
+          onEntryModeChange={(mode) => {
+            setEntryMode(mode);
+            if (mode === 'manual') setCapturedScaleReading(null);
+          }}
           onCapture={handleScaleCapture}
           onClearCapture={() => {
             setCapturedScaleReading(null);
-            if (!manualOverride) setActualWeight('');
+            if (entryMode === 'scale') setActualWeight('');
           }}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#191919]">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
-              checked={manualOverride}
-              onChange={(e) => {
-                setManualOverride(e.target.checked);
-                if (e.target.checked) setCapturedScaleReading(null);
-              }}
-            />
-            <span>Manual scale entry fallback (logged as MANUAL in audit trail)</span>
-          </label>
-          <span className="font-mono text-[10px] font-bold uppercase text-[#5A5A5A]">
-            Source:{' '}
-            {capturedScaleReading
-              ? capturedScaleReading.stabilitySource
-              : manualOverride
-                ? 'MANUAL'
-                : 'PENDING'}
-          </span>
-        </div>
-
         <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-white p-4">
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
-            2. Vehicle, Driver &amp; Arrival Security
+          <div className="text-sm font-semibold text-[#191919]">
+            Weight, Vehicle &amp; Security Details
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelClass} htmlFor="weigh-actual">
-                Actual gross weight (kg) <span className="text-[#852929]">*</span>
+                Actual weight (kg) <span className="text-[#852929]">*</span>
               </label>
               <input
                 id="weigh-actual"
                 type="number"
                 min={0.001}
                 step="0.001"
-                className={`${inputClass} font-mono tabular-nums`}
+                className={`${inputClass} tabular-nums`}
                 required
-                readOnly={!manualOverride}
+                readOnly={entryMode === 'scale'}
                 value={actualWeight}
-                onChange={(e) => setActualWeight(e.target.value)}
+                onChange={(e) => {
+                  setCapturedScaleReading(null);
+                  setActualWeight(e.target.value);
+                }}
                 placeholder={
-                  manualOverride ? 'Enter manual weight in kg' : 'Capture from live scale above'
+                  entryMode === 'manual'
+                    ? 'Enter weight in kg'
+                    : 'Waiting for steady scale reading…'
                 }
               />
             </div>
@@ -739,23 +724,23 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
         </div>
 
         <fieldset className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/40 p-4">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <legend className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
-              3. Nine-Point Pre-Unloading Checklist <span className="text-[#852929]">*</span>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <legend className="text-sm font-semibold text-[#191919]">
+              Pre-Unloading Checklist <span className="text-[#852929]">*</span>
             </legend>
-            <span className="rounded-[2px] border border-[#D8D8D8] bg-white px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#191919]">
-              {completedCount} / 9 VERIFIED
+            <span className="rounded-[4px] border border-[#D8D8D8] bg-white px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#191919]">
+              {completedCount} of 9 checked
             </span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {CHECKPOINT_LABELS.map((checkpoint) => (
               <label
                 key={checkpoint.key}
-                className="flex cursor-pointer items-center gap-2 rounded-[4px] border border-[#D8D8D8] bg-white px-3 py-2 text-xs font-medium text-[#191919] transition-colors hover:bg-[#F2F2F2]"
+                className="flex cursor-pointer items-center gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-white px-3.5 py-2.5 text-sm font-medium text-[#191919] transition-colors hover:bg-[#F2F2F2]"
               >
                 <input
                   type="checkbox"
-                  className="h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
+                  className="h-4 w-4 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
                   checked={checkpoints[checkpoint.key]}
                   onChange={() => toggleCheckpoint(checkpoint.key)}
                 />
@@ -942,12 +927,12 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
     <Modal
       open={open}
       onClose={onClose}
-      title="Request outward removal"
-      sopTag="SOP 4.2.1–4.2.3"
-      description="Cargo remains locked until delivery verification, Accounts NDC, and Outpass issuance."
+      title="Request cargo removal"
+      sopTag="SOP 4.2.1"
+      description="Enter the removal type, dispatch time, and required Customs papers."
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <SelectDropdown<RemovalType>
@@ -1003,18 +988,17 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
           </div>
         </div>
 
-        {/* Dynamic SOP Document & OTL Guidance */}
-        <div className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-3.5 text-xs">
+        <div className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-3.5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[#191919]">{selectedSopMeta.title}</span>
-            <span className="rounded-[2px] border border-[#852929] bg-[#F4E9E9] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#852929]">
+            <span className="font-semibold text-[#191919]">{selectedSopMeta.title}</span>
+            <span className="rounded-[4px] border border-[#852929]/30 bg-[#F4E9E9] px-2 py-0.5 text-xs font-semibold text-[#852929]">
               {selectedSopMeta.legalBasis}
             </span>
           </div>
           <div className="mt-2 flex items-start gap-2 text-[#5A5A5A]">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#852929]" />
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#852929]" />
             <span>
-              <strong className="text-[#191919]">Seal Mandate:</strong>{' '}
+              <strong className="text-[#191919]">Seal rule:</strong>{' '}
               {selectedSopMeta.sealOrOTLRequirement}
             </span>
           </div>
@@ -1299,22 +1283,22 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
     <Modal
       open={open}
       onClose={onClose}
-      title="Issue No-Due Certificate"
+      title="Issue No-Due Certificate (NDC)"
       sopTag="SOP 4.2.6"
-      description={`Accounts clearance for ${job.removalNumber || 'the removal'} (${formatKg(
+      description={`Confirm payment for ${job.removalNumber || 'removal'} (${formatKg(
         job.requestedWeightKg
       )}).`}
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-        <DialogNotice message="Issue the NDC only after the commercial invoice is raised and bank settlement is verified and reconciled." />
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <DialogNotice message="Confirm the invoice is paid in full before issuing the No-Due Certificate." />
         <div>
           <label className={labelClass} htmlFor="ndc-invoice">
             Invoice number <span className="text-[#852929]">*</span>
           </label>
           <input
             id="ndc-invoice"
-            className={`${inputClass} font-mono`}
+            className={inputClass}
             required
             value={invoiceNumber}
             onChange={(e) => setInvoiceNumber(e.target.value)}
@@ -1329,23 +1313,20 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
             type="number"
             min={0.01}
             step="0.01"
-            className={`${inputClass} font-mono tabular-nums`}
+            className={`${inputClass} tabular-nums`}
             required
             value={invoiceAmount}
             onChange={(e) => setInvoiceAmount(e.target.value)}
           />
         </div>
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2.5 text-xs text-[#191919]">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3.5 py-3 text-sm text-[#191919]">
           <input
             type="checkbox"
-            className="mt-0.5 h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
+            className="mt-0.5 h-4 w-4 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
             checked={paymentVerified}
             onChange={(e) => setPaymentVerified(e.target.checked)}
           />
-          <span>
-            I confirm the customer payment has been received, reconciled, and the invoice amount
-            is correct.
-          </span>
+          <span>I confirm payment has been received and the invoice amount is right.</span>
         </label>
 
         <DialogError message={error} />
@@ -1395,53 +1376,42 @@ export const OutpassDialog: React.FC<JobDialogProps> = ({
     <Modal
       open={open}
       onClose={onClose}
-      title="Issue outpass gate pass"
+      title="Issue Gate Pass"
       sopTag="SOP 4.2.8"
-      description="Unlocks physical cargo release at the Main Gate."
+      description="Allows Security to let this shipment leave the warehouse."
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
-              Removal Ref
-            </span>
-            <div className="mt-0.5 font-mono font-bold text-[#191919]">
+            <span className="text-xs font-semibold text-[#5A5A5A]">Removal Ref</span>
+            <div className="mt-0.5 font-semibold text-[#191919]">
               {job.removalNumber || '—'}
             </div>
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
-              NDC Reference
-            </span>
-            <div className="mt-0.5 font-mono font-bold text-[#191919]">
+            <span className="text-xs font-semibold text-[#5A5A5A]">Payment Clearance</span>
+            <div className="mt-0.5 font-semibold text-[#191919]">
               {job.ndcNumber || '—'}
             </div>
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
-              Invoice
-            </span>
-            <div className="mt-0.5 font-mono text-[#191919]">
+            <span className="text-xs font-semibold text-[#5A5A5A]">Invoice</span>
+            <div className="mt-0.5 text-[#191919]">
               {job.invoiceNumber || '—'} &middot; {formatCurrency(job.invoiceAmount)}
             </div>
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
-              Requested Weight
-            </span>
-            <div className="mt-0.5 font-mono tabular-nums text-[#191919]">
+            <span className="text-xs font-semibold text-[#5A5A5A]">Weight</span>
+            <div className="mt-0.5 tabular-nums text-[#191919]">
               {formatKg(job.requestedWeightKg)}
             </div>
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2.5 text-xs leading-relaxed text-[#852929]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            Confirm original Customs orders and physical cargo are verified before issuing the
-            gate pass.
-          </span>
+        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3.5 py-2.5 text-sm leading-relaxed text-[#852929]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Make sure Customs papers and cargo checks are complete before issuing.</span>
         </div>
 
         <DialogError message={error} />
@@ -1527,14 +1497,14 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
     <Modal
       open={open}
       onClose={onClose}
-      title="Record gate-out"
+      title="Record gate exit"
       sopTag="SOP 4.2.9"
-      description="Security verifies the Outpass and writes the outward gate register."
+      description="Check the Gate Pass, vehicle, and signatures before the truck leaves."
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <DialogNotice
-          message={`Outpass ${job.outpassNumber || '—'} verified. Record the physical vehicle, driver, OTL seal, and statutory signatures.`}
+          message={`Gate Pass ${job.outpassNumber || '—'} verified. Fill in truck, driver, and signature details.`}
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -1687,24 +1657,21 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
     <Modal
       open={open}
       onClose={onClose}
-      title="Log Customs notification"
+      title="Log Customs notice"
       sopTag="SOP 4.1.8"
-      description={`${job.jobNumber} is on statutory hold with a ${formatKg(
-        job.weightVarianceKg
-      )} variance.`}
+      description={`${job.jobNumber} is on hold (${formatKg(job.weightVarianceKg)} weight difference).`}
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2.5 text-xs leading-relaxed text-[#852929]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3.5 py-2.5 text-sm leading-relaxed text-[#852929]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Send the notification through the official Customs channel first. This form records
-            the dispatch evidence; it does not send the email itself.
+            Email the Customs officer first, then enter the email details here to record it.
           </span>
         </div>
         <div>
           <label className={labelClass} htmlFor="notice-to">
-            Notified officer / email <span className="text-[#852929]">*</span>
+            Customs officer email <span className="text-[#852929]">*</span>
           </label>
           <input
             id="notice-to"
@@ -1717,25 +1684,25 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
         </div>
         <div>
           <label className={labelClass} htmlFor="notice-ref">
-            Notification reference <span className="text-[#852929]">*</span>
+            Email subject or reference <span className="text-[#852929]">*</span>
           </label>
           <input
             id="notice-ref"
-            className={`${inputClass} font-mono`}
+            className={inputClass}
             required
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            placeholder="Email subject / dispatch reference"
+            placeholder="e.g. Email sent 14 May"
           />
         </div>
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2.5 text-xs text-[#191919]">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3.5 py-3 text-sm text-[#191919]">
           <input
             type="checkbox"
-            className="mt-0.5 h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
+            className="mt-0.5 h-4 w-4 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
             checked={sentConfirmed}
             onChange={(e) => setSentConfirmed(e.target.checked)}
           />
-          <span>I confirm the official notification was dispatched to the Customs Bond Officer.</span>
+          <span>I have already sent this email to Customs.</span>
         </label>
 
         <DialogError message={error} />
@@ -1796,26 +1763,24 @@ export const ResolveHoldDialog: React.FC<JobDialogProps> = ({
     <Modal
       open={open}
       onClose={onClose}
-      title="Resolve weight escalation"
+      title="Clear weight hold"
       sopTag="SOP 4.1.8"
-      description={`Record the Customs disposition for ${job.jobNumber}.`}
+      description={`Enter Customs approval for ${job.jobNumber} to release the hold.`}
       width="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         {job.escalationNotifiedAt && (
           <DialogNotice
-            message={`Customs notification logged ${formatDateTime(
-              job.escalationNotifiedAt
-            )}.`}
+            message={`Customs notified on ${formatDateTime(job.escalationNotifiedAt)}.`}
           />
         )}
         <div>
           <label className={labelClass} htmlFor="resolve-ref">
-            Customs resolution / order reference <span className="text-[#852929]">*</span>
+            Customs approval reference <span className="text-[#852929]">*</span>
           </label>
           <input
             id="resolve-ref"
-            className={`${inputClass} font-mono`}
+            className={inputClass}
             required
             value={reference}
             onChange={(e) => setReference(e.target.value)}
@@ -1823,7 +1788,7 @@ export const ResolveHoldDialog: React.FC<JobDialogProps> = ({
         </div>
         <div>
           <label className={labelClass} htmlFor="resolve-notes">
-            Disposition notes (optional)
+            Notes (optional)
           </label>
           <textarea
             id="resolve-notes"
@@ -1881,7 +1846,7 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
   const [purpose, setPurpose] = useState<MeasurementPurpose>('reweigh');
   const [actualWeight, setActualWeight] = useState('');
   const [capturedReading, setCapturedReading] = useState<CapturedScaleReading | null>(null);
-  const [manualOverride, setManualOverride] = useState(false);
+  const [entryMode, setEntryMode] = useState<WeightInputMode>('manual');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1889,7 +1854,7 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
   const handleCapture = (reading: CapturedScaleReading) => {
     setCapturedReading(reading);
     setActualWeight(reading.weightKg.toFixed(3));
-    setManualOverride(false);
+    setEntryMode('scale');
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -1923,7 +1888,7 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
         actualWeightKg: weight,
         purpose,
         reason,
-        scaleReading: manualOverride ? null : capturedReading,
+        scaleReading: entryMode === 'manual' ? null : capturedReading,
       });
       onSaved('Additional measurement recorded in immutable audit history.');
     } catch (submitError) {
@@ -1937,12 +1902,12 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
     <Modal
       open={open}
       onClose={onClose}
-      title="Record reweigh / verification measurement"
+      title="Reweigh cargo"
       sopTag="SOP 4.1.8"
-      description={`Preserves historical measurements for ${job.jobNumber} (${job.boeNumber}).`}
+      description={`${job.jobNumber} · Prior weight: ${formatKg(job.actualWeightKg)}`}
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <WeighingStationPanel
           direction="inward"
           jobNumber={job.jobNumber}
@@ -1952,36 +1917,23 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
           isAuthorized
           isTransactionValid={Boolean(job.receiptId)}
           capturedReading={capturedReading}
+          entryMode={entryMode}
+          onEntryModeChange={(mode) => {
+            setEntryMode(mode);
+            if (mode === 'manual') setCapturedReading(null);
+          }}
           onCapture={handleCapture}
           onClearCapture={() => {
             setCapturedReading(null);
-            if (!manualOverride) setActualWeight('');
+            if (entryMode === 'scale') setActualWeight('');
           }}
         />
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#191919]">
-            <input
-              type="checkbox"
-              className="h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
-              checked={manualOverride}
-              onChange={(e) => {
-                setManualOverride(e.target.checked);
-                if (e.target.checked) setCapturedReading(null);
-              }}
-            />
-            <span>Manual scale entry fallback</span>
-          </label>
-          <span className="font-mono text-[10px] font-semibold text-[#5A5A5A]">
-            Prior recorded weight: {formatKg(job.actualWeightKg)}
-          </span>
-        </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <SelectDropdown<MeasurementPurpose>
               id="reweigh-purpose"
-              label="Measurement purpose"
+              label="Reason type"
               required
               value={purpose}
               options={REWEIGH_PURPOSE_OPTIONS}
@@ -1990,23 +1942,31 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
           </div>
           <div>
             <label className={labelClass} htmlFor="reweigh-weight">
-              Measured weight (kg) <span className="text-[#852929]">*</span>
+              Weight (kg) <span className="text-[#852929]">*</span>
             </label>
             <input
               id="reweigh-weight"
               type="number"
               min={0.001}
               step="0.001"
-              className={`${inputClass} font-mono tabular-nums`}
+              className={`${inputClass} tabular-nums`}
               required
-              readOnly={!manualOverride}
+              readOnly={entryMode === 'scale'}
               value={actualWeight}
-              onChange={(e) => setActualWeight(e.target.value)}
+              onChange={(e) => {
+                setCapturedReading(null);
+                setActualWeight(e.target.value);
+              }}
+              placeholder={
+                entryMode === 'manual'
+                  ? 'Enter weight in kg'
+                  : 'Waiting for steady scale reading…'
+              }
             />
           </div>
           <div className="sm:col-span-2">
             <label className={labelClass} htmlFor="reweigh-reason">
-              Notes / Reason {purpose === 'correction' && <span className="text-[#852929]">*</span>}
+              Notes (optional) {purpose === 'correction' && <span className="text-[#852929]">*</span>}
             </label>
             <textarea
               id="reweigh-reason"
@@ -2014,7 +1974,7 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Customs Bond Officer requested 2nd pallet verification"
+              placeholder="e.g. Customs requested 2nd check"
             />
           </div>
         </div>
@@ -2022,8 +1982,8 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
         <DialogError message={error} />
         <FormActions
           busy={busy}
-          busyLabel="Saving measurement…"
-          submitLabel="Save measurement"
+          busyLabel="Saving…"
+          submitLabel="Save Weight"
           onCancel={onClose}
         />
       </form>
@@ -2049,7 +2009,7 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
     job.pickedActualWeightKg != null ? String(job.pickedActualWeightKg) : ''
   );
   const [capturedReading, setCapturedReading] = useState<CapturedScaleReading | null>(null);
-  const [manualOverride, setManualOverride] = useState(false);
+  const [entryMode, setEntryMode] = useState<WeightInputMode>('manual');
   const [conditionNotes, setConditionNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -2059,7 +2019,7 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
   const handleCapture = (reading: CapturedScaleReading) => {
     setCapturedReading(reading);
     setPickedWeight(reading.weightKg.toFixed(3));
-    setManualOverride(false);
+    setEntryMode('scale');
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -2094,7 +2054,7 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
         pickedActualWeightKg: weight,
         conditionNotes,
         purpose: job.deliveryZoneVerifiedAt ? 'reweigh' : 'initial',
-        scaleReading: manualOverride ? null : capturedReading,
+        scaleReading: entryMode === 'manual' ? null : capturedReading,
       });
       onSaved(
         'Delivery-zone verification & scale weight recorded. Continue NDC, Outpass, and Gate-Out checks.'
@@ -2115,15 +2075,7 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
       description={`${job.removalNumber || 'Removal'} linked to ${job.jobNumber} (${job.boeNumber}).`}
       width="2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-        <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2.5 text-xs leading-relaxed text-[#852929]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            Outward weighing does <strong>not</strong> constitute Customs clearance, Accounts NDC,
-            or Gate-Out authorization. All statutory release locks remain enforced.
-          </span>
-        </div>
-
+      <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <WeighingStationPanel
           direction="outward"
           jobNumber={job.jobNumber}
@@ -2133,41 +2085,28 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
           isAuthorized
           isTransactionValid={Boolean(job.removalId)}
           capturedReading={capturedReading}
+          entryMode={entryMode}
+          onEntryModeChange={(mode) => {
+            setEntryMode(mode);
+            if (mode === 'manual') setCapturedReading(null);
+          }}
           onCapture={handleCapture}
           onClearCapture={() => {
             setCapturedReading(null);
-            if (!manualOverride) setPickedWeight('');
+            if (entryMode === 'scale') setPickedWeight('');
           }}
         />
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3 py-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#191919]">
-            <input
-              type="checkbox"
-              className="h-3.5 w-3.5 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
-              checked={manualOverride}
-              onChange={(e) => {
-                setManualOverride(e.target.checked);
-                if (e.target.checked) setCapturedReading(null);
-              }}
-            />
-            <span>Manual scale entry fallback</span>
-          </label>
-          <span className="font-mono text-[10px] font-semibold text-[#5A5A5A]">
-            Requested: {job.requestedPackageCount ?? '—'} pkgs &middot; {formatKg(referenceWeight)}
-          </span>
-        </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelClass} htmlFor="outward-packages">
-              Verified package count <span className="text-[#852929]">*</span>
+              Package count <span className="text-[#852929]">*</span>
             </label>
             <input
               id="outward-packages"
               type="number"
               min={1}
-              className={`${inputClass} font-mono tabular-nums`}
+              className={`${inputClass} tabular-nums`}
               required
               value={pickedPackages}
               onChange={(e) => setPickedPackages(e.target.value)}
@@ -2175,19 +2114,26 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
           </div>
           <div>
             <label className={labelClass} htmlFor="outward-weight">
-              Actual delivery weight (kg) <span className="text-[#852929]">*</span>
+              Delivery weight (kg) <span className="text-[#852929]">*</span>
             </label>
             <input
               id="outward-weight"
               type="number"
               min={0.001}
               step="0.001"
-              className={`${inputClass} font-mono tabular-nums`}
+              className={`${inputClass} tabular-nums`}
               required
-              readOnly={!manualOverride}
+              readOnly={entryMode === 'scale'}
               value={pickedWeight}
-              onChange={(e) => setPickedWeight(e.target.value)}
-              placeholder={manualOverride ? 'Enter weight in kg' : 'Capture from live scale above'}
+              onChange={(e) => {
+                setCapturedReading(null);
+                setPickedWeight(e.target.value);
+              }}
+              placeholder={
+                entryMode === 'manual'
+                  ? 'Enter weight in kg'
+                  : 'Waiting for steady scale reading…'
+              }
             />
           </div>
           <div className="sm:col-span-2">
