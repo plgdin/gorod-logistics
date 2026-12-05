@@ -1,28 +1,41 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
+  BookOpen,
   CheckCircle2,
   ChevronRight,
   Clock,
-  FileText,
-  LogOut,
   PlusCircle,
   RefreshCw,
   Search,
-  User,
+  ShieldAlert,
   X,
 } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
-import { CBW_DETAILS, SOP_ROLES, SOPRole } from '../features/sop/sopData';
+import { CBW_DETAILS, SOP_ROLES, type SOPRole } from '../features/sop/sopData';
 import { SEO } from '../components/ui/SEO';
+import { StationHeader } from '../components/layout/StationHeader';
+import { SelectDropdown, type SelectOption } from '../components/ui/SelectDropdown';
+import {
+  CopyableRef,
+  CustomsStampBadge,
+  JobStatusBadge,
+  SopStageStepper,
+} from '../components/ui/OperationalPrimitives';
+import {
+  analyzeJobWorkflow,
+  getRolePermissions,
+  ROLE_WORKSPACE_GUIDE,
+  type JobActionKind,
+  type RoleAction,
+} from '../features/cbw/workflow';
 import {
   fetchDashboardJobs,
   fetchStaffProfiles,
   fetchWeighingThresholdKg,
-  getNextWorkflowStep,
   type DashboardJob,
-  type JobStatus,
 } from '../lib/jobsApi';
 import { checkSupabaseHealth, type DbHealth } from '../lib/supabase';
 import {
@@ -45,19 +58,24 @@ import {
   WeighmentDialog,
 } from '../features/cbw/CBWDialogs';
 import { ActivityLogsPanel } from '../features/cbw/ActivityLogsPanel';
-import { AccessGuidePanel } from '../features/cbw/AccessGuidePanel';
 import { StaffManagementPanel } from '../features/cbw/StaffManagementPanel';
 import { JobWeighingHistory } from '../features/weighing/JobWeighingHistory';
 import { WeighingReportsTab } from '../features/weighing/WeighingReportsTab';
 
 type ActiveTab =
-  | 'consignments'
+  | 'my_queue'
+  | 'all_jobs'
+  | 'awaiting'
+  | 'holds'
+  | 'removals'
+  | 'outpass'
   | 'activity_logs'
   | 'weighing_reports'
   | 'staff_roles'
-  | 'access_guide';
+  | 'roles';
 
-type JobFilter = 'all' | 'awaiting' | 'holds' | 'removals' | 'closed';
+type StageFilter = 'all' | '1' | '2' | '3' | '4' | '5' | '6';
+type SortOption = 'priority' | 'newest' | 'job_asc' | 'variance_desc';
 
 type DialogState =
   | { kind: 'new_job' }
@@ -71,75 +89,34 @@ type DialogState =
   | { kind: 'customs_notice'; job: DashboardJob }
   | { kind: 'resolve_hold'; job: DashboardJob };
 
-type ActionTone = 'amber' | 'navy' | 'crimson' | 'emerald' | 'slate';
+const STAGE_FILTER_OPTIONS: Array<SelectOption<StageFilter>> = [
+  { value: 'all', label: 'All SOP Stages', description: 'Show consignments across full lifecycle' },
+  { value: '2', label: '02 · Awaiting Weighbridge', badge: '4.1.8', description: 'Gate arrival & 9-point scale check' },
+  { value: '3', label: '03 · Statutory Hold', badge: '±5 kg', description: 'Discrepancy frozen for Customs' },
+  { value: '4', label: '04 · In Bonded Custody', badge: '4.1.10', description: 'Weighed & stored, ready for removal' },
+  { value: '5', label: '05 · Removal & Accounts NDC', badge: '4.2.6', description: 'Ex-bond filed, pending delivery/NDC' },
+  { value: '6', label: '06 · Outpass & Gate Out', badge: '4.2.9', description: 'NDC cleared, outpass or gate exited' },
+];
 
-const TONE_CLASSES: Record<ActionTone, string> = {
-  amber: 'bg-amber-700 text-white hover:bg-amber-800',
-  navy: 'bg-[#0c323b] text-white hover:bg-[#154652]',
-  crimson: 'bg-[#852929] text-white hover:bg-[#6e2222]',
-  emerald: 'bg-emerald-700 text-white hover:bg-emerald-800',
-  slate: 'border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200',
-};
-
-const ActionButton: React.FC<{
-  label: string;
-  tone?: ActionTone;
-  onClick: () => void;
-}> = ({ label, tone = 'slate', onClick }) => (
-  <button
-    type="button"
-    onClick={(event) => {
-      event.stopPropagation();
-      onClick();
-    }}
-    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${TONE_CLASSES[tone]}`}
-  >
-    {label}
-  </button>
-);
-
-const StatusBadge: React.FC<{ status: JobStatus }> = ({ status }) => {
-  let className = 'border-slate-200 bg-slate-100 text-slate-700';
-  let icon: React.ReactNode = null;
-
-  if (status === 'Weight Escalated') {
-    className = 'border-amber-300 bg-amber-50 text-amber-800';
-    icon = <AlertTriangle className="h-3 w-3 text-amber-600" />;
-  } else if (status === 'Gate Out Closed') {
-    className = 'border-emerald-300 bg-emerald-50 text-emerald-800';
-    icon = <CheckCircle2 className="h-3 w-3 text-emerald-600" />;
-  } else if (status === 'Outpass Issued') {
-    className = 'border-blue-300 bg-blue-50 text-blue-800';
-    icon = <FileText className="h-3 w-3 text-blue-600" />;
-  } else if (status === 'NDC Cleared') {
-    className = 'border-emerald-300 bg-emerald-50 text-emerald-800';
-    icon = <CheckCircle2 className="h-3 w-3 text-emerald-600" />;
-  } else if (status === 'Removal Requested') {
-    className = 'border-indigo-200 bg-indigo-50 text-indigo-800';
-    icon = <Clock className="h-3 w-3 text-indigo-600" />;
-  }
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium ${className}`}
-    >
-      {icon}
-      <span>{status}</span>
-    </span>
-  );
-};
+const SORT_OPTIONS: Array<SelectOption<SortOption>> = [
+  { value: 'priority', label: 'Action Priority', description: 'My queue & holds surfaced first' },
+  { value: 'newest', label: 'Newest Registered', description: 'Most recent inward BOE order' },
+  { value: 'job_asc', label: 'Job Reference (A–Z)', description: 'Alphabetical by GL-JOB ID' },
+  { value: 'variance_desc', label: 'Highest Weight Delta', description: 'Largest absolute kg variance first' },
+];
 
 export const AdminDashboard: React.FC = () => {
-  const { currentUser, currentRole, logout, authMode, session, isSupabaseConfigured } =
-    useAuth();
-  const navigate = useNavigate();
+  const { currentUser, currentRole, authMode, session, isSupabaseConfigured } = useAuth();
 
   const isLive = authMode === 'supabase' && Boolean(session) && isSupabaseConfigured;
 
   const [jobs, setJobs] = useState<DashboardJob[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<ActiveTab>('consignments');
-  const [jobFilter, setJobFilter] = useState<JobFilter>('all');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('my_queue');
+  const [stageFilter, setStageFilter] = useState<StageFilter>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('priority');
+  const [showLifecycleBar, setShowLifecycleBar] = useState(true);
+
   const [loadingJobs, setLoadingJobs] = useState<boolean>(isLive);
   const [dbHealth, setDbHealth] = useState<DbHealth | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -194,13 +171,11 @@ export const AdminDashboard: React.FC = () => {
     if (!selectedJob) return;
     const fresh = jobs.find((job) => job.id === selectedJob.id);
     if (fresh) setSelectedJob(fresh);
-    // Only react to the job list refreshing, not to selection changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs]);
 
   useEffect(() => {
     if (!selectedJob) return;
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedJob(null);
     };
@@ -223,64 +198,125 @@ export const AdminDashboard: React.FC = () => {
     [loadLiveJobs]
   );
 
+  const perms = useMemo(() => getRolePermissions(currentRole), [currentRole]);
+
   const roleMeta: SOPRole | undefined =
     SOP_ROLES.find((role) => role.id === currentRole) ||
     SOP_ROLES.find((role) => role.id === 'warehouse_keeper');
 
-  const canRegister = currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
-  const canWeigh =
-    currentRole === 'warehouse_manager' ||
-    currentRole === 'admin_compliance' ||
-    currentRole === 'warehouse_keeper';
-  const canNotify = currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
-  const canResolve = currentRole === 'warehouse_keeper' || currentRole === 'customs_bond_officer';
-  const canRequestRemoval =
-    currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
-  const canIssueNdc = currentRole === 'accounts_team' || currentRole === 'warehouse_keeper';
-  const canIssueOutpass =
-    currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
-  const canGateOut = currentRole === 'security_team' || currentRole === 'warehouse_keeper';
+  const roleGuide =
+    (currentRole && ROLE_WORKSPACE_GUIDE[currentRole]) ||
+    ROLE_WORKSPACE_GUIDE.warehouse_keeper;
 
-  const awaitingCount = jobs.filter((job) => job.actualWeightKg == null).length;
-  const holdCount = jobs.filter(
-    (job) => job.escalationTriggered && !job.escalationResolved
-  ).length;
-  const removalActiveCount = jobs.filter(
-    (job) =>
-      job.actualWeightKg != null &&
-      (!job.escalationTriggered || job.escalationResolved) &&
-      job.status !== 'Gate Out Closed'
-  ).length;
-  const closedCount = jobs.filter((job) => job.status === 'Gate Out Closed').length;
-  const activeEscalationJob = jobs.find(
-    (job) => job.escalationTriggered && !job.escalationResolved
+  const openActionDialog = useCallback((kind: JobActionKind, job: DashboardJob) => {
+    setDialog({ kind, job });
+  }, []);
+
+  const enrichedJobs = useMemo(
+    () =>
+      jobs.map((job) => ({
+        job,
+        workflow: analyzeJobWorkflow(job, currentRole),
+      })),
+    [jobs, currentRole]
   );
 
-  const filteredJobs = jobs.filter((job) => {
-    if (searchTerm) {
-      const query = searchTerm.toLowerCase();
-      const matches =
-        job.jobNumber.toLowerCase().includes(query) ||
-        job.boeNumber.toLowerCase().includes(query) ||
-        job.customerName.toLowerCase().includes(query) ||
-        job.cargoDesc.toLowerCase().includes(query) ||
-        (job.removalNumber || '').toLowerCase().includes(query) ||
-        (job.outpassNumber || '').toLowerCase().includes(query);
-      if (!matches) return false;
-    }
-
-    if (jobFilter === 'awaiting') return job.actualWeightKg == null;
-    if (jobFilter === 'holds') return job.escalationTriggered && !job.escalationResolved;
-    if (jobFilter === 'removals') {
-      return (
+  const counts = useMemo(() => {
+    const myQueue = enrichedJobs.filter((item) => item.workflow.needsMyAction).length;
+    const awaiting = jobs.filter((job) => job.actualWeightKg == null).length;
+    const holds = jobs.filter(
+      (job) => job.escalationTriggered && !job.escalationResolved
+    ).length;
+    const removals = jobs.filter(
+      (job) =>
         job.actualWeightKg != null &&
-        (!job.escalationTriggered || job.escalationResolved) &&
-        job.status !== 'Gate Out Closed'
-      );
-    }
-    if (jobFilter === 'closed') return job.status === 'Gate Out Closed';
-    return true;
-  });
+        !(job.escalationTriggered && !job.escalationResolved) &&
+        !job.ndcNumber &&
+        !job.outpassNumber
+    ).length;
+    const outpass = jobs.filter(
+      (job) => Boolean(job.ndcNumber) || Boolean(job.outpassNumber)
+    ).length;
+    return { myQueue, awaiting, holds, removals, outpass };
+  }, [enrichedJobs, jobs]);
+
+  const activeEscalationJob = useMemo(
+    () => jobs.find((job) => job.escalationTriggered && !job.escalationResolved) || null,
+    [jobs]
+  );
+
+  const activeStageForMap = useMemo(() => {
+    if (stageFilter !== 'all') return Number(stageFilter);
+    if (activeTab === 'awaiting') return 2;
+    if (activeTab === 'holds') return 3;
+    if (activeTab === 'removals') return 5;
+    if (activeTab === 'outpass') return 6;
+    return 1;
+  }, [activeTab, stageFilter]);
+
+  const filteredJobs = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    const list = enrichedJobs.filter(({ job, workflow }) => {
+      if (query) {
+        const matches =
+          job.jobNumber.toLowerCase().includes(query) ||
+          job.boeNumber.toLowerCase().includes(query) ||
+          job.customerName.toLowerCase().includes(query) ||
+          job.cargoDesc.toLowerCase().includes(query) ||
+          (job.assignedBin || '').toLowerCase().includes(query) ||
+          (job.removalNumber || '').toLowerCase().includes(query) ||
+          (job.outpassNumber || '').toLowerCase().includes(query);
+        if (!matches) return false;
+      }
+
+      if (stageFilter !== 'all' && String(workflow.stage) !== stageFilter) {
+        return false;
+      }
+
+      if (activeTab === 'my_queue') return workflow.needsMyAction;
+      if (activeTab === 'awaiting') return job.actualWeightKg == null;
+      if (activeTab === 'holds') return job.escalationTriggered && !job.escalationResolved;
+      if (activeTab === 'removals') {
+        return (
+          job.actualWeightKg != null &&
+          !(job.escalationTriggered && !job.escalationResolved) &&
+          !job.ndcNumber &&
+          !job.outpassNumber
+        );
+      }
+      if (activeTab === 'outpass') {
+        return Boolean(job.ndcNumber) || Boolean(job.outpassNumber);
+      }
+      return true;
+    });
+
+    if (sortBy === 'newest') return list;
+    return [...list].sort((a, b) => {
+      if (sortBy === 'job_asc') {
+        return a.job.jobNumber.localeCompare(b.job.jobNumber);
+      }
+      if (sortBy === 'variance_desc') {
+        const va = Math.abs(a.job.weightVarianceKg ?? -1);
+        const vb = Math.abs(b.job.weightVarianceKg ?? -1);
+        return vb - va;
+      }
+      // priority: hold first, then needsMyAction, then incomplete before closed
+      if (a.workflow.isHold !== b.workflow.isHold) return a.workflow.isHold ? -1 : 1;
+      if (a.workflow.needsMyAction !== b.workflow.needsMyAction) {
+        return a.workflow.needsMyAction ? -1 : 1;
+      }
+      if (a.workflow.isCompleted !== b.workflow.isCompleted) {
+        return a.workflow.isCompleted ? 1 : -1;
+      }
+      return 0;
+    });
+  }, [activeTab, enrichedJobs, searchTerm, sortBy, stageFilter]);
+
+  const selectedWorkflow = useMemo(
+    () => (selectedJob ? analyzeJobWorkflow(selectedJob, currentRole) : null),
+    [selectedJob, currentRole]
+  );
 
   const canViewActivityLogs =
     currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
@@ -295,9 +331,14 @@ export const AdminDashboard: React.FC = () => {
     id: ActiveTab;
     label: string;
     count?: number;
-    alert?: boolean;
+    holdBadge?: boolean;
   }> = [
-    { id: 'consignments', label: 'Consignments', count: jobs.length, alert: holdCount > 0 },
+    { id: 'my_queue', label: 'My Action Queue', count: counts.myQueue },
+    { id: 'all_jobs', label: 'All Consignments', count: jobs.length },
+    { id: 'awaiting', label: 'Awaiting Weighment', count: counts.awaiting },
+    { id: 'holds', label: 'Weight Holds', count: counts.holds, holdBadge: counts.holds > 0 },
+    { id: 'removals', label: 'Removal & NDC', count: counts.removals },
+    { id: 'outpass', label: 'Outpass & Gate', count: counts.outpass },
     ...(canViewActivityLogs ? [{ id: 'activity_logs' as const, label: 'Activity Logs' }] : []),
     ...(canViewWeighingAudit ? [{ id: 'weighing_reports' as const, label: 'Weighing Audit' }] : []),
     ...(canManageStaffRoles
@@ -309,232 +350,151 @@ export const AdminDashboard: React.FC = () => {
           },
         ]
       : []),
-    { id: 'access_guide', label: 'Access & Workflow Guide' },
+    { id: 'roles', label: 'Role Matrix (SOP 3)' },
   ];
 
   const resolvedActiveTab: ActiveTab = tabs.some((t) => t.id === activeTab)
     ? activeTab
-    : 'consignments';
+    : 'my_queue';
 
-  const rowActions = (job: DashboardJob): Array<{
-    label: string;
-    tone: ActionTone;
-    onClick: () => void;
-  }> => {
-    const actions: Array<{ label: string; tone: ActionTone; onClick: () => void }> = [];
-
-    if (canWeigh && job.actualWeightKg == null) {
-      actions.push({
-        label: 'Record Weighment',
-        tone: 'amber',
-        onClick: () => setDialog({ kind: 'weighment', job }),
-      });
+  const handleLifecycleStageClick = (step: number) => {
+    if (activeTab === 'weighing_reports' || activeTab === 'roles') {
+      setActiveTab('all_jobs');
     }
-    if (
-      canWeigh &&
-      job.actualWeightKg != null &&
-      job.receiptId &&
-      job.removalStatus !== 'gate_exited' &&
-      job.removalStatus !== 'removal_closed'
-    ) {
-      actions.push({
-        label: 'Reweigh',
-        tone: 'slate',
-        onClick: () => setDialog({ kind: 'reweigh', job }),
-      });
+    if (step === 1) {
+      setStageFilter('all');
+      setActiveTab('all_jobs');
+      return;
     }
-    if (
-      canWeigh &&
-      job.removalId &&
-      job.removalStatus !== 'gate_exited' &&
-      job.removalStatus !== 'removal_closed'
-    ) {
-      actions.push({
-        label: job.deliveryZoneVerifiedAt ? 'Reweigh Delivery' : 'Weigh Delivery',
-        tone: 'amber',
-        onClick: () => setDialog({ kind: 'outward_weigh', job }),
-      });
+    const next = String(step) as StageFilter;
+    setStageFilter((prev) => (prev === next ? 'all' : next));
+    if (activeTab === 'my_queue') {
+      setActiveTab('all_jobs');
     }
-    if (canNotify && job.escalationTriggered && !job.escalationResolved && !job.escalationNotifiedAt) {
-      actions.push({
-        label: 'Log Customs Notice',
-        tone: 'crimson',
-        onClick: () => setDialog({ kind: 'customs_notice', job }),
-      });
-    }
-    if (canResolve && job.escalationTriggered && !job.escalationResolved) {
-      actions.push({
-        label: 'Resolve Hold',
-        tone: 'emerald',
-        onClick: () => setDialog({ kind: 'resolve_hold', job }),
-      });
-    }
-    if (
-      canRequestRemoval &&
-      job.actualWeightKg != null &&
-      (!job.escalationTriggered || job.escalationResolved) &&
-      !job.removalId
-    ) {
-      actions.push({
-        label: 'Request Removal',
-        tone: 'navy',
-        onClick: () => setDialog({ kind: 'removal', job }),
-      });
-    }
-    if (canIssueNdc && job.removalId && !job.ndcNumber) {
-      actions.push({
-        label: 'Issue NDC',
-        tone: 'navy',
-        onClick: () => setDialog({ kind: 'ndc', job }),
-      });
-    }
-    if (canIssueOutpass && job.ndcNumber && !job.outpassNumber) {
-      actions.push({
-        label: 'Issue Outpass',
-        tone: 'crimson',
-        onClick: () => setDialog({ kind: 'outpass', job }),
-      });
-    }
-    if (
-      canGateOut &&
-      job.outpassNumber &&
-      job.removalStatus !== 'gate_exited' &&
-      job.removalStatus !== 'removal_closed'
-    ) {
-      actions.push({
-        label: 'Gate Out',
-        tone: 'emerald',
-        onClick: () => setDialog({ kind: 'gate_out', job }),
-      });
-    }
-
-    return actions;
   };
 
-  const renderStatusDetail = (job: DashboardJob) => {
-    if (job.outpassNumber) {
-      return (
-        <div className="mt-0.5 font-mono text-[10px] font-medium text-blue-800">
-          Outpass: {job.outpassNumber}
-        </div>
-      );
-    }
-    if (job.removalNumber) {
-      return (
-        <div className="mt-0.5 font-mono text-[10px] text-slate-500">
-          Removal: {job.removalNumber}
-        </div>
-      );
-    }
-    return null;
+  const renderActionButton = (action: RoleAction, job: DashboardJob) => {
+    const isUrgent =
+      action.kind === 'customs_notice' ||
+      action.kind === 'outpass' ||
+      action.kind === 'resolve_hold';
+
+    const classes = action.primary
+      ? isUrgent
+        ? 'bg-[#852929] text-white hover:bg-[#6E2020]'
+        : 'bg-[#191919] text-white hover:bg-[#333333]'
+      : 'border border-[#D8D8D8] bg-white text-[#191919] hover:bg-[#F2F2F2]';
+
+    return (
+      <button
+        key={action.kind + action.label}
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          openActionDialog(action.kind, job);
+        }}
+        className={`inline-flex h-8 cursor-pointer items-center whitespace-nowrap rounded-[4px] px-3 text-xs font-bold tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-1 ${classes}`}
+      >
+        {action.label}
+      </button>
+    );
   };
+
+  const hasActiveFilters = Boolean(searchTerm.trim()) || stageFilter !== 'all';
 
   return (
-    <div className="min-h-screen bg-slate-100/70 font-sans text-slate-900 antialiased selection:bg-slate-200">
+    <div className="desk-surface min-h-screen bg-[#F2F2F2] font-sans text-[#191919]">
       <SEO
-        title="Customs Consignment Operations | Gorod Logistics CBW TRV1U001"
+        title="Consignment Operations Desk | Gorod Logistics CBW TRV1U001"
         description="Statutory Customs Bonded Warehouse operations desk and compliance ledger under the Indian Customs Act 1962."
       />
 
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0c1e28] text-white shadow-xs">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2.5">
-              <img
-                src="/logo.png"
-                alt="Gorod Logistics"
-                className="h-7 w-auto rounded border border-white/10 bg-white/5 object-contain p-0.5"
+      <StationHeader dbHealth={dbHealth} />
+
+      {/* Station Authority Sub-Header */}
+      <div className="border-b border-[#D8D8D8] bg-white">
+        <div className="mx-auto flex max-w-[1600px] flex-col justify-between gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl font-bold tracking-[-0.02em] text-[#191919] sm:text-2xl">
+                Consignment Operations Desk
+              </h1>
+              <CustomsStampBadge
+                variant="compliant"
+                label={roleMeta?.title || 'Unassigned'}
               />
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold tracking-wide text-white">GOROD LOGISTICS</span>
-                <span className="hidden items-center rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-300 sm:inline-flex">
-                  CBW {CBW_DETAILS.warehouseCode}
-                </span>
-                <span className="hidden text-xs text-slate-400 md:inline">&bull;</span>
-                <span className="hidden font-mono text-[11px] text-slate-400 md:inline">
-                  Valiyathura Port Desk
-                </span>
-              </div>
-            </Link>
+            </div>
+            <p className="mt-1 text-xs text-[#5A5A5A]">
+              {roleGuide.sopScope} &middot; Indian Customs Act 1962 (Sec 57 &middot; 58) &middot;
+              Tolerance{' '}
+              <span className="font-mono font-semibold text-[#191919]">
+                ±{thresholdKg} kg
+              </span>
+            </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div
-              className={`hidden items-center gap-1.5 rounded border px-2 py-1 text-[11px] sm:flex ${
-                !isSupabaseConfigured
-                  ? 'border-red-400/40 bg-red-950/40 text-red-200'
-                  : dbHealth?.ok
-                    ? 'border-emerald-400/30 bg-emerald-950/40 text-emerald-200'
-                    : 'border-amber-400/30 bg-amber-950/40 text-amber-200'
-              }`}
-              title={dbHealth?.detail || dbHealth?.message}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  !isSupabaseConfigured
-                    ? 'bg-red-400'
-                    : dbHealth?.ok
-                      ? 'bg-emerald-400'
-                      : 'bg-amber-400'
-                }`}
-              />
-              {!isSupabaseConfigured
-                ? 'Database not configured'
-                : dbHealth
-                  ? dbHealth.message
-                  : 'Checking database…'}
-            </div>
-
-            <div className="hidden items-center gap-2 border-l border-slate-800 pl-3 sm:flex">
-              <User className="h-3.5 w-3.5 text-slate-400" />
-              <div className="text-right">
-                <div className="text-xs font-semibold text-slate-200">
-                  {currentUser?.full_name || 'Staff'}
-                </div>
-                <div className="font-mono text-[10px] text-slate-400">
-                  {currentUser?.badge_number || '—'} · {roleMeta?.title || 'Unassigned'}
-                </div>
-              </div>
-            </div>
-
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                void logout();
-                navigate('/login');
-              }}
-              className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-              title="Sign out"
-              aria-label="Sign out"
+              onClick={() => void loadLiveJobs()}
+              disabled={loadingJobs}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-xs font-bold uppercase tracking-[0.14em] text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] disabled:opacity-50"
             >
-              <LogOut className="h-4 w-4" />
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingJobs ? 'animate-spin' : ''}`} />
+              <span>Sync Ledger</span>
             </button>
+
+            <Link
+              to="/sop"
+              className="inline-flex h-10 items-center gap-2 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-xs font-bold uppercase tracking-[0.14em] text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>SOP Manual</span>
+            </Link>
+
+            {perms.canRegister && (
+              <button
+                type="button"
+                onClick={() => setDialog({ kind: 'new_job' })}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] bg-[#852929] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#6E2020] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-2"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span>Register Inward BOE</span>
+              </button>
+            )}
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
         {!isSupabaseConfigured && (
-          <div className="flex items-start gap-2.5 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-4 py-3 text-xs text-[#852929]"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <strong>Authentication and database are not configured.</strong> Set
-              VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the deployment environment. The
-              operations desk will not accept records until the backend is connected.
+              <strong>Authentication and database are not configured.</strong> Set{' '}
+              <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+              <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in the environment before
+              recording consignments.
             </div>
           </div>
         )}
 
         {syncError && (
-          <div className="flex items-center justify-between gap-3 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-xs text-red-900">
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-4 py-2.5 text-xs text-[#852929]"
+          >
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
-              <span>{syncError}</span>
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span className="font-medium">{syncError}</span>
             </div>
             <button
               type="button"
               onClick={() => void loadLiveJobs()}
-              className="rounded border border-red-300 bg-red-100 px-2.5 py-1 font-semibold text-red-800 hover:bg-red-200"
+              className="rounded-[4px] border border-[#852929] bg-white px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#852929] hover:bg-[#852929] hover:text-white"
             >
               Retry
             </button>
@@ -542,15 +502,18 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {notice && (
-          <div className="flex items-center justify-between gap-3 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs text-emerald-900">
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 rounded-[4px] border border-[#191919] bg-white px-4 py-2.5 text-xs text-[#191919]"
+          >
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{notice}</span>
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#191919]" />
+              <span className="font-medium">{notice}</span>
             </div>
             <button
               type="button"
               onClick={() => setNotice(null)}
-              className="rounded p-0.5 text-emerald-700 hover:bg-emerald-100"
+              className="rounded-[2px] p-1 text-[#5A5A5A] hover:bg-[#F2F2F2] hover:text-[#191919]"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />
@@ -558,88 +521,57 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
 
-        <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-1 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-slate-900">
-                Consignment Ledger &amp; Statutory Holds
-              </h1>
-              <span className="rounded bg-slate-200/80 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
-                Bond: {CBW_DETAILS.bondNumber}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Indian Customs Act 1962 (Sec 57 &bull; 58) &bull; Active Custody:{' '}
-              <strong className="text-slate-800">{roleMeta?.title || 'Unassigned'}</strong> (
-              {currentUser?.full_name || '—'})
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              to="/sop"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
-            >
-              <FileText className="h-3.5 w-3.5 text-slate-500" />
-              <span>SOP Manual</span>
-            </Link>
-
-            {canRegister && (
-              <button
-                type="button"
-                onClick={() => setDialog({ kind: 'new_job' })}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#852929] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#6e2222]"
-              >
-                <PlusCircle className="h-3.5 w-3.5" />
-                <span>Register Inward BOE (SOP 4.1.1)</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {holdCount > 0 && activeEscalationJob && (
-          <div className="flex flex-col justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3.5 shadow-2xs md:flex-row md:items-center">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+        {/* Statutory Hold Banner (DESIGN.md Signature Component) */}
+        {counts.holds > 0 && activeEscalationJob && (
+          <div className="flex flex-col justify-between gap-3 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-4 py-3 md:flex-row md:items-center">
+            <div className="flex items-start gap-3">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#852929]" />
               <div>
-                <div className="text-xs font-bold text-amber-900">
-                  {holdCount} statutory hold{holdCount === 1 ? '' : 's'} active
-                  {activeEscalationJob
-                    ? ` · ${activeEscalationJob.jobNumber} variance ${formatSignedKg(
-                        activeEscalationJob.weightVarianceKg
-                      )}`
-                    : ''}
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#852929]">
+                  <span>
+                    {counts.holds} STATUTORY HOLD{counts.holds === 1 ? '' : 'S'} ACTIVE
+                  </span>
+                  <span className="font-mono">
+                    &middot; {activeEscalationJob.jobNumber} &middot;{' '}
+                    {formatSignedKg(activeEscalationJob.weightVarianceKg)}
+                  </span>
+                  <span className="rounded-[2px] border border-[#852929] bg-white px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                    SOP 4.1.8
+                  </span>
                 </div>
-                <div className="mt-0.5 text-[11px] leading-relaxed text-amber-800">
-                  Gross weight variance exceeds the statutory threshold of ±
-                  {CBW_DETAILS.weightThresholdKg} kg (SOP 4.1.8). Custody movement is frozen
-                  until the jurisdictional Customs Bond Officer records a disposition.
-                </div>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#6E2020]">
+                  Scale variance exceeds ±{thresholdKg} kg tolerance. Cargo custody is frozen
+                  until Customs notice is logged and the Customs Bond Officer records disposition.
+                </p>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedJob(activeEscalationJob)}
-                className="rounded border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+                className="h-8 cursor-pointer rounded-[4px] border border-[#852929] bg-white px-3 text-xs font-bold text-[#852929] transition-colors hover:bg-[#852929] hover:text-white"
               >
-                Inspect Variance
+                Inspect Hold
               </button>
-              {canNotify && !activeEscalationJob.escalationNotifiedAt && (
+              {perms.canNotify && !activeEscalationJob.escalationNotifiedAt && (
                 <button
                   type="button"
-                  onClick={() => setDialog({ kind: 'customs_notice', job: activeEscalationJob })}
-                  className="rounded bg-[#852929] px-3 py-1 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#6e2222]"
+                  onClick={() =>
+                    setDialog({ kind: 'customs_notice', job: activeEscalationJob })
+                  }
+                  className="h-8 cursor-pointer rounded-[4px] bg-[#852929] px-3 text-xs font-bold text-white transition-colors hover:bg-[#6E2020]"
                 >
                   Log Customs Notice
                 </button>
               )}
-              {canResolve && (
+              {perms.canResolve && (
                 <button
                   type="button"
-                  onClick={() => setDialog({ kind: 'resolve_hold', job: activeEscalationJob })}
-                  className="rounded bg-emerald-700 px-3 py-1 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-emerald-800"
+                  onClick={() =>
+                    setDialog({ kind: 'resolve_hold', job: activeEscalationJob })
+                  }
+                  className="h-8 cursor-pointer rounded-[4px] bg-[#191919] px-3 text-xs font-bold text-white transition-colors hover:bg-[#333333]"
                 >
                   Resolve Hold
                 </button>
@@ -648,162 +580,281 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('consignments');
-              setJobFilter('all');
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-colors hover:border-slate-300"
-          >
-            <div className="text-[11px] font-medium text-slate-500">Total Consignments</div>
-            <div className="mt-0.5 font-mono text-lg font-bold text-slate-900">{jobs.length}</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('consignments');
-              setJobFilter('awaiting');
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-colors hover:border-amber-300"
-          >
-            <div className="text-[11px] font-medium text-slate-500">Awaiting Weighment</div>
-            <div className="mt-0.5 font-mono text-lg font-bold text-amber-700">{awaitingCount}</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('consignments');
-              setJobFilter('holds');
-            }}
-            className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
-              holdCount > 0
-                ? 'border-red-300 bg-red-50/70 hover:border-red-400'
-                : 'border-slate-200 bg-white hover:border-slate-300'
-            }`}
-          >
-            <div className="text-[11px] font-medium text-slate-600">Weight Holds (&gt;±{thresholdKg} kg)</div>
-            <div className={`mt-0.5 font-mono text-lg font-bold ${holdCount > 0 ? 'text-red-700' : 'text-slate-900'}`}>
-              {holdCount}
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('consignments');
-              setJobFilter('removals');
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left transition-colors hover:border-slate-300"
-          >
-            <div className="text-[11px] font-medium text-slate-500">In Removal / Closed</div>
-            <div className="mt-0.5 font-mono text-lg font-bold text-[#0c323b]">
-              {removalActiveCount} <span className="text-xs font-normal text-slate-500">/ {closedCount} closed</span>
-            </div>
-          </button>
-        </div>
+        {/* Horizontal Metrics Ribbon (DESIGN.md: 1px dividers, no floating stat cards) */}
+        <section
+          aria-label="Operational ledger summary"
+          className="overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white"
+        >
+          <div className="grid grid-cols-2 divide-y divide-[#D8D8D8] sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+            {[
+              {
+                tab: 'my_queue' as ActiveTab,
+                label: 'My Action Queue',
+                value: counts.myQueue,
+                sub: 'Waiting on your post',
+                alert: false,
+              },
+              {
+                tab: 'awaiting' as ActiveTab,
+                label: 'Awaiting Weighbridge',
+                value: counts.awaiting,
+                sub: 'SOP 4.1.7–4.1.8',
+                alert: false,
+              },
+              {
+                tab: 'holds' as ActiveTab,
+                label: 'Statutory Holds',
+                value: counts.holds,
+                sub: `Delta > ±${thresholdKg} kg`,
+                alert: counts.holds > 0,
+              },
+              {
+                tab: 'removals' as ActiveTab,
+                label: 'Removal / Pending NDC',
+                value: counts.removals,
+                sub: 'SOP 4.2.1–4.2.6',
+                alert: false,
+              },
+              {
+                tab: 'outpass' as ActiveTab,
+                label: 'Outpass / Gate Cleared',
+                value: counts.outpass,
+                sub: 'SOP 4.2.8–4.2.9',
+                alert: false,
+              },
+            ].map((metric) => {
+              const selected = activeTab === metric.tab;
+              return (
+                <button
+                  key={metric.tab}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(metric.tab);
+                    setStageFilter('all');
+                  }}
+                  className={`flex cursor-pointer flex-col justify-between px-4 py-3 text-left transition-colors ${
+                    selected ? 'bg-[#F2F2F2]' : 'bg-white hover:bg-[#F2F2F2]/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-[0.14em] ${
+                        metric.alert ? 'text-[#852929]' : 'text-[#5A5A5A]'
+                      }`}
+                    >
+                      {metric.label}
+                    </span>
+                    {selected && <span className="h-1.5 w-1.5 rounded-full bg-[#852929]" />}
+                  </div>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                    <span
+                      className={`font-mono text-2xl font-bold tabular-nums ${
+                        metric.alert ? 'text-[#852929]' : 'text-[#191919]'
+                      }`}
+                    >
+                      {metric.value}
+                    </span>
+                    <span className="text-[10px] text-[#5A5A5A]">{metric.sub}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-          <div className="flex flex-col justify-between gap-3 border-b border-slate-200 bg-slate-50/60 px-4 py-2.5 md:flex-row md:items-center">
-            <div className="flex flex-wrap items-center gap-1">
+        {/* Interactive 6-Stage SOP Workflow Map */}
+        <section
+          aria-label="SOP workflow stages"
+          className="rounded-[6px] border border-[#D8D8D8] bg-white px-4 py-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-[#191919]">
+                SOP GL-BWH-SOP-01 Consignment Lifecycle
+              </h2>
+              {stageFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setStageFilter('all')}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#852929] bg-[#F4E9E9] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#852929] hover:bg-[#852929] hover:text-white"
+                >
+                  <span>Stage 0{stageFilter} Filtered</span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowLifecycleBar((prev) => !prev)}
+              className="cursor-pointer text-xs font-semibold text-[#5A5A5A] underline decoration-[#C1C1C1] underline-offset-4 hover:text-[#191919]"
+            >
+              {showLifecycleBar ? 'Hide workflow map' : 'Show workflow map'}
+            </button>
+          </div>
+
+          {showLifecycleBar && (
+            <div className="mt-3">
+              <SopStageStepper
+                currentStage={activeStageForMap}
+                hasHold={counts.holds > 0}
+                onSelectStage={handleLifecycleStageClick}
+              />
+            </div>
+          )}
+        </section>
+
+        {/* Master Operational Workbench */}
+        <section className="overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
+          {/* Tab Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D8D8] bg-[#F2F2F2]/70 px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-1" role="tablist">
               {tabs.map((tab) => {
                 const isSelected = resolvedActiveTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={isSelected}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] ${
                       isSelected
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-transparent text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
+                        ? 'bg-[#191919] text-white'
+                        : 'bg-transparent text-[#5A5A5A] hover:bg-[#D8D8D8]/50 hover:text-[#191919]'
                     }`}
                   >
                     <span>{tab.label}</span>
                     {tab.count !== undefined && (
                       <span
-                        className={`rounded px-1.5 py-0.2 font-mono text-[10px] ${
-                          isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                        className={`rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                          tab.holdBadge
+                            ? 'bg-[#852929] text-white'
+                            : isSelected
+                              ? 'bg-white/20 text-white'
+                              : 'bg-[#D8D8D8]/70 text-[#191919]'
                         }`}
                       >
                         {tab.count}
-                      </span>
-                    )}
-                    {tab.alert && (
-                      <span
-                        className={`rounded px-1.5 py-0.2 font-mono text-[10px] font-bold ${
-                          isSelected
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'border border-amber-300 bg-amber-100 text-amber-900'
-                        }`}
-                      >
-                        {holdCount} Hold
                       </span>
                     )}
                   </button>
                 );
               })}
             </div>
-
-            {resolvedActiveTab === 'consignments' && (
-              <div className="relative w-full md:w-64">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Filter by job, BOE, consignee…"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  className="w-full rounded border border-slate-300 bg-white py-1 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900"
-                />
-              </div>
-            )}
           </div>
 
-          {resolvedActiveTab === 'consignments' && (
-            <>
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-4 py-2 text-[11px]">
-                {(
-                  [
-                    { id: 'all', label: `All (${jobs.length})` },
-                    { id: 'awaiting', label: `Awaiting Weighment (${awaitingCount})` },
-                    { id: 'holds', label: `Weight Holds (${holdCount})` },
-                    { id: 'removals', label: `In Removal (${removalActiveCount})` },
-                    { id: 'closed', label: `Gate-Out Closed (${closedCount})` },
-                  ] as Array<{ id: JobFilter; label: string }>
-                ).map((pill) => (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => setJobFilter(pill.id)}
-                    className={`rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
-                      jobFilter === pill.id
-                        ? 'border-[#0c323b] bg-[#0c323b] text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                ))}
+          {/* Role Queue Guidance Strip */}
+          {resolvedActiveTab === 'my_queue' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D8D8] bg-[#F2F2F2]/40 px-4 py-2.5 text-xs">
+              <div>
+                <span className="font-bold text-[#191919]">{roleGuide.queueHeadline}: </span>
+                <span className="text-[#5A5A5A]">{roleGuide.queueSubtitle}</span>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('all_jobs')}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[#191919] underline decoration-[#C1C1C1] underline-offset-4 hover:text-[#852929]"
+              >
+                <span>Open full ledger ({jobs.length})</span>
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+
+          {/* Search & Modern Dropdown Filter Toolbar */}
+          {resolvedActiveTab !== 'roles' &&
+            resolvedActiveTab !== 'weighing_reports' &&
+            resolvedActiveTab !== 'activity_logs' &&
+            resolvedActiveTab !== 'staff_roles' && (
+            <div className="flex flex-col gap-2.5 border-b border-[#D8D8D8] bg-white px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative flex-1 lg:max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A5A5A]" />
+                <input
+                  type="text"
+                  placeholder="Search job #, BOE, consignee, bay, outpass…"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  className="h-9 w-full rounded-[4px] border border-[#C1C1C1] bg-white pl-9 pr-8 text-xs text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1"
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[2px] p-1 text-[#5A5A5A] hover:bg-[#F2F2F2] hover:text-[#191919]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="w-56">
+                  <SelectDropdown<StageFilter>
+                    size="sm"
+                    ariaLabel="Filter by SOP stage"
+                    value={stageFilter}
+                    options={STAGE_FILTER_OPTIONS}
+                    onChange={(next) => {
+                      setStageFilter(next);
+                      if (next !== 'all' && activeTab === 'my_queue') {
+                        setActiveTab('all_jobs');
+                      }
+                    }}
+                  />
+                </div>
+
+                <div className="w-48">
+                  <SelectDropdown<SortOption>
+                    size="sm"
+                    ariaLabel="Sort consignments"
+                    value={sortBy}
+                    options={SORT_OPTIONS}
+                    onChange={setSortBy}
+                  />
+                </div>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm('');
+                      setStageFilter('all');
+                    }}
+                    className="h-9 cursor-pointer rounded-[4px] border border-[#D8D8D8] bg-white px-3 text-xs font-semibold text-[#5A5A5A] hover:bg-[#F2F2F2] hover:text-[#191919]"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Consignment Table */}
+          {resolvedActiveTab !== 'roles' &&
+            resolvedActiveTab !== 'weighing_reports' &&
+            resolvedActiveTab !== 'activity_logs' &&
+            resolvedActiveTab !== 'staff_roles' && (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-100/70 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    <th className="px-4 py-2.5 font-semibold">Job &amp; BOE</th>
-                    <th className="px-4 py-2.5 font-semibold">Consignee &amp; Cargo</th>
-                    <th className="px-4 py-2.5 font-semibold">Weight (Scale vs Manifest)</th>
-                    <th className="px-4 py-2.5 font-semibold">Next Step &amp; Owner</th>
-                    <th className="px-4 py-2.5 font-semibold">Status</th>
-                    <th className="px-4 py-2.5 text-right font-semibold">Actions</th>
+                  <tr className="border-b border-[#D8D8D8] bg-[#F2F2F2] text-[10px] font-bold uppercase tracking-[0.14em] text-[#5A5A5A]">
+                    <th className="px-4 py-2.5">Job / Bond</th>
+                    <th className="px-4 py-2.5">BOE &amp; Consignee</th>
+                    <th className="hidden px-4 py-2.5 xl:table-cell">Cargo &amp; Bay</th>
+                    <th className="px-4 py-2.5">Weighbridge Delta</th>
+                    <th className="px-4 py-2.5">SOP Stage &amp; Next Step</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+
+                <tbody className="divide-y divide-[#D8D8D8]">
                   {loadingJobs && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
-                        <div className="flex items-center justify-center gap-2">
-                          <RefreshCw className="h-4 w-4 animate-spin text-slate-400" />
-                          <span>Loading live consignments…</span>
+                      <td colSpan={6} className="px-4 py-12 text-center text-xs text-[#5A5A5A]">
+                        <div className="inline-flex items-center gap-2 font-mono">
+                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                          <span>SYNCING BONDED LEDGER…</span>
                         </div>
                       </td>
                     </tr>
@@ -811,28 +862,78 @@ export const AdminDashboard: React.FC = () => {
 
                   {!loadingJobs && jobs.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
-                        No consignments are registered yet. Use{' '}
-                        <strong className="text-slate-700">Register Inward BOE</strong> to open the
-                        first job.
+                      <td colSpan={6} className="px-4 py-12 text-center">
+                        <div className="mx-auto max-w-md space-y-2">
+                          <div className="text-sm font-bold text-[#191919]">
+                            No consignments registered in TRV1U001
+                          </div>
+                          <p className="text-xs text-[#5A5A5A]">
+                            Every Into-Bond Bill of Entry maps 1:1 to a unique Job Reference under
+                            SOP 4.1.1.
+                          </p>
+                          {perms.canRegister && (
+                            <button
+                              type="button"
+                              onClick={() => setDialog({ kind: 'new_job' })}
+                              className="mt-2 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] bg-[#852929] px-4 text-[10px] font-bold uppercase tracking-[0.16em] text-white hover:bg-[#6E2020]"
+                            >
+                              <PlusCircle className="h-3.5 w-3.5" />
+                              <span>Register First Inward BOE</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )}
 
                   {!loadingJobs && jobs.length > 0 && filteredJobs.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
-                        No consignments match {searchTerm ? `“${searchTerm}”` : 'this filter'}.
+                      <td colSpan={6} className="px-4 py-12 text-center">
+                        <div className="mx-auto max-w-md space-y-2">
+                          <div className="text-sm font-bold text-[#191919]">
+                            {activeTab === 'my_queue' && !hasActiveFilters
+                              ? roleGuide.emptyQueueHint
+                              : 'No consignments match current filters'}
+                          </div>
+                          <p className="text-xs text-[#5A5A5A]">
+                            {activeTab === 'my_queue' && !hasActiveFilters
+                              ? 'Switch to All Consignments to inspect cargo owned by other warehouse posts.'
+                              : 'Clear search terms or switch the SOP stage filter.'}
+                          </p>
+                          <div className="flex items-center justify-center gap-2 pt-1">
+                            {hasActiveFilters && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSearchTerm('');
+                                  setStageFilter('all');
+                                }}
+                                className="h-8 cursor-pointer rounded-[4px] border border-[#D8D8D8] bg-white px-3 text-xs font-semibold text-[#191919] hover:bg-[#F2F2F2]"
+                              >
+                                Reset filters
+                              </button>
+                            )}
+                            {activeTab === 'my_queue' && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab('all_jobs')}
+                                className="h-8 cursor-pointer rounded-[4px] bg-[#191919] px-3 text-xs font-semibold text-white hover:bg-[#333333]"
+                              >
+                                View All Consignments ({jobs.length})
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   )}
 
-                  {filteredJobs.map((job) => {
+                  {filteredJobs.map(({ job, workflow }) => {
+                    const isSelected = selectedJob?.id === job.id;
                     const deltaBreach =
                       job.weightVarianceKg !== undefined &&
                       Math.abs(job.weightVarianceKg) > thresholdKg;
-                    const actions = rowActions(job);
-                    const nextStep = getNextWorkflowStep(job);
+                    const primaryActions = workflow.availableActions.filter((a) => a.primary);
 
                     return (
                       <tr
@@ -845,66 +946,110 @@ export const AdminDashboard: React.FC = () => {
                             setSelectedJob(job);
                           }
                         }}
-                        className="group cursor-pointer transition-colors hover:bg-slate-50/80 focus:bg-slate-50 focus:outline-none"
+                        className={`group cursor-pointer transition-colors focus:outline-none ${
+                          isSelected
+                            ? 'border-l-[3px] border-l-[#852929] bg-[#F4E9E9]/35'
+                            : 'bg-white hover:bg-[#F2F2F2]/75 focus:bg-[#F2F2F2]'
+                        }`}
                       >
                         <td className="px-4 py-3 align-top">
-                          <div className="flex items-center gap-1.5 font-semibold text-slate-900 group-hover:text-[#0c323b]">
-                            <span>{job.jobNumber}</span>
-                            <ChevronRight className="h-3.5 w-3.5 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100" />
+                          <div className="flex items-center gap-1 font-semibold text-[#191919]">
+                            <CopyableRef
+                              value={job.jobNumber}
+                              className="text-xs font-bold text-[#191919]"
+                            />
+                            <ChevronRight className="h-3.5 w-3.5 text-[#5A5A5A] opacity-0 transition-opacity group-hover:opacity-100" />
                           </div>
-                          <div className="mt-0.5 font-mono text-[10px] text-slate-500">
-                            {job.boeNumber} &bull; {formatDate(job.boeDate)}
+                          <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#5A5A5A]">
+                            Bond {job.bondNumber} &middot; {CBW_DETAILS.warehouseCode}
                           </div>
                         </td>
 
                         <td className="px-4 py-3 align-top">
-                          <div className="font-medium text-slate-900">{job.customerName}</div>
+                          <CopyableRef
+                            value={job.boeNumber}
+                            className="text-xs font-semibold text-[#191919]"
+                          />
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#5A5A5A]">
+                            <span className="max-w-[170px] truncate font-medium text-[#191919]">
+                              {job.customerName}
+                            </span>
+                            <span>&middot;</span>
+                            <span className="font-mono text-[10px] tabular-nums">
+                              {formatDate(job.boeDate)}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="hidden px-4 py-3 align-top xl:table-cell">
                           <div
-                            className="mt-0.5 max-w-[220px] truncate text-[11px] text-slate-600"
+                            className="max-w-[210px] truncate font-medium text-[#191919]"
                             title={job.cargoDesc}
                           >
-                            {job.cargoDesc} ({job.packages} pkgs)
+                            {job.cargoDesc}
+                          </div>
+                          <div className="mt-0.5 text-xs text-[#5A5A5A]">
+                            <span className="font-mono tabular-nums">{job.packages}</span> pkgs
+                            &middot; Bay:{' '}
+                            <span className="font-mono font-semibold text-[#191919]">
+                              {job.assignedBin || 'Pending'}
+                            </span>
                           </div>
                         </td>
 
                         <td className="px-4 py-3 align-top">
-                          <div className="font-mono text-[11px] text-slate-600">
-                            Manifest: <span className="font-medium text-slate-900">{formatKg(job.declaredWeightKg)}</span>
+                          <div className="font-mono text-xs tabular-nums text-[#5A5A5A]">
+                            Decl:{' '}
+                            <span className="font-semibold text-[#191919]">
+                              {formatKg(job.declaredWeightKg)}
+                            </span>
                           </div>
                           {job.actualWeightKg != null ? (
-                            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px]">
-                              <span>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums">
+                              <span className="text-[#191919]">
                                 Scale: <strong>{formatKg(job.actualWeightKg)}</strong>
                               </span>
                               <span
-                                className={`rounded border px-1.5 py-0.2 text-[10px] font-bold ${
+                                className={`inline-flex items-center rounded-[2px] border px-1.5 py-[1px] text-[10px] font-bold ${
                                   deltaBreach
-                                    ? 'border-red-200 bg-red-50 text-red-700'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                    ? 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+                                    : 'border-[#D8D8D8] bg-[#F2F2F2] text-[#191919]'
                                 }`}
                               >
                                 {formatSignedKg(job.weightVarianceKg)}
+                                {deltaBreach ? ' BREACH' : ' OK'}
                               </span>
                             </div>
                           ) : (
-                            <span className="mt-0.5 inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">
-                              <Clock className="h-3 w-3" /> Pending scale
-                            </span>
+                            <div className="mt-0.5 inline-flex items-center gap-1 rounded-[2px] border border-[#C1C1C1] bg-[#F2F2F2] px-1.5 py-[1px] text-[10px] font-semibold text-[#5A5A5A]">
+                              <Clock className="h-2.5 w-2.5" />
+                              <span>Scale pending</span>
+                            </div>
                           )}
                         </td>
 
                         <td className="px-4 py-3 align-top">
-                          <div className={`text-[11px] font-semibold ${nextStep.isHold ? 'text-red-700' : nextStep.isComplete ? 'text-emerald-700' : 'text-slate-900'}`}>
-                            Step {nextStep.stepNumber}/{nextStep.totalSteps}: {nextStep.label}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <JobStatusBadge status={job.status} />
+                            <SopStageStepper
+                              compact
+                              currentStage={workflow.stage}
+                              hasHold={workflow.isHold}
+                            />
                           </div>
-                          <div className="mt-0.5 font-mono text-[10px] text-slate-500">
-                            Owner: {nextStep.ownerRole}
+                          <div className="mt-1 flex items-center gap-1.5 text-xs text-[#5A5A5A]">
+                            <span className="font-mono text-[10px] font-semibold text-[#191919]">
+                              {workflow.sopRef}
+                            </span>
+                            <span>&middot;</span>
+                            <span className="max-w-[230px] truncate">
+                              {job.outpassNumber
+                                ? `Outpass ${job.outpassNumber}`
+                                : job.removalNumber
+                                  ? `${job.removalNumber} · ${workflow.waitingOnRole}`
+                                  : `Next: ${workflow.waitingOnRole}`}
+                            </span>
                           </div>
-                        </td>
-
-                        <td className="px-4 py-3 align-top">
-                          <StatusBadge status={job.status} />
-                          {renderStatusDetail(job)}
                         </td>
 
                         <td
@@ -912,18 +1057,11 @@ export const AdminDashboard: React.FC = () => {
                           onClick={(event) => event.stopPropagation()}
                         >
                           <div className="flex flex-wrap items-center justify-end gap-1.5">
-                            {actions.map((action) => (
-                              <ActionButton
-                                key={action.label}
-                                label={action.label}
-                                tone={action.tone}
-                                onClick={action.onClick}
-                              />
-                            ))}
+                            {primaryActions.map((action) => renderActionButton(action, job))}
                             <button
                               type="button"
                               onClick={() => setSelectedJob(job)}
-                              className="rounded border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-200"
+                              className="h-8 cursor-pointer rounded-[4px] border border-[#D8D8D8] bg-white px-3 text-xs font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]"
                             >
                               Inspect
                             </button>
@@ -935,18 +1073,19 @@ export const AdminDashboard: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            </>
           )}
 
+          {/* Activity Logs Tab (Warehouse Keeper & Admin Compliance) */}
           {resolvedActiveTab === 'activity_logs' && canViewActivityLogs && (
             <ActivityLogsPanel refreshKey={historyRefreshKey} />
           )}
 
+          {/* Weighing Audit Tab */}
           {resolvedActiveTab === 'weighing_reports' && canViewWeighingAudit && (
             <WeighingReportsTab
               jobs={jobs}
               thresholdKg={thresholdKg}
-              canConfigureThreshold={currentRole === 'warehouse_keeper'}
+              canConfigureThreshold={perms.canConfigureThreshold}
               onThresholdUpdated={(next) => {
                 setThresholdKg(next);
                 setNotice(`Weighing discrepancy threshold updated to ±${next} kg.`);
@@ -954,6 +1093,7 @@ export const AdminDashboard: React.FC = () => {
             />
           )}
 
+          {/* Staff & Roles Management Tab (Warehouse Keeper Only) */}
           {resolvedActiveTab === 'staff_roles' && canManageStaffRoles && (
             <StaffManagementPanel
               currentUserId={currentUser?.id}
@@ -964,124 +1104,266 @@ export const AdminDashboard: React.FC = () => {
             />
           )}
 
-          {resolvedActiveTab === 'access_guide' && (
-            <AccessGuidePanel currentRole={currentRole} />
+          {/* Role Authority Matrix Tab */}
+          {resolvedActiveTab === 'roles' && (
+            <div className="space-y-4 p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D8D8D8] pb-3">
+                <div>
+                  <h2 className="text-base font-bold text-[#191919]">
+                    Role Authority &amp; Escalation Matrix (SOP Section 3)
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#5A5A5A]">
+                    Statutory organogram governing custody, weighbridge tolerance, NDC lock, and
+                    Customs escalation.
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                  6 Authorized Posts
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {SOP_ROLES.map((role) => {
+                  const isCurrentRole = role.id === currentRole;
+                  return (
+                    <div
+                      key={role.id}
+                      className={`flex flex-col justify-between space-y-3 rounded-[6px] border p-4 ${
+                        isCurrentRole
+                          ? 'border-[#191919] bg-[#F2F2F2]/70'
+                          : 'border-[#D8D8D8] bg-white'
+                      }`}
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-[2px] border border-[#D8D8D8] bg-[#F2F2F2] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#5A5A5A]">
+                            SOP Sec 3 {role.isExternal ? '· External' : ''}
+                          </span>
+                          {isCurrentRole && (
+                            <CustomsStampBadge variant="stamp" label="YOUR POST" />
+                          )}
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-[#191919]">{role.title}</h3>
+                          <div className="text-xs font-medium text-[#5A5A5A]">
+                            {role.department}
+                          </div>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[#5A5A5A]">{role.summary}</p>
+                        <div className="border-t border-[#D8D8D8] pt-2.5">
+                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#191919]">
+                            Mandatory Duties
+                          </span>
+                          <ul className="space-y-1 text-xs text-[#5A5A5A]">
+                            {role.keyResponsibilities.slice(0, 3).map((responsibility, index) => (
+                              <li key={index} className="flex items-start gap-2">
+                                <span className="mt-1.5 h-1 w-1 shrink-0 bg-[#852929]" />
+                                <span className="text-xs leading-snug">{responsibility}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-[#D8D8D8] pt-2 font-mono text-xs text-[#5A5A5A]">
+                        Escalates to:{' '}
+                        <strong className="text-[#191919]">{role.escalationRole}</strong>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
-        </div>
+        </section>
       </main>
 
-      {selectedJob && (
-        <div className="fixed inset-0 z-40 flex justify-end overflow-hidden bg-slate-900/40 backdrop-blur-sm">
+      {/* Slide-over Inspection Drawer (preserves table context) */}
+      {selectedJob && selectedWorkflow && (
+        <div
+          className="fixed inset-0 z-40 flex justify-end overflow-hidden bg-[#191919]/55"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedJob(null);
+          }}
+        >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="inspection-title"
-            className="flex h-full w-full max-w-xl flex-col justify-between border-l border-slate-300 bg-white shadow-2xl"
+            className="flex h-full w-full max-w-2xl flex-col justify-between border-l border-[#D8D8D8] bg-white text-[#191919] shadow-[0_18px_50px_rgba(25,25,25,0.18)]"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+            {/* Drawer Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[#D8D8D8] bg-white px-6 py-4">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2
-                    id="inspection-title"
-                    className="font-mono text-base font-bold text-slate-900"
-                  >
-                    {selectedJob.jobNumber}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 id="inspection-title" className="text-lg font-bold tracking-tight">
+                    <CopyableRef
+                      value={selectedJob.jobNumber}
+                      className="font-mono text-base font-bold text-[#191919]"
+                    />
                   </h2>
-                  <StatusBadge status={selectedJob.status} />
+                  <JobStatusBadge status={selectedJob.status} />
                 </div>
-                <div className="mt-0.5 text-xs text-slate-500">
-                  Consignment Inspection &amp; Statutory Compliance Record
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#5A5A5A]">
+                  <span>Consignment Inspection &amp; Statutory Custody Dossier</span>
+                  <span>&middot;</span>
+                  <span className="font-mono text-xs text-[#191919]">
+                    BOE {selectedJob.boeNumber}
+                  </span>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setSelectedJob(null)}
-                className="cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                className="cursor-pointer rounded-[4px] border border-transparent p-1.5 text-[#5A5A5A] transition-colors hover:border-[#D8D8D8] hover:bg-[#F2F2F2] hover:text-[#191919] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]"
                 aria-label="Close inspection drawer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Customs Manifest &amp; Custody
-                </h3>
-                <div className="grid grid-cols-2 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-slate-700">
-                  <div>
-                    <span className="block text-[11px] text-slate-500">Importer / Consignee</span>
-                    <strong className="text-xs text-slate-900">{selectedJob.customerName}</strong>
+            {/* Drawer Body */}
+            <div className="desk-surface flex-1 space-y-5 overflow-y-auto bg-white p-6 text-xs">
+              {/* SOP Stage Progress + Next Step Guidance */}
+              <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+                    SOP Lifecycle Progress ({selectedWorkflow.sopRef})
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-[#191919]">
+                    Owner: {selectedWorkflow.waitingOnRole}
+                  </span>
+                </div>
+
+                <SopStageStepper
+                  currentStage={selectedWorkflow.stage}
+                  hasHold={selectedWorkflow.isHold}
+                />
+
+                <div
+                  className={`flex flex-col justify-between gap-3 rounded-[4px] border px-3.5 py-2.5 sm:flex-row sm:items-center ${
+                    selectedWorkflow.isHold
+                      ? 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+                      : 'border-[#D8D8D8] bg-white text-[#191919]'
+                  }`}
+                >
+                  <div className="text-xs leading-relaxed">
+                    <strong className="uppercase tracking-wider text-[10px]">
+                      {selectedWorkflow.isHold ? 'Statutory Hold: ' : 'Next Step: '}
+                    </strong>
+                    <span>{selectedWorkflow.nextStepSummary}</span>
                   </div>
+                  {selectedWorkflow.availableActions.some((a) => a.primary) && (
+                    <div className="flex shrink-0 flex-wrap gap-1.5">
+                      {selectedWorkflow.availableActions
+                        .filter((a) => a.primary)
+                        .map((action) => renderActionButton(action, selectedJob))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Customs Manifest & Custody */}
+              <div className="space-y-2">
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+                  Customs Manifest &amp; Custody (SOP 4.1.1)
+                </h3>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/50 p-4">
                   <div>
-                    <span className="block text-[11px] text-slate-500">Into-Bond BOE Number</span>
-                    <strong className="font-mono text-xs text-slate-900">
-                      {selectedJob.boeNumber}
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                      Importer / Consignee
+                    </span>
+                    <strong className="mt-0.5 block text-xs text-[#191919]">
+                      {selectedJob.customerName}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-500">BOE Filing Date</span>
-                    <span className="font-mono text-slate-800">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                      Into-Bond BOE
+                    </span>
+                    <CopyableRef
+                      value={selectedJob.boeNumber}
+                      className="mt-0.5 text-xs font-bold text-[#191919]"
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                      BOE Filing Date
+                    </span>
+                    <span className="mt-0.5 block font-mono tabular-nums text-[#191919]">
                       {formatDate(selectedJob.boeDate)}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-500">Customs Bond Number</span>
-                    <span className="font-mono text-slate-800">{selectedJob.bondNumber}</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                      Customs Bond
+                    </span>
+                    <CopyableRef
+                      value={selectedJob.bondNumber}
+                      className="mt-0.5 text-xs text-[#191919]"
+                    />
                   </div>
-                  <div className="col-span-2">
-                    <span className="block text-[11px] text-slate-500">Cargo Particulars</span>
-                    <span className="font-medium text-slate-800">
+                  <div className="col-span-2 border-t border-[#D8D8D8] pt-2.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                      Cargo Particulars
+                    </span>
+                    <span className="mt-0.5 block font-medium text-[#191919]">
                       {selectedJob.cargoDesc} ({selectedJob.packages} packages)
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-500">Storage Bay Allocation</span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                      Storage Bay Allocation
+                    </span>
+                    <span className="mt-0.5 block font-mono font-bold text-[#191919]">
                       {selectedJob.assignedBin || 'Pending allocation'}
                     </span>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-slate-500">Vehicle / Driver</span>
-                    <span className="font-mono text-slate-800">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                      Vehicle / Driver
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[#191919]">
                       {selectedJob.vehicleRegistration || '—'} / {selectedJob.driverName || '—'}
                     </span>
                   </div>
                 </div>
               </div>
 
+              {/* Weighbridge Protocol */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Weighbridge Protocol (SOP 4.1.8)
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+                    Weighbridge Evidence (SOP 4.1.8)
                   </h3>
-                  <span className="font-mono text-[10px] text-slate-500">
-                    Internal Threshold: ±{thresholdKg} kg
+                  <span className="font-mono text-[10px] text-[#5A5A5A]">
+                    Threshold: ±{thresholdKg} kg
                   </span>
                 </div>
-                <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3.5">
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>Declared Manifest Gross Weight:</span>
-                    <strong className="font-mono text-xs text-slate-900">
+                <div className="space-y-2 rounded-[6px] border border-[#D8D8D8] bg-white p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5A5A5A]">Declared Manifest Gross Weight</span>
+                    <strong className="font-mono text-xs tabular-nums text-[#191919]">
                       {formatKg(selectedJob.declaredWeightKg)}
                     </strong>
                   </div>
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>Actual Weighbridge Scale Weight:</span>
-                    <strong className="font-mono text-xs text-slate-900">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5A5A5A]">Actual Weighbridge Scale Weight</span>
+                    <strong className="font-mono text-xs tabular-nums text-[#191919]">
                       {selectedJob.actualWeightKg != null
                         ? formatKg(selectedJob.actualWeightKg)
-                        : 'Pending check'}
+                        : 'Pending scale capture'}
                     </strong>
                   </div>
-                  <div className="flex items-center justify-between border-t border-slate-200 pt-2 font-semibold">
-                    <span>Scale Delta Variance:</span>
+                  <div className="flex items-center justify-between border-t border-[#D8D8D8] pt-2 font-semibold">
+                    <span>Scale Delta Variance</span>
                     <span
-                      className={`rounded border px-2 py-0.5 font-mono text-xs ${
+                      className={`rounded-[2px] border px-2 py-0.5 font-mono text-xs tabular-nums ${
                         selectedJob.weightVarianceKg !== undefined &&
                         Math.abs(selectedJob.weightVarianceKg) > thresholdKg
-                          ? 'border-red-200 bg-red-50 text-red-700'
-                          : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          ? 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+                          : 'border-[#D8D8D8] bg-[#F2F2F2] text-[#191919]'
                       }`}
                     >
                       {formatSignedKg(selectedJob.weightVarianceKg)}
@@ -1089,145 +1371,161 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   {selectedJob.escalationTriggered && (
-                    <div className="rounded border border-red-200 bg-red-50 p-2.5 text-[11px] leading-relaxed text-red-900">
-                      <strong>SOP 4.1.8 statutory breach:</strong> delta variance exceeds the
-                      allowable ±{CBW_DETAILS.weightThresholdKg} kg.
-                      {selectedJob.escalationResolved ? (
-                        <span className="mt-1 block font-semibold text-emerald-800">
-                          Hold resolved by Customs disposition.
-                        </span>
-                      ) : selectedJob.escalationNotifiedAt ? (
-                        <span className="mt-1 block">
-                          Customs notification logged{' '}
-                          {formatDateTime(selectedJob.escalationNotifiedAt)}. Awaiting
-                          disposition.
-                        </span>
-                      ) : (
-                        <span className="mt-1 block">
-                          Customs notification has not yet been logged.
-                        </span>
-                      )}
+                    <div
+                      className={`mt-2 rounded-[4px] border p-3 text-xs leading-relaxed ${
+                        selectedJob.escalationResolved
+                          ? 'border-[#D8D8D8] bg-[#F2F2F2] text-[#191919]'
+                          : 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+                      }`}
+                    >
+                      <strong>SOP 4.1.8 Variance Protocol:</strong>{' '}
+                      {selectedJob.escalationResolved
+                        ? 'Hold resolved by Customs Bond Officer disposition. Cargo returned to normal custody.'
+                        : selectedJob.escalationNotifiedAt
+                          ? `Customs notice logged ${formatDateTime(
+                              selectedJob.escalationNotifiedAt
+                            )}. Awaiting Customs Bond Officer disposition.`
+                          : 'Variance exceeds statutory tolerance. Dispatch & log Customs email notice.'}
                     </div>
                   )}
                 </div>
               </div>
 
+              {/* Outward Release Gate */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Customs &amp; Outpass Protocol (SOP 4.2.6)
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+                  Outward Release Gate (SOP 4.2.5 – 4.2.9)
                 </h3>
-                <div className="divide-y divide-slate-100 rounded-md border border-slate-200 text-slate-700">
-                  <div className="flex items-center justify-between p-2.5">
-                    <div className="flex items-center gap-2">
-                      {selectedJob.actualWeightKg != null ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <Clock className="h-4 w-4 text-amber-600" />
-                      )}
-                      <span>1. Physical Weighbridge Verification</span>
+                <div className="divide-y divide-[#D8D8D8] rounded-[6px] border border-[#D8D8D8] bg-white">
+                  {[
+                    {
+                      done: selectedJob.actualWeightKg != null,
+                      label: '1. Inward Weighbridge Verification (SOP 4.1.8)',
+                      value: selectedJob.actualWeightKg != null ? 'Verified' : 'Pending',
+                    },
+                    {
+                      done: Boolean(selectedJob.removalId),
+                      label: '2. Ex-Bond Removal Request (SOP 4.2.1–4.2.3)',
+                      value: selectedJob.removalNumber || 'Not requested',
+                    },
+                    {
+                      done: Boolean(selectedJob.deliveryZoneVerifiedAt),
+                      label: '3. Delivery-Zone Verification Weight (SOP 4.2.5)',
+                      value: selectedJob.deliveryZoneVerifiedAt
+                        ? `${formatKg(selectedJob.pickedActualWeightKg)} (${selectedJob.pickedPackageCount ?? '—'} pkgs)`
+                        : selectedJob.removalId
+                          ? 'Pending Ops weigh'
+                          : '—',
+                    },
+                    {
+                      done: Boolean(selectedJob.ndcNumber),
+                      label: '4. Accounts No-Due Certificate (SOP 4.2.6)',
+                      value:
+                        selectedJob.ndcNumber ||
+                        (selectedJob.removalId ? 'Pending payment' : '—'),
+                    },
+                    {
+                      done: Boolean(selectedJob.outpassNumber),
+                      label: '5. Outpass Gatepass Authorization (SOP 4.2.8)',
+                      value: selectedJob.outpassNumber || 'Locked until NDC',
+                    },
+                  ].map((gate) => (
+                    <div
+                      key={gate.label}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                    >
+                      <div className="flex items-center gap-2 text-[#191919]">
+                        {gate.done ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#191919]" />
+                        ) : (
+                          <Clock className="h-4 w-4 shrink-0 text-[#C1C1C1]" />
+                        )}
+                        <span className={gate.done ? 'font-medium' : 'text-[#5A5A5A]'}>
+                          {gate.label}
+                        </span>
+                      </div>
+                      <CopyableRef
+                        value={gate.value}
+                        className={`text-xs ${
+                          gate.done ? 'font-bold text-[#191919]' : 'text-[#5A5A5A]'
+                        }`}
+                      />
                     </div>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {selectedJob.actualWeightKg != null ? 'Verified' : 'Pending'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between p-2.5">
-                    <div className="flex items-center gap-2">
-                      {selectedJob.removalId ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <Clock className="h-4 w-4 text-slate-400" />
-                      )}
-                      <span>2. Removal Request &amp; Statutory Documents</span>
-                    </div>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {selectedJob.removalNumber || 'Not requested'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between p-2.5">
-                    <div className="flex items-center gap-2">
-                      {selectedJob.ndcNumber ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <Clock className="h-4 w-4 text-slate-400" />
-                      )}
-                      <span>3. Accounts No Dues Certificate (NDC)</span>
-                    </div>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {selectedJob.ndcNumber || (selectedJob.removalId ? 'Pending payment' : '—')}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between p-2.5">
-                    <div className="flex items-center gap-2">
-                      {selectedJob.outpassNumber ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <Clock className="h-4 w-4 text-slate-400" />
-                      )}
-                      <span>4. Gatepass Authorization</span>
-                    </div>
-                    <span className="font-mono text-[11px] font-semibold text-emerald-800">
-                      {selectedJob.outpassNumber || 'Locked'}
-                    </span>
-                  </div>
+                  ))}
                 </div>
               </div>
 
+              {/* Removal Record */}
               {selectedJob.removalId && (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Removal Record
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+                    Removal &amp; Billing Particulars
                   </h3>
-                  <div className="grid grid-cols-2 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-slate-700">
+                  <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/50 p-4">
                     <div>
-                      <span className="block text-[11px] text-slate-500">Removal number</span>
-                      <span className="font-mono text-slate-900">
-                        {selectedJob.removalNumber || '—'}
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Removal Ref
                       </span>
+                      <CopyableRef
+                        value={selectedJob.removalNumber || '—'}
+                        className="mt-0.5 text-xs font-bold text-[#191919]"
+                      />
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">Removal type</span>
-                      <span className="text-slate-900">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Clearance Type
+                      </span>
+                      <span className="mt-0.5 block font-medium capitalize text-[#191919]">
                         {selectedJob.removalType?.replace(/_/g, ' ') || '—'}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">Requested ETD</span>
-                      <span className="font-mono text-slate-900">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Requested ETD
+                      </span>
+                      <span className="mt-0.5 block font-mono tabular-nums text-[#191919]">
                         {formatDateTime(selectedJob.requestedEtd)}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">Requested weight</span>
-                      <span className="font-mono text-slate-900">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Requested Weight
+                      </span>
+                      <span className="mt-0.5 block font-mono tabular-nums text-[#191919]">
                         {formatKg(selectedJob.requestedWeightKg)}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">Invoice</span>
-                      <span className="font-mono text-slate-900">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Invoice
+                      </span>
+                      <span className="mt-0.5 block font-mono text-[#191919]">
                         {selectedJob.invoiceNumber || '—'}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">Invoice amount</span>
-                      <span className="font-mono text-slate-900">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Invoice Amount
+                      </span>
+                      <span className="mt-0.5 block font-mono tabular-nums text-[#191919]">
                         {formatCurrency(selectedJob.invoiceAmount)}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">Delivery-zone verified weight</span>
-                      <span className="font-mono text-slate-900">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Delivery-Zone Weight
+                      </span>
+                      <span className="mt-0.5 block font-mono tabular-nums text-[#191919]">
                         {selectedJob.pickedActualWeightKg != null
                           ? `${formatKg(selectedJob.pickedActualWeightKg)} (${selectedJob.pickedPackageCount ?? '—'} pkgs)`
                           : 'Pending delivery weighing'}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] text-slate-500">Delivery-zone variance</span>
-                      <span className="font-mono text-slate-900">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+                        Delivery Delta
+                      </span>
+                      <span className="mt-0.5 block font-mono tabular-nums text-[#191919]">
                         {selectedJob.deliveryZoneWeightVarianceKg != null
                           ? formatSignedKg(selectedJob.deliveryZoneWeightVarianceKg)
                           : '—'}
@@ -1239,7 +1537,7 @@ export const AdminDashboard: React.FC = () => {
 
               {canViewActivityLogs && (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
                     Staff Activity Log (Who Did What)
                   </h3>
                   <ActivityLogsPanel
@@ -1274,24 +1572,20 @@ export const AdminDashboard: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 p-4">
+            {/* Drawer Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D8D8D8] bg-[#F2F2F2] px-6 py-3.5">
               <button
                 type="button"
                 onClick={() => setSelectedJob(null)}
-                className="rounded border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                className="h-9 cursor-pointer rounded-[4px] border border-[#C1C1C1] bg-white px-4 text-xs font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2]"
               >
                 Close
               </button>
 
               <div className="flex flex-wrap items-center gap-2">
-                {rowActions(selectedJob).map((action) => (
-                  <ActionButton
-                    key={action.label}
-                    label={action.label}
-                    tone={action.tone}
-                    onClick={action.onClick}
-                  />
-                ))}
+                {selectedWorkflow.availableActions.map((action) =>
+                  renderActionButton(action, selectedJob)
+                )}
               </div>
             </div>
           </div>

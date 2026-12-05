@@ -1,108 +1,129 @@
-import React, { useState } from 'react';
-import { FileCheck, Shield, Lock, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
-import { REMOVAL_TYPES, RemovalTypeData } from './sopData';
+import React, { useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  FileCheck,
+  Lock,
+  Shield,
+} from 'lucide-react';
+import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
+import { REMOVAL_TYPES, type RemovalTypeData } from './sopData';
+
+const REMOVAL_OPTIONS: Array<SelectOption<RemovalTypeData['id']>> = [
+  {
+    value: 'home_consumption',
+    label: '1. Home Consumption (Ex-Bond Clearance)',
+    badge: 'SEC 68',
+    description: 'Domestic clearance with Ex-Bond BOE, OOC & duty challan',
+  },
+  {
+    value: 're_export',
+    label: '2. Re-Export of Warehoused Goods',
+    badge: 'SEC 69',
+    description: 'Shipping Bill, LEO, Sec 69 order & mandatory OTL seal',
+  },
+  {
+    value: 'warehouse_transfer',
+    label: '3. Transfer to Another Bonded Warehouse',
+    badge: 'SEC 67',
+    description: 'Form A, Customs transfer permission & mandatory OTL',
+  },
+];
 
 export const SOPRemovalValidator: React.FC = () => {
-  const [selectedType, setSelectedType] = useState<RemovalTypeData['id']>('home_consumption');
+  const [selectedType, setSelectedType] =
+    useState<RemovalTypeData['id']>('home_consumption');
 
-  const currentData = REMOVAL_TYPES.find((item) => item.id === selectedType) || REMOVAL_TYPES[0];
+  const currentData = useMemo(
+    () => REMOVAL_TYPES.find((item) => item.id === selectedType) || REMOVAL_TYPES[0],
+    [selectedType]
+  );
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 text-white shadow-xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+    <div className="rounded-[6px] border border-[#D8D8D8] bg-white p-6 text-[#191919] sm:p-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#D8D8D8] pb-5 lg:flex-row lg:items-center">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#852929]/30 border border-[#852929]/60 text-red-300 text-xs font-semibold mb-2">
-            <Shield className="w-3.5 h-3.5 text-red-400" />
-            <span>SOP Section 4.2 &bull; Outward Cargo Release Protocol</span>
+          <div className="flex items-center gap-2">
+            <Shield className="h-4 w-4 text-[#852929]" />
+            <h2 className="text-lg font-bold tracking-tight text-[#191919]">
+              Statutory Removal &amp; Document Validator (SOP 4.2)
+            </h2>
           </div>
-          <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-            Statutory Removal &amp; Document Validator
-          </h3>
-          <p className="text-slate-400 text-sm mt-1">
-            Examine mandatory statutory orders, document checklists, and OTL seal rules per clearance category.
+          <p className="mt-1 text-xs text-[#5A5A5A]">
+            Verify mandatory Customs orders, document checklists, and OTL seal rules per clearance
+            classification.
           </p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="inline-flex bg-slate-950 p-1.5 rounded-xl border border-slate-800 self-start sm:self-auto">
-          {REMOVAL_TYPES.map((type) => (
-            <button
-              key={type.id}
-              type="button"
-              onClick={() => setSelectedType(type.id)}
-              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                selectedType === type.id
-                  ? 'bg-[#852929] text-white shadow-md'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {type.id === 'home_consumption' && '1. Home Consumption'}
-              {type.id === 're_export' && '2. Re-Export'}
-              {type.id === 'warehouse_transfer' && '3. Warehouse Transfer'}
-            </button>
-          ))}
+        <div className="w-full lg:w-80">
+          <SelectDropdown<RemovalTypeData['id']>
+            size="sm"
+            ariaLabel="Select removal classification"
+            value={selectedType}
+            options={REMOVAL_OPTIONS}
+            onChange={setSelectedType}
+          />
         </div>
       </div>
 
-      {/* Main Details */}
-      <div className="mt-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-950 rounded-xl border border-slate-800">
+      <div className="mt-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-4">
           <div>
-            <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">Clearance Classification</div>
-            <div className="text-lg font-bold text-white flex items-center gap-2 mt-0.5">
-              <span>{currentData.title}</span>
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#5A5A5A]">
+              Clearance Classification
+            </div>
+            <div className="mt-0.5 text-base font-bold text-[#191919]">
+              {currentData.title}
             </div>
           </div>
 
-          <div className="px-3 py-1.5 bg-red-950/40 border border-red-800/50 rounded-lg text-xs font-mono text-red-300">
-            <strong>Statutory Authority:</strong> {currentData.legalBasis}
+          <div className="rounded-[2px] border border-[#852929] bg-[#F4E9E9] px-3 py-1.5 font-mono text-xs font-bold text-[#852929]">
+            {currentData.legalBasis}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Mandatory Documents */}
-          <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-5">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 mb-4">
-              <FileCheck className="w-4 h-4 text-[#852929]" />
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="rounded-[6px] border border-[#D8D8D8] bg-white p-5">
+            <h3 className="mb-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
+              <FileCheck className="h-4 w-4 text-[#852929]" />
               <span>Mandatory Documentation Checklist</span>
-            </h4>
+            </h3>
 
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               {currentData.mandatoryDocuments.map((doc, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-xs text-slate-300">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <li key={idx} className="flex items-start gap-2.5 text-xs text-[#191919]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#191919]" />
                   <span className="leading-relaxed">{doc}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Customs Verifications & OTL */}
           <div className="space-y-4">
-            <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 mb-3">
-                <Shield className="w-4 h-4 text-blue-400" />
+            <div className="rounded-[6px] border border-[#D8D8D8] bg-white p-5">
+              <h3 className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#191919]">
+                <Shield className="h-4 w-4 text-[#191919]" />
                 <span>Statutory Customs Verification Points</span>
-              </h4>
+              </h3>
 
               <ul className="space-y-2.5">
                 {currentData.customsRequirements.map((req, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
-                    <ArrowRight className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                  <li key={idx} className="flex items-start gap-2 text-xs text-[#5A5A5A]">
+                    <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#852929]" />
                     <span>{req}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* OTL / Seal Requirement Callout */}
-            <div className="bg-slate-950/90 border border-amber-900/40 rounded-xl p-4 flex items-start gap-3">
-              <Lock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 rounded-[4px] border border-[#852929] bg-[#F4E9E9] p-4">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#852929]" />
               <div>
-                <div className="text-xs font-bold text-amber-400 uppercase tracking-wide">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#852929]">
                   One-Time-Lock (OTL) &amp; Sealing Mandate
                 </div>
-                <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                <p className="mt-1 text-xs leading-relaxed text-[#6E2020]">
                   {currentData.sealOrOTLRequirement}
                 </p>
               </div>
@@ -110,11 +131,13 @@ export const SOPRemovalValidator: React.FC = () => {
           </div>
         </div>
 
-        {/* Universal Commercial Rule Alert */}
-        <div className="p-4 rounded-xl bg-red-950/20 border border-red-900/40 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-slate-300">
-            <strong className="text-white font-semibold">Strict Outpass Gate Lock (SOP 4.2.6 &bull; 4.2.8):</strong> Under no circumstances will Gorod Logistics issue an Outpass / Gate Pass until the Accounts Team verifies settlement of all warehousing, handling, and overtime charges, and issues the official <strong>No-Due Certificate (NDC)</strong> in ERP.
+        <div className="flex items-start gap-3 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2] p-4 text-xs text-[#191919]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#852929]" />
+          <div>
+            <strong>Strict Outpass Gate Lock (SOP 4.2.6 &middot; 4.2.8):</strong> Under no
+            circumstances will Gorod Logistics issue an Outpass / Gate Pass until Accounts verifies
+            settlement of all storage, handling, and overtime charges and issues the official{' '}
+            <strong>No-Due Certificate (NDC)</strong> in ERP.
           </div>
         </div>
       </div>

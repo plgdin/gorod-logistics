@@ -61,7 +61,6 @@ export const LoginPage: React.FC = () => {
     setRegisterNotice(null);
 
     if (password.length < 8) {
-      setRegisterNotice(null);
       return;
     }
 
@@ -115,17 +114,15 @@ export const LoginPage: React.FC = () => {
 
       <main className="flex flex-1 items-center justify-center px-5 py-12">
         <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#202020] p-7 shadow-xl sm:p-8">
-          <div className="flex items-center justify-between border-b border-white/10 pb-4">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-white">
-                {tab === 'signin' ? 'Staff Sign In' : 'Register Staff Account'}
-              </h1>
-              <p className="mt-1 text-xs text-[#a0a0a0]">
-                {tab === 'signin'
-                  ? 'Sign in to open the Operations Desk.'
-                  : 'Create an account. The Warehouse Keeper will assign your role.'}
-              </p>
-            </div>
+          <div className="border-b border-white/10 pb-4">
+            <h1 className="text-2xl font-bold tracking-tight text-white">
+              {tab === 'signin' ? 'Staff Sign In' : 'Register Staff Account'}
+            </h1>
+            <p className="mt-1 text-xs text-[#a0a0a0]">
+              {tab === 'signin'
+                ? 'Sign in to open the Operations Desk.'
+                : 'Create an account. The Warehouse Keeper will assign your role.'}
+            </p>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-1 rounded bg-[#141414] p-1 text-xs font-semibold">

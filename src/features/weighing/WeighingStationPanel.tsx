@@ -12,6 +12,7 @@ import {
   Unplug,
   WifiOff,
 } from 'lucide-react';
+import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
 import { formatDateTime, formatKg, formatSignedKg } from '../../lib/format';
 import { calculateWeightDiscrepancy, DEFAULT_WEIGHT_THRESHOLD_KG } from './weightEngine';
 import type {
@@ -33,23 +34,45 @@ interface WeighingStationPanelProps {
   onClearCapture?: () => void;
 }
 
-const BAUD_OPTIONS = [2400, 4800, 9600, 19200, 38400, 57600, 115200];
+const BAUD_OPTIONS: Array<SelectOption<string>> = [
+  2400, 4800, 9600, 19200, 38400, 57600, 115200,
+].map((b) => ({
+  value: String(b),
+  label: `${b}`,
+  badge: b === 9600 ? 'Default' : undefined,
+  mono: true,
+}));
 
-const SIMULATOR_OPTIONS: Array<{ id: SimulatorScenarioId; label: string }> = [
-  { id: 'heavy_1254_2', label: '1254.2 kg (Stable)' },
-  { id: 'decimal_24_6', label: '24.6 kg (Stable)' },
-  { id: 'small_1kg', label: '1.0 kg (Stable)' },
-  { id: 'zero', label: '0.0 kg (Zero)' },
-  { id: 'within_threshold_103', label: '103.0 kg (Test within ±5)' },
-  { id: 'exact_boundary_105', label: '105.0 kg (Exact +5 boundary)' },
-  { id: 'breach_105_1', label: '105.1 kg (Discrepancy >5)' },
-  { id: 'breach_94_9', label: '94.9 kg (Discrepancy <-5)' },
-  { id: 'unstable', label: 'Unstable stream' },
-  { id: 'software_stable_stream', label: 'Software stability stream' },
-  { id: 'negative', label: 'Negative (-2.4 kg)' },
-  { id: 'overload', label: 'Overload (OL)' },
-  { id: 'malformed', label: 'Malformed packet' },
-  { id: 'disconnect', label: 'Drop connection' },
+const SOURCE_MODE_OPTIONS: Array<SelectOption<'hardware' | 'simulator'>> = [
+  {
+    value: 'hardware',
+    label: 'Hardware (HC-05 SPP)',
+    badge: 'LIVE',
+    description: 'Production serial/Bluetooth weighbridge bridge',
+  },
+  {
+    value: 'simulator',
+    label: 'QA Simulator (Non-Prod)',
+    badge: 'QA ONLY',
+    description: 'Diagnostic test packets — blocked from production save',
+  },
+];
+
+const SIMULATOR_OPTIONS: Array<SelectOption<SimulatorScenarioId>> = [
+  { value: 'heavy_1254_2', label: '1254.2 kg (Stable)', badge: 'PASS', mono: true },
+  { value: 'decimal_24_6', label: '24.6 kg (Stable)', badge: 'PASS', mono: true },
+  { value: 'small_1kg', label: '1.0 kg (Stable)', badge: 'PASS', mono: true },
+  { value: 'zero', label: '0.0 kg (Zero)', badge: 'ZERO', mono: true },
+  { value: 'within_threshold_103', label: '103.0 kg (Within ±5)', badge: 'OK', mono: true },
+  { value: 'exact_boundary_105', label: '105.0 kg (Exact +5)', badge: 'EDGE', mono: true },
+  { value: 'breach_105_1', label: '105.1 kg (Discrepancy >5)', badge: 'HOLD', mono: true },
+  { value: 'breach_94_9', label: '94.9 kg (Discrepancy <-5)', badge: 'HOLD', mono: true },
+  { value: 'unstable', label: 'Unstable stream', badge: 'WAIT' },
+  { value: 'software_stable_stream', label: 'Software stability stream', badge: 'SW' },
+  { value: 'negative', label: 'Negative (-2.4 kg)', badge: 'ERR' },
+  { value: 'overload', label: 'Overload (OL)', badge: 'OL' },
+  { value: 'malformed', label: 'Malformed packet', badge: 'ERR' },
+  { value: 'disconnect', label: 'Drop connection', badge: 'DROP' },
 ];
 
 export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
@@ -70,18 +93,31 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
   const isConnected =
     bridge.connectionState === 'CONNECTED' || bridge.connectionState === 'RECEIVING';
 
+  const portOptions = useMemo<Array<SelectOption<string>>>(() => {
+    if (bridge.ports.length === 0) {
+      return [{ value: '', label: 'No COM ports discovered', disabled: true }];
+    }
+    return bridge.ports.map((p) => ({
+      value: p.port,
+      label: p.port,
+      badge: p.isBluetooth ? 'BT SPP' : 'SERIAL',
+      description: p.description,
+      mono: true,
+    }));
+  }, [bridge.ports]);
+
   const readingStatus = useMemo(() => {
     if (!isConnected) {
       return {
         label: 'NO DEVICE CONNECTED',
-        tone: 'slate' as const,
+        isAlert: false,
         detail: 'Connect the HC-05 Bluetooth scale via the local bridge.',
       };
     }
     if (!bridge.liveReading) {
       return {
-        label: 'CONNECTED — NO DATA RECEIVED',
-        tone: 'amber' as const,
+        label: 'CONNECTED · NO DATA',
+        isAlert: false,
         detail:
           'Serial port is open, but the indicator has not transmitted weight bytes yet.',
       };
@@ -89,37 +125,37 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
     if (bridge.liveReading.overload) {
       return {
         label: 'OVERLOAD',
-        tone: 'red' as const,
+        isAlert: true,
         detail: 'Scale reports overload condition. Remove excess load before weighing.',
       };
     }
     if (bridge.liveReading.invalid || bridge.liveReading.weight === null) {
       return {
         label: 'INVALID PACKET',
-        tone: 'red' as const,
+        isAlert: true,
         detail: bridge.liveReading.error || 'Unrecognized serial packet.',
       };
     }
     if (bridge.liveReading.weight <= 0) {
       return {
-        label: 'ZERO / NON-POSITIVE READING',
-        tone: 'amber' as const,
+        label: 'ZERO / NON-POSITIVE',
+        isAlert: false,
         detail: 'Place cargo on scale platform to capture a positive net cargo weight.',
       };
     }
     if (!bridge.liveReading.stable) {
       return {
-        label: 'RECEIVING — UNSTABLE',
-        tone: 'amber' as const,
+        label: 'RECEIVING · UNSTABLE',
+        isAlert: false,
         detail: 'Waiting for scale reading to stabilize before capture.',
       };
     }
     return {
       label:
         bridge.liveReading.stabilitySource === 'DEVICE'
-          ? 'STABLE (DEVICE CONFIRMED)'
-          : 'STABLE (SOFTWARE ESTIMATED)',
-      tone: 'emerald' as const,
+          ? 'STABLE · DEVICE CONFIRMED'
+          : 'STABLE · SOFTWARE ESTIMATED',
+      isAlert: false,
       detail:
         bridge.liveReading.stabilitySource === 'DEVICE'
           ? 'Hardware indicator confirmed stable reading.'
@@ -152,55 +188,32 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
     return calculateWeightDiscrepancy(previewWeight, referenceWeightKg, thresholdKg);
   }, [previewWeight, referenceWeightKg, thresholdKg]);
 
-  const handleCaptureClick = () => {
-    if (!canCaptureLive || !bridge.liveReading || bridge.liveReading.weight === null) {
-      return;
-    }
-    onCapture({
-      weightKg: bridge.liveReading.weight,
-      measuredWeight: bridge.liveReading.rawWeight ?? bridge.liveReading.weight,
-      measuredUnit: bridge.liveReading.rawUnit || 'kg',
-      rawPacket: bridge.liveReading.raw,
-      comPort: bridge.selectedPort || 'UNKNOWN',
-      stabilitySource: bridge.liveReading.stabilitySource,
-      isStable: bridge.liveReading.stable,
-      isSimulated: bridge.liveReading.mode === 'simulator',
-      capturedAt: new Date().toISOString(),
-      deviceCode: 'GL-SCALE-01',
-    });
-  };
-
-  const badgeStyles: Record<'slate' | 'amber' | 'red' | 'emerald', string> = {
-    slate: 'border-slate-600 bg-slate-800 text-slate-300',
-    amber: 'border-amber-500/50 bg-amber-950/70 text-amber-300',
-    red: 'border-red-500/60 bg-red-950/80 text-red-300',
-    emerald: 'border-emerald-500/60 bg-emerald-950/80 text-emerald-300',
-  };
-
   return (
-    <div className="space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-3.5 text-xs">
+    <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-4 text-xs text-[#191919]">
       {/* Station Context Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded bg-[#0c323b] text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D8D8] pb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[#191919] text-white">
             <Scale className="h-4 w-4" />
           </div>
           <div>
-            <div className="font-bold text-slate-900">
-              Electronic Weighing Station ({direction === 'inward' ? 'SOP 4.1.8 Acceptance' : 'SOP 4.2.5 Delivery'})
+            <div className="font-bold text-[#191919]">
+              Electronic Weighing Station (
+              {direction === 'inward' ? 'SOP 4.1.8 Acceptance' : 'SOP 4.2.5 Delivery'})
             </div>
-            <div className="font-mono text-[10px] text-slate-500">
-              Job: {jobNumber} &bull; BOE: {boeNumber} &bull; Ref: {formatKg(referenceWeightKg)}
+            <div className="font-mono text-[10px] tabular-nums text-[#5A5A5A]">
+              Job {jobNumber} &middot; BOE {boeNumber} &middot; Ref{' '}
+              {formatKg(referenceWeightKg)}
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
           <span
-            className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+            className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
               bridge.bridgeOnline
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-red-300 bg-red-50 text-red-800'
+                ? 'border-[#D8D8D8] bg-white text-[#191919]'
+                : 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
             }`}
           >
             {bridge.bridgeOnline ? (
@@ -215,7 +228,7 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
             <button
               type="button"
               onClick={bridge.retryBridge}
-              className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+              className="h-7 cursor-pointer rounded-[4px] border border-[#C1C1C1] bg-white px-2.5 text-xs font-semibold text-[#191919] hover:bg-[#F2F2F2]"
             >
               Retry
             </button>
@@ -225,72 +238,67 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
 
       {/* Bridge Offline Message */}
       {!bridge.bridgeOnline && (
-        <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
-          <strong>Local Windows Scale Bridge unavailable</strong> ({bridge.bridgeUrl}). Start{' '}
-          <code className="rounded bg-amber-100 px-1 font-mono">
+        <div className="rounded-[4px] border border-[#D8D8D8] bg-white px-3 py-2 text-xs leading-relaxed text-[#5A5A5A]">
+          <strong className="text-[#191919]">Local Scale Bridge offline</strong> ({bridge.bridgeUrl}
+          ). Start{' '}
+          <code className="rounded-[2px] bg-[#F2F2F2] px-1 font-mono text-[#191919]">
             hardware-bridge/scripts/start-bridge.ps1
           </code>{' '}
-          on the workstation paired to the HC-05 scale, then click <strong>Retry</strong>.
+          or{' '}
+          <code className="rounded-[2px] bg-[#F2F2F2] px-1 font-mono text-[#191919]">
+            start-bridge.sh
+          </code>{' '}
+          on the workstation paired to the HC-05 scale, or use Manual Scale Entry below if
+          authorized.
         </div>
       )}
 
       {/* Simulator Mode Banner */}
       {bridge.mode === 'simulator' && (
-        <div className="flex items-center gap-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-900">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-600" />
+        <div className="flex items-center gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2 text-xs font-semibold text-[#852929]">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           <span>
             SIMULATOR MODE ACTIVE (QA ONLY) — Simulated weights are displayed for diagnostics and
-            cannot be committed to production Supabase records.
+            cannot be saved to production records.
           </span>
         </div>
       )}
 
-      {/* Device Controls */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-        <div className="sm:col-span-3">
-          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-            Source Mode
-          </label>
-          <select
-            className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
+      {/* Device Controls using modern SelectDropdown */}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+        <div className="sm:col-span-4">
+          <SelectDropdown<'hardware' | 'simulator'>
+            size="sm"
+            label="Source Mode"
             value={bridge.mode}
             disabled={isConnected}
-            onChange={(e) => bridge.setMode(e.target.value as 'hardware' | 'simulator')}
-          >
-            <option value="hardware">Hardware (HC-05 SPP)</option>
-            <option value="simulator">QA Simulator (Non-Prod)</option>
-          </select>
+            options={SOURCE_MODE_OPTIONS}
+            onChange={(val) => bridge.setMode(val)}
+          />
         </div>
 
         {bridge.mode === 'hardware' ? (
           <>
-            <div className="sm:col-span-5">
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                Serial / Bluetooth COM Port
-              </label>
-              <div className="flex gap-1">
-                <select
-                  className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900"
-                  value={bridge.selectedPort}
-                  disabled={!bridge.bridgeOnline || isConnected}
-                  onChange={(e) => bridge.setSelectedPort(e.target.value)}
-                >
-                  {bridge.ports.length === 0 ? (
-                    <option value="">No COM ports discovered</option>
-                  ) : (
-                    bridge.ports.map((p) => (
-                      <option key={p.port} value={p.port}>
-                        {p.port} {p.isBluetooth ? '· BT SPP' : ''} — {p.description}
-                      </option>
-                    ))
-                  )}
-                </select>
+            <div className="sm:col-span-4">
+              <div className="flex items-end gap-1.5">
+                <div className="min-w-0 flex-1">
+                  <SelectDropdown<string>
+                    size="sm"
+                    label="COM / Serial Port"
+                    value={bridge.selectedPort}
+                    disabled={!bridge.bridgeOnline || isConnected}
+                    options={portOptions}
+                    placeholder="Select port…"
+                    onChange={(val) => bridge.setSelectedPort(val)}
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={bridge.refreshPorts}
                   disabled={!bridge.bridgeOnline || isConnected}
                   title="Refresh COM ports"
-                  className="rounded border border-slate-300 bg-white px-2 text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                  aria-label="Refresh COM ports"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-[#C1C1C1] bg-white text-[#191919] hover:bg-[#F2F2F2] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                 </button>
@@ -298,49 +306,35 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                Baud
-              </label>
-              <select
-                className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900"
-                value={bridge.baudRate}
+              <SelectDropdown<string>
+                size="sm"
+                label="Baud"
+                value={String(bridge.baudRate)}
                 disabled={!bridge.bridgeOnline || isConnected}
-                onChange={(e) => bridge.setBaudRate(Number(e.target.value))}
-              >
-                {BAUD_OPTIONS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
+                options={BAUD_OPTIONS}
+                onChange={(val) => bridge.setBaudRate(Number(val))}
+              />
             </div>
           </>
         ) : (
-          <div className="sm:col-span-7">
-            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              Simulator Test Scenario
-            </label>
-            <select
-              className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
+          <div className="sm:col-span-6">
+            <SelectDropdown<SimulatorScenarioId>
+              size="sm"
+              label="Simulator Scenario"
               value={bridge.scenario}
-              onChange={(e) => bridge.setSimulatorScenario(e.target.value as SimulatorScenarioId)}
-            >
-              {SIMULATOR_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              options={SIMULATOR_OPTIONS}
+              onChange={(val) => bridge.setSimulatorScenario(val)}
+            />
           </div>
         )}
 
-        <div className="flex items-end gap-1 sm:col-span-2">
+        <div className="flex items-end sm:col-span-2">
           {!isConnected ? (
             <button
               type="button"
               onClick={() => bridge.connectScale()}
               disabled={!bridge.bridgeOnline}
-              className="inline-flex w-full items-center justify-center gap-1 rounded bg-[#0c323b] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#154652] disabled:opacity-50"
+              className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[4px] bg-[#191919] px-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plug className="h-3.5 w-3.5" />
               <span>Connect</span>
@@ -349,7 +343,7 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
             <button
               type="button"
               onClick={bridge.disconnectScale}
-              className="inline-flex w-full items-center justify-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-[#C1C1C1] bg-white px-3 text-xs font-bold uppercase tracking-wider text-[#191919] hover:bg-[#F2F2F2]"
             >
               <Unplug className="h-3.5 w-3.5" />
               <span>Disconnect</span>
@@ -358,24 +352,28 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
         </div>
       </div>
 
-      {/* Live Weight Display Panel */}
-      <div className="rounded-lg border border-slate-800 bg-[#0c1e28] p-4 text-white">
+      {/* Live Weight Readout (Dock Black industrial instrument) */}
+      <div className="rounded-[4px] border border-[#191919] bg-[#191919] p-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[11px] text-slate-300">
-            <Bluetooth className="h-3.5 w-3.5 text-sky-400" />
-            <span className="font-semibold">{bridge.deviceName}</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#C1C1C1]">
+            <Bluetooth className="h-3.5 w-3.5 text-white" />
+            <span className="font-semibold text-white">{bridge.deviceName}</span>
             {bridge.selectedPort && bridge.mode === 'hardware' && (
-              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">
+              <span className="rounded-[2px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px]">
                 {bridge.selectedPort} @ {bridge.baudRate}
               </span>
             )}
-            <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">
+            <span className="rounded-[2px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px]">
               {bridge.connectionState}
             </span>
           </div>
 
           <span
-            className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${badgeStyles[readingStatus.tone]}`}
+            className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+              readingStatus.isAlert
+                ? 'border-[#852929] bg-[#852929] text-white'
+                : 'border-white/20 bg-white/10 text-white'
+            }`}
           >
             <Activity className="h-3 w-3" />
             <span>{readingStatus.label}</span>
@@ -384,10 +382,10 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
 
         <div className="mt-3 flex flex-wrap items-baseline justify-between gap-4">
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Current Live Weight
+            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C1C1C1]">
+              Live Weighbridge Readout
             </div>
-            <div className="mt-0.5 font-mono text-3xl font-black tracking-tight text-white tabular-nums sm:text-4xl">
+            <div className="mt-0.5 font-mono text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
               {bridge.liveReading?.overload
                 ? 'OVERLOAD'
                 : bridge.liveReading &&
@@ -396,27 +394,43 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
                   ? `${bridge.liveReading.weight.toFixed(3)} ${bridge.liveReading.unit}`
                   : '---.--- kg'}
             </div>
-            <div className="mt-1 text-[11px] text-slate-400">{readingStatus.detail}</div>
+            <div className="mt-1 text-xs text-[#C1C1C1]">{readingStatus.detail}</div>
           </div>
 
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-col items-end gap-1.5">
             <button
               type="button"
               disabled={!canCaptureLive}
-              onClick={handleCaptureClick}
-              className="inline-flex items-center gap-1.5 rounded bg-[#852929] px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#6e2222] disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+              onClick={() => {
+                if (!canCaptureLive || !bridge.liveReading || bridge.liveReading.weight === null) {
+                  return;
+                }
+                onCapture({
+                  weightKg: bridge.liveReading.weight,
+                  measuredWeight: bridge.liveReading.rawWeight ?? bridge.liveReading.weight,
+                  measuredUnit: bridge.liveReading.rawUnit || 'kg',
+                  rawPacket: bridge.liveReading.raw,
+                  comPort: bridge.selectedPort || 'UNKNOWN',
+                  stabilitySource: bridge.liveReading.stabilitySource,
+                  isStable: bridge.liveReading.stable,
+                  isSimulated: bridge.liveReading.mode === 'simulator',
+                  capturedAt: new Date().toISOString(),
+                  deviceCode: 'GL-SCALE-01',
+                });
+              }}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] bg-[#852929] px-4 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#6E2020] disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-[#C1C1C1]"
             >
               <Scale className="h-3.5 w-3.5" />
               <span>Capture Stable Weight</span>
             </button>
-            <div className="font-mono text-[10px] text-slate-400">
+            <div className="font-mono text-[10px] text-[#C1C1C1]">
               Last packet: {bridge.lastReadingAt ? formatDateTime(bridge.lastReadingAt) : 'None'}
             </div>
           </div>
         </div>
 
         {bridge.error && (
-          <div className="mt-2.5 rounded border border-red-500/40 bg-red-950/60 px-2.5 py-1.5 text-[11px] text-red-200">
+          <div className="mt-2.5 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-1.5 text-xs font-medium text-[#852929]">
             {bridge.error}
           </div>
         )}
@@ -424,14 +438,16 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
 
       {/* Captured Confirmation + Discrepancy Preview */}
       {capturedReading && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-950">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#191919] bg-white px-3 py-2 text-xs text-[#191919]">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#191919]" />
             <div>
               <strong>Captured from scale:</strong>{' '}
-              <span className="font-mono font-bold">{capturedReading.weightKg.toFixed(3)} kg</span>{' '}
-              <span className="text-emerald-800">
-                ({capturedReading.stabilitySource} · {capturedReading.comPort} · Raw:{' '}
+              <span className="font-mono font-bold tabular-nums">
+                {capturedReading.weightKg.toFixed(3)} kg
+              </span>{' '}
+              <span className="font-mono text-[10px] text-[#5A5A5A]">
+                ({capturedReading.stabilitySource} &middot; {capturedReading.comPort} &middot; Raw:{' '}
                 <code>{capturedReading.rawPacket}</code>)
               </span>
             </div>
@@ -440,7 +456,7 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
             <button
               type="button"
               onClick={onClearCapture}
-              className="rounded border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100"
+              className="cursor-pointer rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2] px-2.5 py-1 text-[10px] font-bold uppercase text-[#191919] hover:bg-[#D8D8D8]"
             >
               Clear
             </button>
@@ -450,26 +466,26 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
 
       {discrepancyPreview && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2 text-[11px] ${
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-[4px] border px-3 py-2 text-xs ${
             discrepancyPreview.exceedsThreshold
-              ? 'border-red-300 bg-red-50 text-red-950'
-              : 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+              ? 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+              : 'border-[#D8D8D8] bg-white text-[#191919]'
           }`}
         >
           <div className="flex items-center gap-2">
             {discrepancyPreview.exceedsThreshold ? (
-              <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#852929]" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#191919]" />
             )}
             <span>
               <strong>
                 {discrepancyPreview.exceedsThreshold
-                  ? `DISCREPANCY (> ±${thresholdKg} kg):`
-                  : `Within ±${thresholdKg} kg threshold:`}
+                  ? `STATUTORY DISCREPANCY (> ±${thresholdKg} kg):`
+                  : `Within ±${thresholdKg} kg tolerance:`}
               </strong>{' '}
               Variance{' '}
-              <span className="font-mono font-bold">
+              <span className="font-mono font-bold tabular-nums">
                 {formatSignedKg(discrepancyPreview.differenceKg)}
               </span>{' '}
               vs reference {formatKg(referenceWeightKg)}
@@ -482,7 +498,7 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
       )}
 
       {/* Diagnostics Toggle & Live Stream */}
-      <div className="flex items-center justify-between pt-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -491,7 +507,7 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
               setShowDiagnostics(next);
               if (bridge.bridgeOnline) bridge.toggleDiagnostics(next);
             }}
-            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[4px] border border-[#C1C1C1] bg-white px-2.5 text-xs font-semibold text-[#191919] hover:bg-[#F2F2F2]"
           >
             <Terminal className="h-3 w-3" />
             <span>{showDiagnostics ? 'Hide Serial Diagnostics' : 'Serial Diagnostics'}</span>
@@ -501,7 +517,7 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
             <button
               type="button"
               onClick={bridge.reconnectScale}
-              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[4px] border border-[#C1C1C1] bg-white px-2.5 text-xs font-semibold text-[#191919] hover:bg-[#F2F2F2]"
             >
               <RefreshCw className="h-3 w-3" />
               <span>Reconnect</span>
@@ -509,40 +525,39 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
           )}
         </div>
 
-        <span className="text-[10px] text-slate-500">
+        <span className="text-[10px] text-[#5A5A5A]">
           Live telemetry is never auto-saved; click Capture to lock weight.
         </span>
       </div>
 
       {showDiagnostics && (
-        <div className="rounded border border-slate-300 bg-slate-950 p-2.5 font-mono text-[10px] text-slate-200">
-          <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1">
-            <span className="font-semibold text-slate-300">
+        <div className="rounded-[4px] border border-[#191919] bg-[#191919] p-3 font-mono text-[10px] text-white">
+          <div className="mb-1.5 flex items-center justify-between border-b border-white/15 pb-1">
+            <span className="font-semibold text-[#C1C1C1]">
               Raw Serial Stream (ASCII / HEX / Byte Count)
             </span>
             <button
               type="button"
               onClick={bridge.clearDiagnostics}
-              className="text-slate-400 hover:text-white"
+              className="cursor-pointer text-[#C1C1C1] hover:text-white"
             >
               Clear
             </button>
           </div>
           {bridge.diagnosticLogs.length === 0 ? (
-            <div className="py-2 text-slate-500">
-              Waiting for incoming bytes... (If port is open with 0 bytes, check scale TX mode or
-              RS232-to-TTL level conversion.)
+            <div className="py-2 text-[#C1C1C1]">
+              Waiting for incoming bytes… (Check scale TX mode or RS232-to-TTL level conversion.)
             </div>
           ) : (
             <div className="max-h-32 space-y-1 overflow-y-auto">
               {bridge.diagnosticLogs.map((entry) => (
-                <div key={entry.id} className="border-b border-slate-900 pb-0.5">
-                  <span className="text-slate-500">[{entry.timestamp.slice(11, 23)}]</span>{' '}
-                  <span className="text-sky-400">
+                <div key={entry.id} className="border-b border-white/10 pb-0.5">
+                  <span className="text-[#C1C1C1]">[{entry.timestamp.slice(11, 23)}]</span>{' '}
+                  <span>
                     {entry.byteCount}B (tot {entry.totalBytes}B)
                   </span>{' '}
-                  <span className="text-emerald-300">ASCII=&quot;{entry.ascii}&quot;</span>{' '}
-                  <span className="text-amber-300">HEX={entry.hex}</span>
+                  <span className="text-white">ASCII=&quot;{entry.ascii}&quot;</span>{' '}
+                  <span className="text-[#C1C1C1]">HEX={entry.hex}</span>
                 </div>
               ))}
             </div>
@@ -552,4 +567,3 @@ export const WeighingStationPanel: React.FC<WeighingStationPanelProps> = ({
     </div>
   );
 };
-

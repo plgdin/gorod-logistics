@@ -7,8 +7,15 @@ export const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children 
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
-        Restoring session…
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#191919] px-4 text-white">
+        <img
+          src="/logo-tint.png"
+          alt="Gorod Logistics"
+          className="h-8 w-auto opacity-85"
+        />
+        <div className="font-mono text-xs tracking-wider text-[#c1c1c1]">
+          VERIFYING STATION CREDENTIALS…
+        </div>
       </div>
     );
   }

@@ -33,9 +33,6 @@ export const JobWeighingHistory: React.FC<JobWeighingHistoryProps> = ({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [resolutionRef, setResolutionRef] = useState('');
-  const [resolutionNotes, setResolutionNotes] = useState('');
-
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -69,12 +66,9 @@ export const JobWeighingHistory: React.FC<JobWeighingHistoryProps> = ({
         status: nextStatus,
         resolutionRef:
           nextStatus === 'RESOLVED' || nextStatus === 'CLOSED'
-            ? resolutionRef || exc.resolutionRef || 'KEEPER-DISP'
+            ? exc.resolutionRef || 'KEEPER-DISP'
             : undefined,
-        resolutionNotes: resolutionNotes || undefined,
       });
-      setResolutionRef('');
-      setResolutionNotes('');
       await load();
       onUpdated(`Exception marked ${nextStatus}.`);
     } catch (err) {
@@ -87,153 +81,172 @@ export const JobWeighingHistory: React.FC<JobWeighingHistoryProps> = ({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-[11px] text-red-900">
+        <div
+          role="alert"
+          className="rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2 text-xs text-[#852929]"
+        >
           {error}
         </div>
       )}
 
-      {/* Discrepancy Exceptions (Phase 9) */}
       {exceptions.length > 0 && (
         <div className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+          <h3 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#852929]">
+            <AlertTriangle className="h-3.5 w-3.5" />
             <span>Discrepancy Exceptions ({exceptions.length})</span>
           </h3>
 
           <div className="space-y-2">
-            {exceptions.map((exc) => (
-              <div
-                key={exc.id}
-                className="space-y-2 rounded-md border border-amber-200 bg-amber-50/70 p-3 text-[11px]"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-amber-950">
-                    {exc.direction.toUpperCase()} · {formatSignedKg(exc.differenceKg)} (threshold ±
-                    {exc.thresholdKg} kg)
-                  </span>
-                  <span className="rounded border border-amber-300 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
-                    {exc.status}
-                  </span>
-                </div>
-                <div className="text-slate-700">
-                  Ref: <strong className="font-mono">{formatKg(exc.referenceWeightKg)}</strong> &bull;
-                  Actual: <strong className="font-mono">{formatKg(exc.actualWeightKg)}</strong> &bull;
-                  Logged {formatDateTime(exc.createdAt)}
-                </div>
-                {exc.customsEmailRef && (
-                  <div className="font-mono text-[10px] text-slate-600">
-                    Customs notice: {exc.customsNotifiedTo} ({exc.customsEmailRef})
+            {exceptions.map((exc) => {
+              const closed = exc.status === 'CLOSED' || exc.status === 'RESOLVED';
+              return (
+                <div
+                  key={exc.id}
+                  className={`space-y-2 rounded-[6px] border p-3 text-xs ${
+                    closed
+                      ? 'border-[#D8D8D8] bg-[#F2F2F2]/70 text-[#191919]'
+                      : 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono font-bold tabular-nums">
+                      {exc.direction.toUpperCase()} &middot; {formatSignedKg(exc.differenceKg)} (threshold
+                      ±{exc.thresholdKg} kg)
+                    </span>
+                    <span
+                      className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                        closed
+                          ? 'border-[#D8D8D8] bg-white text-[#191919]'
+                          : 'border-[#852929] bg-white text-[#852929]'
+                      }`}
+                    >
+                      {exc.status}
+                    </span>
                   </div>
-                )}
-                {exc.resolutionRef && (
-                  <div className="font-mono text-[10px] text-emerald-800">
-                    Resolution: {exc.resolutionRef} {exc.resolutionNotes ? `— ${exc.resolutionNotes}` : ''}
+                  <div className={closed ? 'text-[#5A5A5A]' : 'text-[#6E2020]'}>
+                    Ref: <strong className="font-mono">{formatKg(exc.referenceWeightKg)}</strong>{' '}
+                    &middot; Actual:{' '}
+                    <strong className="font-mono">{formatKg(exc.actualWeightKg)}</strong> &middot;
+                    Logged {formatDateTime(exc.createdAt)}
                   </div>
-                )}
+                  {exc.customsEmailRef && (
+                    <div className="font-mono text-[10px]">
+                      Customs notice: {exc.customsNotifiedTo} ({exc.customsEmailRef})
+                    </div>
+                  )}
+                  {exc.resolutionRef && (
+                    <div className="font-mono text-[10px] font-semibold text-[#191919]">
+                      Resolution: {exc.resolutionRef}{' '}
+                      {exc.resolutionNotes ? `— ${exc.resolutionNotes}` : ''}
+                    </div>
+                  )}
 
-                {exc.status !== 'CLOSED' && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    {canReviewException && exc.status === 'DISCREPANCY' && (
-                      <button
-                        type="button"
-                        disabled={busyId === exc.id}
-                        onClick={() => void handleTransition(exc, 'UNDER_REVIEW')}
-                        className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-800 hover:bg-slate-100"
-                      >
-                        Mark Under Review
-                      </button>
-                    )}
-                    {canReviewException &&
-                      (exc.status === 'UNDER_REVIEW' || exc.status === 'CUSTOMS_NOTIFIED') && (
+                  {exc.status !== 'CLOSED' && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {canReviewException && exc.status === 'DISCREPANCY' && (
                         <button
                           type="button"
                           disabled={busyId === exc.id}
-                          onClick={() => void handleTransition(exc, 'AWAITING_INSTRUCTIONS')}
-                          className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-800 hover:bg-slate-100"
+                          onClick={() => void handleTransition(exc, 'UNDER_REVIEW')}
+                          className="cursor-pointer rounded-[4px] border border-[#C1C1C1] bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#191919] hover:bg-[#F2F2F2]"
                         >
-                          Awaiting Customs Instructions
+                          Mark Under Review
                         </button>
                       )}
-                    {canResolveException && exc.status === 'RESOLVED' && (
-                      <button
-                        type="button"
-                        disabled={busyId === exc.id}
-                        onClick={() => void handleTransition(exc, 'CLOSED')}
-                        className="rounded bg-emerald-700 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-800"
-                      >
-                        Close Exception
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
+                      {canReviewException &&
+                        (exc.status === 'UNDER_REVIEW' || exc.status === 'CUSTOMS_NOTIFIED') && (
+                          <button
+                            type="button"
+                            disabled={busyId === exc.id}
+                            onClick={() => void handleTransition(exc, 'AWAITING_INSTRUCTIONS')}
+                            className="cursor-pointer rounded-[4px] border border-[#C1C1C1] bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#191919] hover:bg-[#F2F2F2]"
+                          >
+                            Awaiting Customs Instructions
+                          </button>
+                        )}
+                      {canResolveException && exc.status === 'RESOLVED' && (
+                        <button
+                          type="button"
+                          disabled={busyId === exc.id}
+                          onClick={() => void handleTransition(exc, 'CLOSED')}
+                          className="cursor-pointer rounded-[4px] bg-[#191919] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white hover:bg-[#333333]"
+                        >
+                          Close Exception
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* Immutable Measurement Ledger (Phase 7) */}
+      {/* Immutable Measurement Ledger */}
       <div className="space-y-2">
-        <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-          <History className="h-3.5 w-3.5 text-slate-500" />
+        <h3 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
+          <History className="h-3.5 w-3.5" />
           <span>Immutable Scale Measurement History ({measurements.length})</span>
         </h3>
 
         {loading ? (
-          <div className="rounded border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-500">
+          <div className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-3 text-xs text-[#5A5A5A]">
             Loading measurement ledger…
           </div>
         ) : measurements.length === 0 ? (
-          <div className="rounded border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-500">
-            No detailed telemetry records logged yet (run <code>supabase_weighing_integration.sql</code>{' '}
-            if migrating an existing project).
+          <div className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-3 text-xs text-[#5A5A5A]">
+            No detailed scale telemetry records logged yet.
           </div>
         ) : (
-          <div className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
-            {measurements.map((m) => (
-              <div key={m.id} className="space-y-1 p-2.5 text-[11px]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <Scale className="h-3.5 w-3.5 text-[#0c323b]" />
-                    <span className="font-mono font-bold text-slate-900">
-                      {m.weightKg.toFixed(3)} kg
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.2 font-mono text-[10px] uppercase text-slate-700">
-                      {m.direction} · {m.purpose}
-                    </span>
-                    <span
-                      className={`rounded border px-1.5 py-0.2 font-mono text-[10px] font-semibold ${
-                        m.discrepancyStatus === 'DISCREPANCY'
-                          ? 'border-red-200 bg-red-50 text-red-700'
-                          : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      }`}
-                    >
-                      {formatSignedKg(m.varianceKg)}
+          <div className="divide-y divide-[#D8D8D8] rounded-[6px] border border-[#D8D8D8] bg-white">
+            {measurements.map((m) => {
+              const isBreach = m.discrepancyStatus === 'DISCREPANCY';
+              return (
+                <div key={m.id} className="space-y-1 p-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Scale className="h-3.5 w-3.5 text-[#191919]" />
+                      <span className="font-mono font-bold tabular-nums text-[#191919]">
+                        {m.weightKg.toFixed(3)} kg
+                      </span>
+                      <span className="rounded-[2px] border border-[#D8D8D8] bg-[#F2F2F2] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#191919]">
+                        {m.direction} &middot; {m.purpose}
+                      </span>
+                      <span
+                        className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                          isBreach
+                            ? 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+                            : 'border-[#D8D8D8] bg-[#F2F2F2] text-[#191919]'
+                        }`}
+                      >
+                        {formatSignedKg(m.varianceKg)}
+                      </span>
+                    </div>
+                    <span className="font-mono text-[10px] tabular-nums text-[#5A5A5A]">
+                      {formatDateTime(m.capturedAt)}
                     </span>
                   </div>
-                  <span className="font-mono text-[10px] text-slate-500">
-                    {formatDateTime(m.capturedAt)}
-                  </span>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-500">
-                  <span>Stability: {m.stabilitySource}</span>
-                  {m.comPort && <span>&bull; Port: {m.comPort}</span>}
-                  {m.rawPacket && <span>&bull; Raw: &quot;{m.rawPacket}&quot;</span>}
-                  {m.measuredUnit !== 'kg' && (
-                    <span>
-                      &bull; Orig: {m.measuredWeight} {m.measuredUnit}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#5A5A5A]">
+                    <span>Stability: {m.stabilitySource}</span>
+                    {m.comPort && <span>&middot; Port: {m.comPort}</span>}
+                    {m.rawPacket && <span>&middot; Raw: &quot;{m.rawPacket}&quot;</span>}
+                    {m.measuredUnit !== 'kg' && (
+                      <span>
+                        &middot; Orig: {m.measuredWeight} {m.measuredUnit}
+                      </span>
+                    )}
+                  </div>
+
+                  {m.correctionReason && (
+                    <div className="text-xs text-[#5A5A5A]">
+                      Reason: <em>{m.correctionReason}</em>
+                    </div>
                   )}
                 </div>
-
-                {m.correctionReason && (
-                  <div className="text-[10px] text-slate-600">
-                    Reason: <em>{m.correctionReason}</em>
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

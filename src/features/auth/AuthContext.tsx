@@ -265,8 +265,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(signUpError.message);
       }
 
-      // Sign out immediately if Supabase issued a session, since self-registered
-      // accounts must wait for Warehouse Keeper approval & role assignment.
       if (data.session) {
         await supabase.auth.signOut().catch(() => undefined);
       }
@@ -328,6 +326,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
+
+export const useOptionalAuth = () => useContext(AuthContext);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
