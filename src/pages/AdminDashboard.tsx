@@ -44,6 +44,15 @@ import {
   WeighmentDialog,
 } from '../features/cbw/CBWDialogs';
 import { ActivityLogsPanel } from '../features/cbw/ActivityLogsPanel';
+import { MonthlyReturnsPanel } from '../features/cbw/MonthlyReturnsPanel';
+import {
+  AssignBinDialog,
+  EtaDialog,
+  GateInDialog,
+  GraDialog,
+  HandlingDialog,
+  SpaceCertDialog,
+} from '../features/cbw/SOPModuleDialogs';
 import { StaffManagementPanel } from '../features/cbw/StaffManagementPanel';
 import { WeighingReportsTab } from '../features/weighing/WeighingReportsTab';
 import { ConsignmentStepPipeline } from '../features/cbw/ConsignmentStepPipeline';
@@ -51,6 +60,7 @@ import { ConsignmentStepPipeline } from '../features/cbw/ConsignmentStepPipeline
 type WorkspaceTab =
   | 'pipeline'
   | 'weighing_reports'
+  | 'monthly_returns'
   | 'activity_logs'
   | 'staff_roles'
   | 'roles';
@@ -59,8 +69,14 @@ type QueueScope = 'my_queue' | 'all' | SopPipelineBucket;
 
 type DialogState =
   | { kind: 'new_job' }
+  | { kind: 'space_cert'; job: DashboardJob }
+  | { kind: 'eta'; job: DashboardJob }
+  | { kind: 'gate_in'; job: DashboardJob }
   | { kind: 'weighment'; job: DashboardJob }
   | { kind: 'reweigh'; job: DashboardJob }
+  | { kind: 'assign_bin'; job: DashboardJob }
+  | { kind: 'issue_gra'; job: DashboardJob }
+  | { kind: 'handling'; job: DashboardJob }
   | { kind: 'outward_weigh'; job: DashboardJob }
   | { kind: 'removal'; job: DashboardJob }
   | { kind: 'ndc'; job: DashboardJob }
@@ -251,6 +267,7 @@ export const AdminDashboard: React.FC = () => {
   }> = [
     { id: 'pipeline', label: 'Consignments', count: jobs.length },
     ...(canViewWeighingAudit ? [{ id: 'weighing_reports' as const, label: 'Weighing Audit' }] : []),
+    ...(canViewActivityLogs ? [{ id: 'monthly_returns' as const, label: 'ICEGATE Returns' }] : []),
     ...(canViewActivityLogs ? [{ id: 'activity_logs' as const, label: 'Activity Logs' }] : []),
     ...(canManageStaffRoles
       ? [
@@ -261,7 +278,7 @@ export const AdminDashboard: React.FC = () => {
           },
         ]
       : []),
-    { id: 'roles', label: 'SOP Roles' },
+    { id: 'roles', label: 'Roles & Permissions' },
   ];
 
   const resolvedActiveTab: WorkspaceTab = tabs.some((t) => t.id === activeTab)
@@ -645,6 +662,17 @@ export const AdminDashboard: React.FC = () => {
           </div>
         )}
 
+        {resolvedActiveTab === 'monthly_returns' && canViewActivityLogs && (
+          <div className="overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
+            <MonthlyReturnsPanel
+              canApprove={currentRole === 'warehouse_keeper'}
+              onUpdated={(message) => {
+                void handleSaved(message);
+              }}
+            />
+          </div>
+        )}
+
         {resolvedActiveTab === 'activity_logs' && canViewActivityLogs && (
           <div className="overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
             <ActivityLogsPanel refreshKey={historyRefreshKey} />
@@ -665,7 +693,7 @@ export const AdminDashboard: React.FC = () => {
 
         {resolvedActiveTab === 'roles' && (
           <div className="space-y-4 rounded-[6px] border border-[#D8D8D8] bg-white p-5">
-            <h2 className="text-lg font-bold text-[#191919]">SOP Section 3 Roles</h2>
+            <h2 className="text-lg font-bold text-[#191919]">Roles &amp; Permissions</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {SOP_ROLES.map((role) => {
                 const isCurrentRole = role.id === currentRole;
@@ -705,6 +733,57 @@ export const AdminDashboard: React.FC = () => {
         onClose={() => setDialog(null)}
         onSaved={handleSaved}
       />
+
+      {dialog?.kind === 'space_cert' && (
+        <SpaceCertDialog
+          open
+          job={dialog.job}
+          canApprove={currentRole === 'warehouse_keeper'}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+      {dialog?.kind === 'eta' && (
+        <EtaDialog
+          open
+          job={dialog.job}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+      {dialog?.kind === 'gate_in' && (
+        <GateInDialog
+          open
+          job={dialog.job}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+      {dialog?.kind === 'assign_bin' && (
+        <AssignBinDialog
+          open
+          job={dialog.job}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+      {dialog?.kind === 'issue_gra' && (
+        <GraDialog
+          open
+          job={dialog.job}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+      {dialog?.kind === 'handling' && (
+        <HandlingDialog
+          open
+          job={dialog.job}
+          canApprove={currentRole === 'warehouse_keeper'}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
 
       {dialog?.kind === 'weighment' && (
         <WeighmentDialog

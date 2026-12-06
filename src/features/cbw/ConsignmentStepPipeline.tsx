@@ -170,7 +170,6 @@ const StepRow: React.FC<{
           >
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <span className="text-sm font-bold">{step.title}</span>
-              <span className="text-xs text-[#5A5A5A]">{step.sopRef}</span>
               {compactEvidence && (
                 <span className="truncate text-xs font-medium text-[#5A5A5A] tabular-nums">
                   &middot; {compactEvidence}
@@ -218,7 +217,6 @@ const StepRow: React.FC<{
               <h3 className={`text-base font-bold ${isHold ? 'text-[#852929]' : 'text-[#191919]'}`}>
                 {step.title}
               </h3>
-              <span className="text-xs font-medium text-[#5A5A5A]">{step.sopRef}</span>
               {isParallel && (
                 <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#191919] px-2 py-0.5 text-xs font-semibold text-white">
                   <GitFork className="h-3.5 w-3.5" />

@@ -69,6 +69,18 @@ export interface DashboardJob {
   deliveryZoneWeightVarianceKg?: number;
   measurementCount?: number;
   activeExceptionStatus?: WeighingExceptionStatus;
+  spaceCertificateId?: string;
+  spaceCertificateNumber?: string;
+  spaceCertificateStatus?: string;
+  spaceAllocatedSqm?: number;
+  inwardEta?: string;
+  inwardGateId?: string;
+  graId?: string;
+  graNumber?: string;
+  availablePackageCount?: number;
+  availableWeightKg?: number;
+  handlingCount?: number;
+  openRemovalCount?: number;
 }
 
 interface DashboardJobRow {
@@ -117,6 +129,19 @@ interface DashboardJobRow {
   delivery_zone_weight_variance_kg?: number | null;
   measurement_count?: number | null;
   active_exception_status?: WeighingExceptionStatus | null;
+
+  space_certificate_id?: string | null;
+  space_certificate_number?: string | null;
+  space_certificate_status?: string | null;
+  space_allocated_sqm?: number | null;
+  inward_eta?: string | null;
+  inward_gate_id?: string | null;
+  gra_id?: string | null;
+  gra_number?: string | null;
+  available_package_count?: number | null;
+  available_weight_kg?: number | null;
+  handling_count?: number | null;
+  open_removal_count?: number | null;
 
   assigned_bin: string | null;
   created_at: string;
@@ -342,6 +367,25 @@ function mapRow(row: DashboardJobRow): DashboardJob {
     measurementCount:
       row.measurement_count == null ? undefined : Number(row.measurement_count),
     activeExceptionStatus: row.active_exception_status || undefined,
+    spaceCertificateId: row.space_certificate_id || undefined,
+    spaceCertificateNumber: row.space_certificate_number || undefined,
+    spaceCertificateStatus: row.space_certificate_status || undefined,
+    spaceAllocatedSqm:
+      row.space_allocated_sqm == null ? undefined : Number(row.space_allocated_sqm),
+    inwardEta: row.inward_eta || undefined,
+    inwardGateId: row.inward_gate_id || undefined,
+    graId: row.gra_id || undefined,
+    graNumber: row.gra_number || undefined,
+    availablePackageCount:
+      row.available_package_count == null
+        ? undefined
+        : Number(row.available_package_count),
+    availableWeightKg:
+      row.available_weight_kg == null ? undefined : Number(row.available_weight_kg),
+    handlingCount:
+      row.handling_count == null ? undefined : Number(row.handling_count),
+    openRemovalCount:
+      row.open_removal_count == null ? undefined : Number(row.open_removal_count),
   };
 }
 
@@ -376,7 +420,7 @@ function friendlyError(
   if (code === '23505') {
     if (message.includes('boe_number')) {
       return new Error(
-        'This Bill of Entry already has a job. SOP 4.1.1 requires exactly one job per BOE.'
+        'This Bill of Entry already has a job. Exactly one job per BOE is allowed.'
       );
     }
     return new Error('A record with this reference already exists.');
@@ -1103,6 +1147,401 @@ export async function updateStaffAccount(input: {
   });
 
   const mappedError = errorFrom(error, 'Could not update staff account.');
+  if (mappedError) throw mappedError;
+}
+
+// ---------------------------------------------------------------------------
+// SOP 4.1.3 — Space Certificate
+// ---------------------------------------------------------------------------
+
+export async function prepareSpaceCertificate(input: {
+  jobId: string;
+  spaceAllocatedSqm: number;
+  validUntil: string;
+  documentUrl?: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('prepare_space_certificate', {
+    p_job_id: input.jobId,
+    p_space_allocated_sqm: input.spaceAllocatedSqm,
+    p_valid_until: input.validUntil,
+    p_document_url: input.documentUrl?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not prepare Space Certificate.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+export async function approveSpaceCertificate(
+  certificateId: string,
+  approved: boolean = true
+): Promise<void> {
+  const { error } = await supabase.rpc('approve_space_certificate', {
+    p_certificate_id: certificateId,
+    p_approved: approved,
+  });
+  const mappedError = errorFrom(error, 'Could not approve Space Certificate.');
+  if (mappedError) throw mappedError;
+}
+
+// ---------------------------------------------------------------------------
+// SOP 4.1.4 — ETA & Pre-Arrival
+// ---------------------------------------------------------------------------
+
+export async function recordInwardEta(input: {
+  jobId: string;
+  etaIso: string;
+  customsEmailRef?: string;
+  notes?: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('record_inward_eta', {
+    p_job_id: input.jobId,
+    p_eta: input.etaIso,
+    p_customs_email_ref: input.customsEmailRef?.trim() || null,
+    p_notes: input.notes?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not record inward ETA.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+// ---------------------------------------------------------------------------
+// SOP 4.1.5 / 4.1.11 — Security Inward Gate Register
+// ---------------------------------------------------------------------------
+
+export async function recordInwardGateEntry(input: {
+  jobId: string;
+  vehicleNumber: string;
+  driverName: string;
+  otlOrEscortRef: string;
+  packageCountReceived: number;
+  gorodSig: string;
+  driverSig: string;
+  customsSig?: string;
+  notes?: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('record_inward_gate_entry', {
+    p_job_id: input.jobId,
+    p_vehicle_number: input.vehicleNumber.trim(),
+    p_driver_name: input.driverName.trim(),
+    p_otl_or_escort_ref: input.otlOrEscortRef.trim(),
+    p_package_count_received: input.packageCountReceived,
+    p_gorod_sig: input.gorodSig.trim(),
+    p_driver_sig: input.driverSig.trim(),
+    p_customs_sig: input.customsSig?.trim() || null,
+    p_notes: input.notes?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not record inward gate register.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+// ---------------------------------------------------------------------------
+// SOP 4.1.9 — Bin Allocation & Barcode
+// ---------------------------------------------------------------------------
+
+export interface WarehouseBinRecord {
+  id: string;
+  binCode: string;
+  zoneName: string;
+  capacitySqm: number;
+  maxWeightCapacityKg?: number;
+  isOccupied: boolean;
+}
+
+export async function fetchWarehouseBins(): Promise<WarehouseBinRecord[]> {
+  const { data, error } = await supabase
+    .from('warehouse_bins')
+    .select('id, bin_code, zone_name, capacity_sqm, max_weight_capacity_kg, is_occupied')
+    .order('bin_code', { ascending: true });
+
+  if (error) {
+    if (error.code === 'PGRST205' || error.message.includes('does not exist')) return [];
+    throw errorFrom(error, 'Could not load warehouse bins.')!;
+  }
+
+  return ((data ?? []) as Array<{
+    id: string;
+    bin_code: string;
+    zone_name: string;
+    capacity_sqm: number;
+    max_weight_capacity_kg: number | null;
+    is_occupied: boolean;
+  }>).map((row) => ({
+    id: row.id,
+    binCode: row.bin_code,
+    zoneName: row.zone_name,
+    capacitySqm: Number(row.capacity_sqm),
+    maxWeightCapacityKg:
+      row.max_weight_capacity_kg == null ? undefined : Number(row.max_weight_capacity_kg),
+    isOccupied: Boolean(row.is_occupied),
+  }));
+}
+
+export async function assignInventoryBin(input: {
+  jobId: string;
+  binCode: string;
+  barcodeLabel: string;
+  notes?: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('assign_inventory_bin', {
+    p_job_id: input.jobId,
+    p_bin_code: input.binCode.trim(),
+    p_barcode_label: input.barcodeLabel.trim(),
+    p_notes: input.notes?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not assign bin and barcode.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+// ---------------------------------------------------------------------------
+// SOP 4.1.10 / 4.1.12 — Goods Received Acknowledgement (GRA)
+// ---------------------------------------------------------------------------
+
+export async function issueGra(input: {
+  jobId: string;
+  discrepanciesNoted?: string;
+  officialSeal?: boolean;
+  emailedToCustomer?: boolean;
+  emailedToCustoms?: boolean;
+  documentUrl?: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('issue_gra', {
+    p_job_id: input.jobId,
+    p_discrepancies_noted: input.discrepanciesNoted?.trim() || null,
+    p_official_seal: input.officialSeal ?? true,
+    p_emailed_to_customer: input.emailedToCustomer ?? true,
+    p_emailed_to_customs: input.emailedToCustoms ?? true,
+    p_document_url: input.documentUrl?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not issue Goods Received Acknowledgement.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+// ---------------------------------------------------------------------------
+// SOP 4.3 — Handling & Storage Activities
+// ---------------------------------------------------------------------------
+
+export type HandlingActivityType =
+  | 'section_64_operations'
+  | 'government_sampling'
+  | 'warehousing_extension'
+  | 'bank_guarantee_record'
+  | 'relinquishment_of_goods';
+
+export interface HandlingActivityRecord {
+  id: string;
+  jobId: string;
+  activityType: HandlingActivityType;
+  activityDate: string;
+  description?: string;
+  purpose?: string;
+  samplingAgency?: string;
+  samplingRef?: string;
+  sampleQuantity?: number;
+  sampleUnit?: string;
+  originalExpiryDate?: string;
+  extendedExpiryDate?: string;
+  extensionOrderRef?: string;
+  bankGuaranteeAmount?: number;
+  bankGuaranteeExpiry?: string;
+  bankGuaranteeRef?: string;
+  relinquishedPackages?: number;
+  relinquishedWeightKg?: number;
+  relinquishmentOrderRef?: string;
+  warehouseKeeperApproved: boolean;
+  customsNotifiedAt?: string;
+  mediaUrls: string[];
+  createdAt: string;
+}
+
+export async function fetchJobHandlingActivities(
+  jobId?: string
+): Promise<HandlingActivityRecord[]> {
+  let query = supabase
+    .from('handling_activities')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (jobId) query = query.eq('job_id', jobId);
+
+  const { data, error } = await query;
+  if (error) {
+    if (error.code === 'PGRST205' || error.message.includes('does not exist')) return [];
+    throw errorFrom(error, 'Could not load handling activities.')!;
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    id: String(r.id),
+    jobId: String(r.job_id),
+    activityType: r.activity_type as HandlingActivityType,
+    activityDate: String(r.activity_date),
+    description: (r.section_64_description as string) || undefined,
+    purpose: (r.section_64_purpose as string) || (r.sample_purpose as string) || (r.extension_reason as string) || undefined,
+    samplingAgency: (r.sampling_agency_name as string) || undefined,
+    samplingRef: (r.sampling_order_ref as string) || undefined,
+    sampleQuantity: r.sample_quantity == null ? undefined : Number(r.sample_quantity),
+    sampleUnit: (r.sample_unit as string) || undefined,
+    originalExpiryDate: (r.original_expiry_date as string) || undefined,
+    extendedExpiryDate: (r.extended_expiry_date as string) || undefined,
+    extensionOrderRef: (r.extension_order_ref as string) || undefined,
+    bankGuaranteeAmount:
+      r.bank_guarantee_amount == null ? undefined : Number(r.bank_guarantee_amount),
+    bankGuaranteeExpiry: (r.bank_guarantee_expiry as string) || undefined,
+    bankGuaranteeRef: (r.bank_guarantee_ref as string) || undefined,
+    relinquishedPackages:
+      r.relinquished_package_count == null ? undefined : Number(r.relinquished_package_count),
+    relinquishedWeightKg:
+      r.relinquished_weight_kg == null ? undefined : Number(r.relinquished_weight_kg),
+    relinquishmentOrderRef: (r.relinquishment_customs_order_ref as string) || undefined,
+    warehouseKeeperApproved: Boolean(r.warehouse_keeper_approved),
+    customsNotifiedAt: (r.customs_notified_at as string) || undefined,
+    mediaUrls: Array.isArray(r.media_urls) ? (r.media_urls as string[]) : [],
+    createdAt: String(r.created_at),
+  }));
+}
+
+export async function createHandlingActivity(input: {
+  jobId: string;
+  activityType: HandlingActivityType;
+  activityDate: string;
+  description?: string;
+  purpose?: string;
+  samplingAgency?: string;
+  samplingRef?: string;
+  sampleQty?: number;
+  sampleUnit?: string;
+  originalExpiry?: string;
+  extendedExpiry?: string;
+  extensionOrder?: string;
+  bgAmount?: number;
+  bgExpiry?: string;
+  bgRef?: string;
+  relinquishPkgs?: number;
+  relinquishWeight?: number;
+  relinquishOrder?: string;
+  mediaUrls?: string[];
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('create_handling_activity', {
+    p_job_id: input.jobId,
+    p_activity_type: input.activityType,
+    p_activity_date: input.activityDate,
+    p_description: input.description?.trim() || null,
+    p_purpose: input.purpose?.trim() || null,
+    p_sampling_agency: input.samplingAgency?.trim() || null,
+    p_sampling_ref: input.samplingRef?.trim() || null,
+    p_sample_qty: input.sampleQty ?? null,
+    p_sample_unit: input.sampleUnit?.trim() || null,
+    p_original_expiry: input.originalExpiry || null,
+    p_extended_expiry: input.extendedExpiry || null,
+    p_extension_order: input.extensionOrder?.trim() || null,
+    p_bg_amount: input.bgAmount ?? null,
+    p_bg_expiry: input.bgExpiry || null,
+    p_bg_ref: input.bgRef?.trim() || null,
+    p_relinquish_pkgs: input.relinquishPkgs ?? null,
+    p_relinquish_weight: input.relinquishWeight ?? null,
+    p_relinquish_order: input.relinquishOrder?.trim() || null,
+    p_media_urls: input.mediaUrls ?? [],
+  });
+  const mappedError = errorFrom(error, 'Could not record handling activity.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+export async function approveHandlingActivity(
+  activityId: string,
+  customsNotified: boolean = true
+): Promise<void> {
+  const { error } = await supabase.rpc('approve_handling_activity', {
+    p_activity_id: activityId,
+    p_customs_notified: customsNotified,
+  });
+  const mappedError = errorFrom(error, 'Could not approve handling activity.');
+  if (mappedError) throw mappedError;
+}
+
+// ---------------------------------------------------------------------------
+// SOP 4.4 — ICEGATE Monthly Returns (Form A & Form B)
+// ---------------------------------------------------------------------------
+
+export interface MonthlyReturnRecord {
+  id: string;
+  returnMonth: number;
+  returnYear: number;
+  formType: 'form_a' | 'form_b';
+  summaryData: Record<string, unknown>;
+  warehouseKeeperApproved: boolean;
+  icegateAckNumber?: string;
+  filedAt?: string;
+  customsEmailConfirmationSent?: string;
+  status: 'draft' | 'approved' | 'filed_on_icegate' | 'acknowledged';
+  createdAt: string;
+}
+
+export async function fetchMonthlyReturns(): Promise<MonthlyReturnRecord[]> {
+  const { data, error } = await supabase
+    .from('monthly_returns')
+    .select('*')
+    .order('return_year', { ascending: false })
+    .order('return_month', { ascending: false });
+
+  if (error) {
+    if (error.code === 'PGRST205' || error.message.includes('does not exist')) return [];
+    throw errorFrom(error, 'Could not load monthly returns.')!;
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    id: String(r.id),
+    returnMonth: Number(r.return_month),
+    returnYear: Number(r.return_year),
+    formType: r.form_type as 'form_a' | 'form_b',
+    summaryData: (r.summary_data as Record<string, unknown>) ?? {},
+    warehouseKeeperApproved: Boolean(r.warehouse_keeper_approved),
+    icegateAckNumber: (r.icegate_ack_number as string) || undefined,
+    filedAt: (r.filed_at as string) || undefined,
+    customsEmailConfirmationSent:
+      (r.customs_email_confirmation_sent as string) || undefined,
+    status: r.status as MonthlyReturnRecord['status'],
+    createdAt: String(r.created_at),
+  }));
+}
+
+export async function compileMonthlyReturn(
+  month: number,
+  year: number,
+  formType: 'form_a' | 'form_b'
+): Promise<string> {
+  const { data, error } = await supabase.rpc('compile_monthly_return', {
+    p_month: month,
+    p_year: year,
+    p_form_type: formType,
+  });
+  const mappedError = errorFrom(error, 'Could not compile monthly return.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+export async function approveMonthlyReturn(returnId: string): Promise<void> {
+  const { error } = await supabase.rpc('approve_monthly_return', {
+    p_return_id: returnId,
+  });
+  const mappedError = errorFrom(error, 'Could not approve monthly return.');
+  if (mappedError) throw mappedError;
+}
+
+export async function fileMonthlyReturn(
+  returnId: string,
+  icegateAckNumber: string,
+  customsEmailSent: boolean = true
+): Promise<void> {
+  const { error } = await supabase.rpc('file_monthly_return', {
+    p_return_id: returnId,
+    p_icegate_ack_number: icegateAckNumber.trim(),
+    p_customs_email_sent: customsEmailSent,
+  });
+  const mappedError = errorFrom(error, 'Could not record ICEGATE filing.');
   if (mappedError) throw mappedError;
 }
 

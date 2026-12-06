@@ -12,7 +12,7 @@ const WORKFLOW_STEPS = [
     step: '1. Register Inward BOE',
     who: 'Admin Compliance / Warehouse Keeper',
     where: 'Operations Desk -> "Register Inward BOE"',
-    rule: '1 BOE = 1 Job Number (SOP 4.1.1).',
+    rule: '1 BOE = 1 Job Number.',
   },
   {
     step: '2. Inward Scale Weighment',
@@ -36,7 +36,7 @@ const WORKFLOW_STEPS = [
     step: '4. Delivery-Zone Scale Weighing',
     who: 'Warehouse Manager / Admin / Keeper',
     where: 'Job Row -> "Weigh Delivery"',
-    rule: 'SOP 4.2.5 verification before dispatch. Does not bypass NDC or Outpass.',
+    rule: 'Delivery-zone weight verification before dispatch. Does not bypass NDC or Outpass.',
   },
   {
     step: '5. Accounts No-Due Certificate (NDC)',
@@ -92,7 +92,7 @@ const ROLE_ACCESS = [
 ];
 
 const APP_ROUTES = [
-  { path: '/login', name: 'Staff Login Portal', desc: 'Supabase email/password sign-in for all 6 SOP roles.' },
+  { path: '/login', name: 'Staff Login Portal', desc: 'Supabase email/password sign-in for all 6 warehouse roles.' },
   { path: '/admin', name: 'CBW Operations Desk', desc: 'Main ERP ledger, weighing station, holds, audit logs & guide.' },
   { path: '/sop', name: 'SOP Manual & Tools', desc: 'Full GL-BWH-SOP-01 manual, printable forms, ±5 kg & removal tools.' },
   { path: '/tariffs/air-cargo', name: 'Air Cargo Tariffs', desc: 'Public air cargo tariff schedule & calculator.' },
@@ -144,7 +144,7 @@ export const AccessGuidePanel: React.FC<AccessGuidePanelProps> = ({ currentRole 
                 <th className="px-3 py-2">Stage</th>
                 <th className="px-3 py-2">Responsible Role</th>
                 <th className="px-3 py-2">Where to Click</th>
-                <th className="px-3 py-2">SOP Control Rule</th>
+                <th className="px-3 py-2">Control Rule</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -165,7 +165,7 @@ export const AccessGuidePanel: React.FC<AccessGuidePanelProps> = ({ currentRole 
       <div className="space-y-2.5">
         <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <ShieldCheck className="h-4 w-4 text-emerald-700" />
-          <span>3. Role Permissions (SOP Section 3)</span>
+          <span>3. Role Permissions</span>
         </h2>
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {ROLE_ACCESS.map((item) => {

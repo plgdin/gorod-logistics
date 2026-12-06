@@ -9,8 +9,14 @@ import {
 } from '../../lib/format';
 
 export type JobActionKind =
+  | 'space_cert'
+  | 'eta'
+  | 'gate_in'
   | 'weighment'
   | 'reweigh'
+  | 'assign_bin'
+  | 'issue_gra'
+  | 'handling'
   | 'outward_weigh'
   | 'customs_notice'
   | 'resolve_hold'
@@ -40,7 +46,11 @@ export interface JobWorkflowSummary {
 
 export interface RolePermissions {
   canRegister: boolean;
+  canApproveSpaceCert: boolean;
+  canLogGateIn: boolean;
   canWeigh: boolean;
+  canAssignBin: boolean;
+  canLogHandling: boolean;
   canNotify: boolean;
   canResolve: boolean;
   canRequestRemoval: boolean;
@@ -53,10 +63,20 @@ export interface RolePermissions {
 export function getRolePermissions(role: UserRole | null): RolePermissions {
   return {
     canRegister: role === 'warehouse_keeper' || role === 'admin_compliance',
+    canApproveSpaceCert: role === 'warehouse_keeper',
+    canLogGateIn: role === 'security_team' || role === 'warehouse_keeper',
     canWeigh:
       role === 'warehouse_manager' ||
       role === 'admin_compliance' ||
       role === 'warehouse_keeper',
+    canAssignBin:
+      role === 'warehouse_manager' ||
+      role === 'warehouse_keeper' ||
+      role === 'admin_compliance',
+    canLogHandling:
+      role === 'warehouse_manager' ||
+      role === 'warehouse_keeper' ||
+      role === 'admin_compliance',
     canNotify: role === 'warehouse_keeper' || role === 'admin_compliance',
     canResolve: role === 'warehouse_keeper' || role === 'customs_bond_officer',
     canRequestRemoval: role === 'warehouse_keeper' || role === 'admin_compliance',
@@ -79,7 +99,7 @@ export const ROLE_WORKSPACE_GUIDE: Record<
 > = {
   warehouse_keeper: {
     postLabel: 'Warehouse Keeper · Statutory Custodian',
-    sopScope: 'SOP Sec 3.1 · Overall Custody, Holds, Removal & Threshold Governance',
+    sopScope: 'Overall Custody, Holds, Removal & Threshold Governance',
     queueHeadline: 'Custodian Action Queue',
     queueSubtitle:
       'Consignments awaiting inward weighment, ±5 kg Customs escalation/resolution, removal filing, or Outpass release.',
@@ -87,7 +107,7 @@ export const ROLE_WORKSPACE_GUIDE: Record<
   },
   admin_compliance: {
     postLabel: 'Admin Team · Customs Compliance',
-    sopScope: 'SOP Sec 3.2 · BOE Intake (4.1.1), Customs Notices (4.1.8) & Outpass (4.2.8)',
+    sopScope: 'BOE Intake, Customs Notices & Outpass Release',
     queueHeadline: 'Compliance Action Queue',
     queueSubtitle:
       'Register new 1:1 Into-Bond BOEs, dispatch Customs discrepancy emails, initiate Ex-Bond removals, or issue Outpasses.',
@@ -95,7 +115,7 @@ export const ROLE_WORKSPACE_GUIDE: Record<
   },
   warehouse_manager: {
     postLabel: 'Warehouse Manager · Physical Operations',
-    sopScope: 'SOP Sec 3.3 · 9-Point Check, Weighbridge Capture (4.1.8) & Delivery Weighing (4.2.5)',
+    sopScope: '9-Point Check, Weighbridge Capture & Delivery Weighing',
     queueHeadline: 'Weighbridge & Floor Queue',
     queueSubtitle:
       'Vehicles awaiting inward 9-point inspection & scale capture, plus removals waiting for delivery-zone weighing.',
@@ -103,7 +123,7 @@ export const ROLE_WORKSPACE_GUIDE: Record<
   },
   accounts_team: {
     postLabel: 'Accounts Team · Finance & Billing',
-    sopScope: 'SOP Sec 3.5 · Tariff Reconciliation & No-Due Certificate (SOP 4.2.6)',
+    sopScope: 'Tariff Reconciliation & No-Due Certificate (NDC)',
     queueHeadline: 'Pending NDC Clearances',
     queueSubtitle:
       'Outward removal requests waiting on invoice reconciliation and No-Due Certificate (NDC) issuance before Outpass release.',
@@ -111,7 +131,7 @@ export const ROLE_WORKSPACE_GUIDE: Record<
   },
   security_team: {
     postLabel: 'Security Team · Main Gate Control',
-    sopScope: 'SOP Sec 3.4 · Outpass Verification, OTL Check & Outward Register (SOP 4.2.9)',
+    sopScope: 'Outpass Verification, OTL Check & Outward Register',
     queueHeadline: 'Gate-Out Release Queue',
     queueSubtitle:
       'Consignments with issued Outpass Gate Passes cleared for physical vehicle inspection, OTL seal check, and gate exit.',
@@ -119,10 +139,10 @@ export const ROLE_WORKSPACE_GUIDE: Record<
   },
   customs_bond_officer: {
     postLabel: 'Customs Bond Officer · Jurisdictional Authority',
-    sopScope: 'SOP Sec 3.6 · Statutory Holds (> ±5 kg) & Section 57/58/67/69 Oversight',
+    sopScope: 'Statutory Holds (> ±5 kg) & Section 57/58/67/69 Oversight',
     queueHeadline: 'Statutory Hold & Discrepancy Queue',
     queueSubtitle:
-      'Consignments frozen under SOP 4.1.8 due to weight variance exceeding threshold, awaiting Customs Bond Officer disposition.',
+      'Consignments frozen due to weight variance exceeding threshold, awaiting Customs Bond Officer disposition.',
     emptyQueueHint: 'Zero active statutory weight holds await Customs Bond Officer disposition.',
   },
 };
@@ -163,15 +183,22 @@ export function analyzeJobWorkflow(
       sopRef: 'SOP 4.1.8',
     });
   }
+  const remainingPackages =
+    job.availablePackageCount ?? job.actualPackageCount ?? job.packages;
+  const hasOpenRemoval = Boolean(
+    job.removalId && !isClosed
+  ) || Boolean(job.openRemovalCount && job.openRemovalCount > 0);
+
   if (
     perms.canRequestRemoval &&
     job.actualWeightKg != null &&
     !isHold &&
-    !job.removalId
+    !hasOpenRemoval &&
+    remainingPackages > 0
   ) {
     actions.push({
       kind: 'removal',
-      label: 'Request Removal',
+      label: job.removalId ? 'Request Partial Removal' : 'Request Removal',
       primary: true,
       sopRef: 'SOP 4.2.1',
     });
@@ -474,25 +501,63 @@ export function buildSopProcessSteps(
 
   const steps: SopProcessStep[] = [];
 
-  // Step 1: BOE Intake & Job Registration (SOP 4.1.1 – 4.1.4)
+  // Step 1: BOE Intake, Space Certificate & ETA (SOP 4.1.1 – 4.1.4)
+  const step1Actions: RoleAction[] = [];
+  if (
+    (perms.canRegister || perms.canApproveSpaceCert) &&
+    job.spaceCertificateStatus !== 'issued'
+  ) {
+    step1Actions.push({
+      kind: 'space_cert',
+      label:
+        job.spaceCertificateStatus === 'draft' && perms.canApproveSpaceCert
+          ? 'Sign Space Cert'
+          : 'Space Certificate',
+      primary: false,
+      sopRef: 'SOP 4.1.3',
+    });
+  }
+  if (perms.canRegister && !job.inwardEta && !hasInwardWeigh) {
+    step1Actions.push({
+      kind: 'eta',
+      label: 'Set ETA',
+      primary: false,
+      sopRef: 'SOP 4.1.4',
+    });
+  }
+
   steps.push({
     id: 'intake',
     stepCode: '01',
     sopRef: 'SOP 4.1.1–4.1.4',
-    title: 'Into-Bond BOE & Job Registration',
+    title: 'Into-Bond BOE, Space Cert & ETA',
     owner: 'Admin Team / Keeper',
     status: 'done',
-    summary: 'Job opened with customer details and Bill of Entry.',
+    summary: 'Job opened with BOE details, Space Certificate & pre-arrival ETA.',
     evidence: [
       { label: 'BOE', value: `${job.boeNumber} (${formatDate(job.boeDate)})` },
       { label: 'Declared', value: `${job.packages} pkgs · ${formatKg(job.declaredWeightKg)}` },
       { label: 'Consignee', value: job.customerName },
+      ...(job.spaceCertificateNumber
+        ? [{ label: 'Space Cert', value: `${job.spaceCertificateNumber} (${job.spaceCertificateStatus || 'draft'})` }]
+        : []),
+      ...(job.inwardEta
+        ? [{ label: 'ETA', value: formatDateTime(job.inwardEta) }]
+        : []),
     ],
-    actions: [],
+    actions: step1Actions,
   });
 
-  // Step 2: Gate Arrival, 9-Point Check & Inward Weighment (SOP 4.1.5 – 4.1.8)
+  // Step 2: Gate Arrival, Inward Register, 9-Point Check & Inward Weighment (SOP 4.1.5 – 4.1.11)
   const step2Actions: RoleAction[] = [];
+  if (perms.canLogGateIn && !job.inwardGateId && !hasInwardWeigh) {
+    step2Actions.push({
+      kind: 'gate_in',
+      label: 'Log Inward Gate',
+      primary: false,
+      sopRef: 'SOP 4.1.11',
+    });
+  }
   if (perms.canWeigh && !hasInwardWeigh) {
     step2Actions.push({
       kind: 'weighment',
@@ -623,33 +688,74 @@ export function buildSopProcessSteps(
     });
   }
 
-  // Step 3: Bonded Storage & GRA (SOP 4.1.9 – 4.1.12)
+  // Step 3: Bonded Storage, Binning, GRA & Handling (SOP 4.1.9 – 4.1.12, 4.3)
   const inCleanCustody = hasInwardWeigh && !isHold;
+  const step3Actions: RoleAction[] = [];
+  if (perms.canAssignBin && inCleanCustody && !job.assignedBin) {
+    step3Actions.push({
+      kind: 'assign_bin',
+      label: 'Assign Bin & Barcode',
+      primary: true,
+      sopRef: 'SOP 4.1.9',
+    });
+  }
+  if (perms.canRegister && inCleanCustody && !job.graId) {
+    step3Actions.push({
+      kind: 'issue_gra',
+      label: 'Issue GRA',
+      primary: Boolean(job.assignedBin),
+      sopRef: 'SOP 4.1.10',
+    });
+  }
+  if (perms.canLogHandling && inCleanCustody) {
+    step3Actions.push({
+      kind: 'handling',
+      label: 'Log Handling / VAS',
+      primary: false,
+      sopRef: 'SOP 4.3',
+    });
+  }
+
+  const remainingPkgs = job.availablePackageCount ?? job.actualPackageCount ?? job.packages;
+
   steps.push({
     id: 'custody',
     stepCode: '03',
-    sopRef: 'SOP 4.1.9–4.1.12',
-    title: 'Stored in Warehouse',
+    sopRef: 'SOP 4.1.9–4.1.12 · 4.3',
+    title: 'Binning, GRA & Bonded Storage',
     owner: 'Ops Team & Admin',
-    status: !inCleanCustody ? 'locked' : 'done',
+    status: !inCleanCustody
+      ? 'locked'
+      : job.assignedBin && job.graId
+        ? 'done'
+        : 'active',
     summary: !inCleanCustody
       ? 'Starts once arrival weighment passes.'
-      : 'Cargo is stored in warehouse.',
+      : job.graNumber
+        ? `Stored in ${job.assignedBin || 'bay'}, GRA ${job.graNumber} issued.`
+        : 'Assign storage bin/barcode and issue Goods Received Acknowledgement (GRA).',
     evidence: inCleanCustody
       ? [
-          { label: 'Storage Bay', value: job.assignedBin || 'Assigned on floor' },
-          { label: 'Packages', value: `${job.actualPackageCount ?? job.packages} pkgs` },
+          { label: 'Storage Bay', value: job.assignedBin || 'Pending bin scan' },
+          { label: 'Balance', value: `${remainingPkgs} pkgs` },
+          ...(job.graNumber ? [{ label: 'GRA', value: job.graNumber }] : []),
+          ...(job.handlingCount ? [{ label: 'Handling Logs', value: String(job.handlingCount) }] : []),
         ]
       : [],
-    actions: [],
+    actions: step3Actions,
   });
 
   // Step 4: Ex-Bond Removal Filing (SOP 4.2.1 – 4.2.3)
   const step4Actions: RoleAction[] = [];
-  if (perms.canRequestRemoval && inCleanCustody && !hasRemoval) {
+  if (
+    perms.canRequestRemoval &&
+    inCleanCustody &&
+    (!hasRemoval || isClosed) &&
+    remainingPkgs > 0
+  ) {
     step4Actions.push({
       kind: 'removal',
-      label: 'Request Removal',
+      label: hasRemoval ? 'Request Partial Removal' : 'Request Removal',
       primary: true,
       sopRef: 'SOP 4.2.1',
     });

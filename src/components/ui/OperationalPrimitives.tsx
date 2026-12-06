@@ -46,7 +46,7 @@ export const JobStatusBadge: React.FC<{ status: JobStatus }> = ({ status }) => {
     return (
       <CustomsStampBadge
         variant="hold"
-        label="HOLD · SOP 4.1.8"
+        label="STATUTORY HOLD"
         icon={<AlertTriangle className="h-3 w-3 shrink-0" />}
       />
     );
@@ -289,7 +289,7 @@ export const SopStageStepper: React.FC<SopStageStepperProps> = ({
                       : 'text-[#5A5A5A]'
                 }`}
               >
-                0{stage.step} · {stage.sopRef}
+                0{stage.step}
               </span>
               {isHoldHere ? (
                 <ShieldAlert className="h-3.5 w-3.5 text-[#852929]" />

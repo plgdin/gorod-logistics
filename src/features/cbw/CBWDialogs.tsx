@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Lock } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileUp, Lock } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
 import { CBW_DETAILS, REMOVAL_TYPES } from '../sop/sopData';
+import { extractPdfDocumentDetails, uploadCbwDocument } from '../../lib/documentsApi';
 import {
   createInwardJob,
   gateOut,
@@ -113,10 +114,45 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
     declaredWeightKg: '',
   });
   const [busy, setBusy] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [extractedNote, setExtractedNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((previous) => ({ ...previous, [key]: value }));
+
+  const handleBoePdfUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setExtractedNote(null);
+    setExtracting(true);
+    try {
+      const [extracted] = await Promise.all([
+        extractPdfDocumentDetails(file),
+        uploadCbwDocument(file, 'intake', 'boe').catch(() => null),
+      ]);
+      setForm((prev) => ({
+        ...prev,
+        customerName: extracted.customerName || prev.customerName,
+        iecCode: extracted.iecCode || prev.iecCode,
+        boeNumber: extracted.boeNumber || prev.boeNumber,
+        boeDate: extracted.boeDate || prev.boeDate,
+        cargoDesc: extracted.cargoDesc || prev.cargoDesc,
+        packages: extracted.packages ? String(extracted.packages) : prev.packages,
+        declaredWeightKg: extracted.declaredWeightKg
+          ? String(extracted.declaredWeightKg)
+          : prev.declaredWeightKg,
+      }));
+      setExtractedNote(
+        `Extracted fields from ${file.name}. Review and verify all values before saving.`
+      );
+    } catch (err) {
+      setError(errorText(err, 'Could not read PDF. Enter details manually.'));
+    } finally {
+      setExtracting(false);
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -175,6 +211,25 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
       width="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-dashed border-[#C1C1C1] bg-white px-4 py-2.5">
+          <div className="text-xs text-[#5A5A5A]">
+            <strong className="text-[#191919]">PDF Pre-Fill:</strong> Upload BOE / Invoice PDF to extract details and verify.
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] bg-[#191919] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333333]">
+            <FileUp className="h-3.5 w-3.5" />
+            <span>{extracting ? 'Extracting…' : 'Upload BOE PDF'}</span>
+            <input
+              type="file"
+              accept=".pdf"
+              className="hidden"
+              disabled={extracting}
+              onChange={handleBoePdfUpload}
+            />
+          </label>
+        </div>
+
+        {extractedNote && <DialogNotice message={extractedNote} />}
+
         <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/40 p-4">
           <div className="text-sm font-semibold text-[#191919]">
             1. Customer Details
@@ -404,7 +459,7 @@ const ARRIVAL_SECURITY_OPTIONS: Array<SelectOption<'otl' | 'customs_escort'>> = 
   {
     value: 'otl',
     label: 'OTL Seal',
-    badge: 'SOP 4.1.6',
+    badge: 'SEAL',
     description: 'Customs One-Time-Lock affixed at port/dispatch',
   },
   {

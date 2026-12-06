@@ -26,7 +26,7 @@ export const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   description,
-  sopTag,
+  sopTag: _sopTag,
   children,
   footer,
   width = 'lg',
@@ -78,11 +78,6 @@ export const Modal: React.FC<ModalProps> = ({
               <h2 id={titleId} className="text-lg font-semibold text-[#191919]">
                 {title}
               </h2>
-              {sopTag && (
-                <span className="rounded-[4px] border border-[#852929]/30 bg-[#F4E9E9] px-2.5 py-0.5 text-xs font-semibold text-[#852929]">
-                  {sopTag}
-                </span>
-              )}
             </div>
             {description && (
               <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-[#5A5A5A]">
