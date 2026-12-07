@@ -11,7 +11,7 @@ export const MainLayout: React.FC = () => {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-white text-[#191919] selection:bg-[#852929] selection:text-white">
       <Header />
       <main className="flex-1">
         <Outlet />

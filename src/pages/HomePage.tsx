@@ -11,34 +11,154 @@ const capabilities = [
 
 export const HomePage: React.FC = () => (
   <>
-    <SEO title="Gorod Logistics | Freight, bonded warehousing and cargo care" description="Gorod Logistics delivers bonded warehousing, freight handling and cargo movement from Thiruvananthapuram." />
-    <section className="relative isolate min-h-[760px] overflow-hidden bg-[#0c323b] text-white">
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,23,28,.78),rgba(4,33,39,.38),rgba(4,33,39,.72)),url('https://images.unsplash.com/photo-1494412651409-8963ce7935a7?auto=format&fit=crop&w=2200&q=85')] bg-cover bg-center" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,18,22,.33),transparent_55%,rgba(2,18,22,.65))]" />
-      <div className="relative mx-auto flex min-h-[760px] max-w-[1440px] flex-col justify-end px-5 pb-14 pt-32 sm:px-10 sm:pb-16 lg:px-16 lg:pb-20">
+    <SEO
+      title="Gorod Logistics | Freight, bonded warehousing and cargo care"
+      description="Gorod Logistics delivers bonded warehousing, freight handling and cargo movement from Thiruvananthapuram."
+    />
+    <section className="relative isolate min-h-[760px] overflow-hidden bg-[#191919] text-white">
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(25,25,25,.84),rgba(25,25,25,.42),rgba(25,25,25,.78)),url('https://images.unsplash.com/photo-1494412651409-8963ce7935a7?auto=format&fit=crop&w=2200&q=85')] bg-cover bg-center" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(25,25,25,.35),transparent_55%,rgba(25,25,25,.72))]" />
+      <div className="relative mx-auto flex min-h-[760px] max-w-[1440px] flex-col justify-end px-[clamp(20px,4.5vw,64px)] pb-14 pt-32 sm:pb-16 lg:pb-20">
         <div className="max-w-4xl">
-          <p className="mb-6 text-[10px] font-bold uppercase tracking-[.24em] text-[#b7e3e8]">Gorod International Agency Pvt Ltd</p>
-          <h1 className="max-w-4xl font-[Outfit] text-5xl font-extrabold leading-[.94] tracking-[-.055em] sm:text-7xl lg:text-[94px]">Cargo moves.<br /><em className="font-semibold text-[#8ed2d6]">Business flows.</em></h1>
+          <p className="mb-6 text-[11px] font-bold uppercase tracking-[0.16em] text-[#C96A6A]">
+            Gorod International Agency Pvt Ltd
+          </p>
+          <h1 className="font-display max-w-4xl text-[clamp(30px,4.3vw,72px)] font-bold leading-[1.05] tracking-[-0.01em] uppercase">
+            Cargo moves.
+            <br />
+            <em className="not-italic text-[#C96A6A]">Business flows.</em>
+          </h1>
           <div className="mt-9 flex flex-col gap-7 border-t border-white/25 pt-6 sm:flex-row sm:items-end sm:justify-between">
-            <p className="max-w-md text-sm leading-6 text-white/85 sm:text-base">A clear, capable partner for customs-bonded warehousing, freight handling and cargo movement in Kerala.</p>
-            <Link to="/contact" className="group inline-flex h-32 w-32 shrink-0 items-center justify-center rounded-full border border-white/80 text-center text-xs font-bold uppercase tracking-[.14em] transition hover:border-[#8ed2d6] hover:bg-[#006873] sm:h-36 sm:w-36">Start an<br />enquiry <ArrowDownRight className="ml-1 inline h-4 w-4 transition-transform group-hover:translate-y-1 group-hover:translate-x-1" /></Link>
+            <p className="max-w-[440px] text-[15px] leading-[1.58] text-white/85">
+              A clear, capable partner for customs-bonded warehousing, freight handling and cargo movement in Kerala.
+            </p>
+            <Link
+              to="/contact"
+              className="group inline-flex h-32 w-32 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/[0.08] text-center text-[11px] font-bold uppercase tracking-[0.16em] backdrop-blur-[8px] transition hover:border-[#852929] hover:bg-[#852929] sm:h-36 sm:w-36"
+            >
+              Start an
+              <br />
+              enquiry{' '}
+              <ArrowDownRight className="ml-1 inline h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:translate-y-1" />
+            </Link>
           </div>
         </div>
       </div>
     </section>
 
-    <section className="bg-white px-5 py-20 sm:px-10 lg:px-16 lg:py-28">
-      <div className="mx-auto grid max-w-[1320px] gap-14 lg:grid-cols-[1fr_1.15fr] lg:items-end">
-        <div><p className="mb-4 text-[10px] font-bold uppercase tracking-[.2em] text-[#006873]">Gorod Logistics</p><h2 className="font-[Outfit] text-4xl font-extrabold leading-[1.03] tracking-[-.045em] text-[#0c1e28] sm:text-5xl">More than a warehouse.<br /><em className="font-semibold text-[#006873]">A smoother route.</em></h2></div>
-        <p className="max-w-xl text-base leading-7 text-[#4b5862]">From receiving international cargo to customs clearance and onward movement, our people keep each step visible, compliant and under control.</p>
+    <section className="bg-white px-[clamp(20px,4.5vw,64px)] py-[clamp(40px,5vw,72px)]">
+      <div className="mx-auto grid max-w-[1420px] gap-12 lg:grid-cols-[1fr_1.15fr] lg:items-end">
+        <div>
+          <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929]">
+            01 / GOROD LOGISTICS
+          </p>
+          <h2 className="font-headline text-[clamp(38px,4.4vw,62px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#191919]">
+            More than a warehouse.
+            <br />
+            <em className="font-bold text-[#852929]">A smoother route.</em>
+          </h2>
+        </div>
+        <p className="max-w-[580px] text-[15px] leading-[1.58] text-[#5A5A5A]">
+          From receiving international cargo to customs clearance and onward movement, our people keep each step visible, compliant and under control.
+        </p>
       </div>
-      <div className="mx-auto mt-16 grid max-w-[1320px] border-t border-[#006873]/20 md:grid-cols-3">
-        {capabilities.map(({ icon: Icon, number, title, text }) => <article key={number} className="group border-b border-[#006873]/20 py-9 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0"><div className="mb-12 flex items-start justify-between text-[#006873]"><Icon className="h-8 w-8 stroke-[1.3]" /><span className="text-xs font-bold tracking-widest">{number}</span></div><h3 className="font-[Outfit] text-2xl font-bold tracking-[-.03em] text-[#0c1e28]">{title}</h3><p className="mt-3 max-w-xs text-sm leading-6 text-[#64727b]">{text}</p><Link to="/services" className="mt-7 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#006873]">Explore service <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" /></Link></article>)}
+      <div className="mx-auto mt-14 grid max-w-[1420px] border-t border-[#D8D8D8] md:grid-cols-3">
+        {capabilities.map(({ icon: Icon, number, title, text }) => (
+          <article
+            key={number}
+            className="group border-b border-[#D8D8D8] py-9 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0"
+          >
+            <div className="mb-10 flex items-start justify-between text-[#852929]">
+              <Icon className="h-7 w-7 stroke-[1.5]" />
+              <span className="font-mono text-[12px] font-semibold tracking-widest text-[#5A5A5A]">
+                {number}
+              </span>
+            </div>
+            <h3 className="font-headline text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#191919]">
+              {title}
+            </h3>
+            <p className="mt-3 max-w-xs text-[15px] leading-[1.58] text-[#5A5A5A]">{text}</p>
+            <Link
+              to="/services"
+              className="mt-7 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] transition-colors hover:text-[#6E2020]"
+            >
+              Explore service{' '}
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
+            </Link>
+          </article>
+        ))}
       </div>
     </section>
 
-    <section className="bg-[#eaf5f6] px-5 py-20 sm:px-10 lg:px-16 lg:py-28"><div className="mx-auto grid max-w-[1320px] gap-12 lg:grid-cols-[1.1fr_.9fr] lg:items-center"><div className="relative min-h-[360px] overflow-hidden rounded-[3px] bg-[#0c323b]"><div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(0,47,57,.15),rgba(0,21,26,.56)),url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center" /><div className="absolute bottom-5 left-5 right-5 flex items-center gap-3 border-t border-white/35 pt-4 text-xs text-white"><Boxes className="h-5 w-5" /> Customs-bonded public warehouse · TRV1U001</div></div><div><p className="mb-4 text-[10px] font-bold uppercase tracking-[.2em] text-[#006873]">Built for control</p><h2 className="font-[Outfit] text-4xl font-extrabold leading-[1.05] tracking-[-.045em] text-[#0c1e28]">Your cargo.<br /><em className="font-semibold text-[#006873]">Always accounted for.</em></h2><div className="mt-8 space-y-5 border-t border-[#006873]/20 pt-6">{[[ShieldCheck,'Customs-ready','Secure bonded custody and documentation.'],[Clock3,'Clear updates','One team, clear status at each stage.']].map(([Icon,title,text]) => { const I = Icon as React.ElementType; return <div key={title as string} className="flex gap-4"><I className="mt-1 h-5 w-5 shrink-0 text-[#006873]"/><div><h3 className="font-bold text-[#0c1e28]">{title as string}</h3><p className="mt-1 text-sm leading-6 text-[#60717b]">{text as string}</p></div></div> })}</div><Link to="/facilities" className="mt-9 inline-flex items-center gap-3 rounded-full bg-[#006873] px-6 py-3 text-[10px] font-bold uppercase tracking-[.15em] text-white transition hover:bg-[#0c323b]">View our facility <ArrowUpRight className="h-4 w-4" /></Link></div></div></section>
+    <section className="bg-[#F7F7F5] px-[clamp(20px,4.5vw,64px)] py-[clamp(40px,5vw,72px)]">
+      <div className="mx-auto grid max-w-[1420px] gap-12 rounded-[clamp(20px,2.5vw,32px)] border border-[#D8D8D8] bg-white p-[clamp(24px,4vw,56px)] lg:grid-cols-[1.1fr_.9fr] lg:items-center">
+        <div className="relative min-h-[360px] overflow-hidden rounded-[14px] bg-[#191919]">
+          <div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(25,25,25,.2),rgba(25,25,25,.68)),url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center" />
+          <div className="absolute bottom-5 left-5 right-5 flex items-center gap-3 border-t border-white/25 pt-4 font-mono text-[12px] text-white">
+            <Boxes className="h-5 w-5 text-[#C96A6A]" /> Customs-bonded public warehouse · TRV1U001
+          </div>
+        </div>
+        <div>
+          <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929]">
+            02 / BUILT FOR CONTROL
+          </p>
+          <h2 className="font-headline text-[clamp(38px,4.4vw,62px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#191919]">
+            Your cargo.
+            <br />
+            <em className="font-bold text-[#852929]">Always accounted for.</em>
+          </h2>
+          <div className="mt-8 space-y-5 border-t border-[#D8D8D8] pt-6">
+            {[
+              [ShieldCheck, 'Customs-ready', 'Secure bonded custody and documentation.'],
+              [Clock3, 'Clear updates', 'One team, clear status at each stage.'],
+            ].map(([Icon, title, text]) => {
+              const I = Icon as React.ElementType;
+              return (
+                <div
+                  key={title as string}
+                  className="flex gap-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-4 py-3.5"
+                >
+                  <I className="mt-0.5 h-5 w-5 shrink-0 text-[#852929]" />
+                  <div>
+                    <h3 className="text-[15px] font-bold text-[#191919]">{title as string}</h3>
+                    <p className="mt-1 text-[15px] leading-[1.58] text-[#5A5A5A]">
+                      {text as string}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <Link
+            to="/facilities"
+            className="mt-9 inline-flex h-[52px] items-center gap-3 rounded-[9px] bg-[#852929] px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#6E2020]"
+          >
+            View our facility <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    </section>
 
-    <section className="bg-[#0c1e28] px-5 py-20 text-white sm:px-10 lg:px-16 lg:py-28"><div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-12 md:flex-row md:items-end"><div><p className="mb-4 text-[10px] font-bold uppercase tracking-[.2em] text-[#8ed2d6]">Let’s move forward</p><h2 className="font-[Outfit] text-4xl font-extrabold leading-[1.02] tracking-[-.045em] sm:text-6xl">Talk to our<br /><em className="font-semibold text-[#8ed2d6]">logistics team.</em></h2></div><Link to="/contact" className="group inline-flex items-center gap-3 border-b border-white pb-3 text-xs font-bold uppercase tracking-[.16em]">Send an enquiry <ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" /></Link></div></section>
+    <section className="bg-[#191919] px-[clamp(20px,4.5vw,64px)] py-[clamp(40px,5vw,72px)] text-white">
+      <div className="mx-auto flex max-w-[1420px] flex-col items-start justify-between gap-12 rounded-[clamp(20px,2.5vw,32px)] border border-white/25 bg-white/[0.08] p-[clamp(28px,4.5vw,64px)] backdrop-blur-[8px] md:flex-row md:items-end">
+        <div>
+          <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#C96A6A]">
+            03 / CONTACT
+          </p>
+          <h2 className="font-headline text-[clamp(38px,4.4vw,62px)] font-extrabold leading-[1.08] tracking-[-0.025em]">
+            Talk to our
+            <br />
+            <em className="font-bold text-[#C96A6A]">logistics team.</em>
+          </h2>
+        </div>
+        <Link
+          to="/contact"
+          className="group inline-flex h-[50px] items-center gap-3 rounded-[9px] bg-white px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] transition hover:bg-[#F4E9E9]"
+        >
+          Send an enquiry{' '}
+          <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+        </Link>
+      </div>
+    </section>
   </>
 );

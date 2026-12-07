@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileUp, Lock } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
+import { DatePicker } from '../../components/ui/DatePicker';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
 import {
   approveHandlingActivity,
@@ -22,12 +23,12 @@ import { uploadCbwDocument } from '../../lib/documentsApi';
 import { formatDate, formatKg, toDateTimeLocalValue } from '../../lib/format';
 
 const inputClass =
-  'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 py-2 text-sm text-[#191919] placeholder:text-[#7A7A7A] focus:border-[#191919] focus:outline-none disabled:bg-[#F2F2F2]';
-const labelClass = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#5A5A5A]';
+  'h-10 w-full rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-3 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#852929] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#852929]/25 disabled:bg-[#F2F2F2]';
+const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]';
 const primaryBtn =
-  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[4px] bg-[#852929] px-4 text-xs font-bold text-white hover:bg-[#6E2020] disabled:opacity-55';
+  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[9px] bg-[#852929] px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white hover:bg-[#6E2020] disabled:opacity-55';
 const secondaryBtn =
-  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-xs font-semibold text-[#191919] hover:bg-[#F2F2F2]';
+  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[9px] border border-[#D8D8D8] bg-white px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] hover:bg-[#F2F2F2]';
 
 const ErrorBox: React.FC<{ msg: string | null }> = ({ msg }) =>
   msg ? (
@@ -177,16 +178,13 @@ export const SpaceCertDialog: React.FC<JobModalProps & { canApprove: boolean }> 
                 required
               />
             </div>
-            <div>
-              <label className={labelClass}>Valid Until</label>
-              <input
-                type="date"
-                className={inputClass}
-                value={validUntil}
-                onChange={(e) => setValidUntil(e.target.value)}
-                required
-              />
-            </div>
+            <DatePicker
+              label="Valid Until"
+              required
+              size="sm"
+              value={validUntil}
+              onChange={setValidUntil}
+            />
           </div>
 
           <div>
@@ -796,16 +794,13 @@ export const HandlingDialog: React.FC<JobModalProps & { canApprove: boolean }> =
               onChange={setActivityType}
               options={HANDLING_OPTIONS}
             />
-            <div>
-              <label className={labelClass}>Activity Date *</label>
-              <input
-                type="date"
-                className={inputClass}
-                value={activityDate}
-                onChange={(e) => setActivityDate(e.target.value)}
-                required
-              />
-            </div>
+            <DatePicker
+              label="Activity Date"
+              required
+              size="sm"
+              value={activityDate}
+              onChange={setActivityDate}
+            />
 
             {activityType === 'government_sampling' && (
               <>
@@ -825,14 +820,18 @@ export const HandlingDialog: React.FC<JobModalProps & { canApprove: boolean }> =
 
             {activityType === 'warehousing_extension' && (
               <>
-                <div>
-                  <label className={labelClass}>Original Expiry Date</label>
-                  <input type="date" className={inputClass} value={origExpiry} onChange={(e) => setOrigExpiry(e.target.value)} />
-                </div>
-                <div>
-                  <label className={labelClass}>Extended Expiry Date</label>
-                  <input type="date" className={inputClass} value={extExpiry} onChange={(e) => setExtExpiry(e.target.value)} />
-                </div>
+                <DatePicker
+                  label="Original Expiry Date"
+                  size="sm"
+                  value={origExpiry}
+                  onChange={setOrigExpiry}
+                />
+                <DatePicker
+                  label="Extended Expiry Date"
+                  size="sm"
+                  value={extExpiry}
+                  onChange={setExtExpiry}
+                />
               </>
             )}
 
@@ -842,10 +841,12 @@ export const HandlingDialog: React.FC<JobModalProps & { canApprove: boolean }> =
                   <label className={labelClass}>Bank Guarantee Amount (INR)</label>
                   <input type="number" className={inputClass} value={bgAmount} onChange={(e) => setBgAmount(e.target.value)} />
                 </div>
-                <div>
-                  <label className={labelClass}>BG Expiry Date</label>
-                  <input type="date" className={inputClass} value={extExpiry} onChange={(e) => setExtExpiry(e.target.value)} />
-                </div>
+                <DatePicker
+                  label="BG Expiry Date"
+                  size="sm"
+                  value={extExpiry}
+                  onChange={setExtExpiry}
+                />
               </>
             )}
 

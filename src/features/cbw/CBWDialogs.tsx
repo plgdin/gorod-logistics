@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileUp, Lock } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
+import { DatePicker } from '../../components/ui/DatePicker';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
 import { CBW_DETAILS, REMOVAL_TYPES } from '../sop/sopData';
 import { extractPdfDocumentDetails, uploadCbwDocument } from '../../lib/documentsApi';
@@ -40,15 +41,15 @@ import {
 } from './orderExpenses';
 
 const inputClass =
-  'h-11 w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
+  'h-10 w-full rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-3.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#852929] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#852929]/25 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
 const textareaClass =
-  'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3.5 py-2.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
+  'w-full rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-3.5 py-2.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#852929] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#852929]/25 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
 const labelClass =
-  'mb-1.5 block text-xs font-semibold text-[#5A5A5A]';
+  'mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]';
 const primaryButtonClass =
-  'inline-flex h-11 cursor-pointer items-center justify-center rounded-[4px] bg-[#852929] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6E2020] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[9px] bg-[#852929] px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#6E2020] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 const secondaryButtonClass =
-  'inline-flex h-11 cursor-pointer items-center justify-center rounded-[4px] border border-[#C1C1C1] bg-white px-5 text-sm font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]';
+  'inline-flex h-10 cursor-pointer items-center justify-center rounded-[9px] border border-[#D8D8D8] bg-white px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] transition-colors hover:bg-[#F2F2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]';
 
 const DialogError: React.FC<{ message: string | null }> = ({ message }) => {
   if (!message) return null;
@@ -372,19 +373,14 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
                 placeholder="BOE-9081234"
               />
             </div>
-            <div>
-              <label className={labelClass} htmlFor="new-boe-date">
-                BOE filing date <span className="text-[#852929]">*</span>
-              </label>
-              <input
-                id="new-boe-date"
-                type="date"
-                className={`${inputClass} font-mono`}
-                required
-                value={form.boeDate}
-                onChange={(e) => update('boeDate', e.target.value)}
-              />
-            </div>
+            <DatePicker
+              id="new-boe-date"
+              label="BOE filing date"
+              required
+              size="sm"
+              value={form.boeDate}
+              onChange={(val) => update('boeDate', val)}
+            />
             <div className="sm:col-span-2">
               <label className={labelClass} htmlFor="new-cargo">
                 Cargo description <span className="text-[#852929]">*</span>
@@ -1227,19 +1223,14 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
                 onChange={(e) => setExBondBoeNumber(e.target.value)}
               />
             </div>
-            <div>
-              <label className={labelClass} htmlFor="removal-exbond-date">
-                Ex-bond BOE date <span className="text-[#852929]">*</span>
-              </label>
-              <input
-                id="removal-exbond-date"
-                type="date"
-                className={`${inputClass} font-mono`}
-                required
-                value={exBondBoeDate}
-                onChange={(e) => setExBondBoeDate(e.target.value)}
-              />
-            </div>
+            <DatePicker
+              id="removal-exbond-date"
+              label="Ex-bond BOE date"
+              required
+              size="sm"
+              value={exBondBoeDate}
+              onChange={setExBondBoeDate}
+            />
             <div>
               <label className={labelClass} htmlFor="removal-ooc">
                 OOC number <span className="text-[#852929]">*</span>
@@ -1252,19 +1243,14 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
                 onChange={(e) => setOocNumber(e.target.value)}
               />
             </div>
-            <div>
-              <label className={labelClass} htmlFor="removal-ooc-date">
-                OOC date <span className="text-[#852929]">*</span>
-              </label>
-              <input
-                id="removal-ooc-date"
-                type="date"
-                className={`${inputClass} font-mono`}
-                required
-                value={oocDate}
-                onChange={(e) => setOocDate(e.target.value)}
-              />
-            </div>
+            <DatePicker
+              id="removal-ooc-date"
+              label="OOC date"
+              required
+              size="sm"
+              value={oocDate}
+              onChange={setOocDate}
+            />
             <div className="sm:col-span-2">
               <label className={labelClass} htmlFor="removal-challan">
                 Duty payment challan reference <span className="text-[#852929]">*</span>
@@ -1294,19 +1280,14 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
                 onChange={(e) => setShippingBillNumber(e.target.value)}
               />
             </div>
-            <div>
-              <label className={labelClass} htmlFor="removal-sb-date">
-                Shipping bill date <span className="text-[#852929]">*</span>
-              </label>
-              <input
-                id="removal-sb-date"
-                type="date"
-                className={`${inputClass} font-mono`}
-                required
-                value={shippingBillDate}
-                onChange={(e) => setShippingBillDate(e.target.value)}
-              />
-            </div>
+            <DatePicker
+              id="removal-sb-date"
+              label="Shipping bill date"
+              required
+              size="sm"
+              value={shippingBillDate}
+              onChange={setShippingBillDate}
+            />
             <div>
               <label className={labelClass} htmlFor="removal-leo">
                 LEO number <span className="text-[#852929]">*</span>
@@ -1319,19 +1300,14 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
                 onChange={(e) => setLeoNumber(e.target.value)}
               />
             </div>
-            <div>
-              <label className={labelClass} htmlFor="removal-leo-date">
-                LEO date <span className="text-[#852929]">*</span>
-              </label>
-              <input
-                id="removal-leo-date"
-                type="date"
-                className={`${inputClass} font-mono`}
-                required
-                value={leoDate}
-                onChange={(e) => setLeoDate(e.target.value)}
-              />
-            </div>
+            <DatePicker
+              id="removal-leo-date"
+              label="LEO date"
+              required
+              size="sm"
+              value={leoDate}
+              onChange={setLeoDate}
+            />
             <div>
               <label className={labelClass} htmlFor="removal-s69">
                 Section 69 order reference <span className="text-[#852929]">*</span>

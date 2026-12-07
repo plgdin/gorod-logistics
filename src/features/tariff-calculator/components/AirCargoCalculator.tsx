@@ -11,6 +11,7 @@ import {
 import { TARIFFS } from '../../../data/tariffs';
 import { calculateAirCargoTariff, formatINR } from '../calculations';
 import { AirCargoCalculationInput } from '../types';
+import { SelectDropdown } from '../../../components/ui/SelectDropdown';
 
 interface AirCargoCalculatorProps {
   className?: string;
@@ -155,24 +156,26 @@ export const AirCargoCalculator: React.FC<AirCargoCalculatorProps> = () => {
                     const val = parseInt(e.target.value, 10);
                     setInput((prev) => ({ ...prev, durationValue: isNaN(val) ? 0 : Math.max(0, val) }));
                   }}
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-slate-900 font-medium focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition-all"
+                  className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[#191919] font-medium focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-all"
                   placeholder="e.g. 8"
                 />
               </div>
               <div className="col-span-5">
-                <select
+                <SelectDropdown
+                  ariaLabel="Duration unit"
                   value={input.durationUnit}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     setInput((prev) => ({
                       ...prev,
-                      durationUnit: e.target.value as 'days' | 'weeks',
+                      durationUnit: val as 'days' | 'weeks',
                     }))
                   }
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition-all"
-                >
-                  <option value="days">Days</option>
-                  <option value="weeks">Weeks</option>
-                </select>
+                  options={[
+                    { value: 'days', label: 'Days' },
+                    { value: 'weeks', label: 'Weeks' },
+                  ]}
+                  searchable={false}
+                />
               </div>
             </div>
 
