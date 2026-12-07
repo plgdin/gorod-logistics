@@ -70,17 +70,17 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={`flex max-h-[calc(100vh-2rem)] w-full ${WIDTH_CLASSES[width]} flex-col overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white text-[#191919] shadow-[0_18px_50px_rgba(25,25,25,0.18)]`}
+        className={`flex max-h-[calc(100vh-2rem)] w-full ${WIDTH_CLASSES[width]} flex-col overflow-hidden rounded-[14px] border border-[#D8D8D8] bg-white text-[#191919] shadow-[0_18px_50px_rgba(25,25,25,0.18)]`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#D8D8D8] bg-white px-6 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id={titleId} className="text-lg font-semibold text-[#191919]">
+              <h2 id={titleId} className="font-headline text-[22px] sm:text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#191919]">
                 {title}
               </h2>
             </div>
             {description && (
-              <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-[#5A5A5A]">
+              <p id={descriptionId} className="mt-1 text-[15px] leading-[1.58] text-[#5A5A5A]">
                 {description}
               </p>
             )}
@@ -90,7 +90,7 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-[4px] border border-transparent p-1.5 text-[#5A5A5A] transition-colors hover:border-[#D8D8D8] hover:bg-[#F2F2F2] hover:text-[#191919] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]"
+            className="rounded-[9px] border border-transparent p-2 text-[#5A5A5A] transition-colors hover:border-[#D8D8D8] hover:bg-[#F2F2F2] hover:text-[#191919] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#191919]"
           >
             <X className="h-4 w-4" />
           </button>

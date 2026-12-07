@@ -214,14 +214,14 @@ export function SelectDropdown<T extends string = string>({
     }
   };
 
-  const heightClass = size === 'sm' ? 'h-10 px-3.5 text-sm' : 'h-11 px-3.5 text-sm';
+  const heightClass = size === 'sm' ? 'h-10 px-3.5 text-[14px]' : 'h-[52px] px-4 text-[15px]';
 
   return (
     <div className={`relative ${className}`}>
       {label && (
         <label
           htmlFor={triggerId}
-          className="mb-1.5 block text-xs font-semibold text-[#5A5A5A]"
+          className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]"
         >
           {label} {required && <span className="text-[#852929]">*</span>}
         </label>
@@ -239,14 +239,14 @@ export function SelectDropdown<T extends string = string>({
         disabled={disabled}
         onClick={() => !disabled && setOpen((prev) => !prev)}
         onKeyDown={handleKeyDown}
-        className={`flex w-full items-center justify-between gap-2 rounded-[4px] border text-left transition-colors focus:outline-none ${heightClass} ${
+        className={`flex w-full items-center justify-between gap-2 rounded-[9px] border text-left transition-colors focus:outline-none ${heightClass} ${
           disabled
             ? 'cursor-not-allowed border-[#D8D8D8] bg-[#F2F2F2] text-[#5A5A5A]'
             : error
               ? 'border-[#852929] bg-[#F4E9E9]/30 text-[#191919] focus-visible:ring-2 focus-visible:ring-[#852929]'
               : open
-                ? 'border-[#191919] bg-white text-[#191919] ring-2 ring-[#191919] ring-offset-1'
-                : 'border-[#C1C1C1] bg-white text-[#191919] hover:border-[#191919] focus-visible:border-[#191919] focus-visible:ring-2 focus-visible:ring-[#191919] focus-visible:ring-offset-1'
+                ? 'border-[#852929] bg-white text-[#191919] ring-2 ring-[#852929]/25'
+                : 'border-[#D8D8D8] bg-[#F8F8F8] text-[#191919] hover:border-[#191919] focus-visible:border-[#852929] focus-visible:ring-2 focus-visible:ring-[#852929]/25'
         }`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -294,7 +294,7 @@ export function SelectDropdown<T extends string = string>({
               transform: menuPosition.openUpward ? 'translateY(-100%)' : 'none',
             }}
             onKeyDown={handleKeyDown}
-            className="z-[100] overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white text-[#191919] shadow-[0_18px_50px_rgba(25,25,25,0.18)]"
+            className="z-[100] overflow-hidden rounded-[10px] border border-[#D8D8D8] bg-white text-[#191919] shadow-[0_18px_50px_rgba(25,25,25,0.18)]"
           >
             {enableSearch && (
               <div className="flex items-center gap-2 border-b border-[#D8D8D8] bg-[#F2F2F2]/60 px-2.5 py-2">
@@ -345,11 +345,11 @@ export function SelectDropdown<T extends string = string>({
                       aria-disabled={option.disabled}
                       onMouseEnter={() => !option.disabled && setActiveIndex(index)}
                       onClick={() => handleSelect(option)}
-                      className={`flex cursor-pointer items-start justify-between gap-2.5 rounded-[4px] px-3 py-2.5 text-sm transition-colors ${
+                      className={`flex cursor-pointer items-start justify-between gap-2.5 rounded-[9px] px-3 py-2.5 text-[14px] transition-colors ${
                         option.disabled
                           ? 'cursor-not-allowed text-[#C1C1C1]'
                           : isSelected
-                            ? 'bg-[#191919] text-white'
+                            ? 'bg-[#852929] text-white'
                             : isHighlighted
                               ? 'bg-[#F2F2F2] text-[#191919]'
                               : 'text-[#191919] hover:bg-[#F2F2F2]'
@@ -379,7 +379,7 @@ export function SelectDropdown<T extends string = string>({
                         {option.description && (
                           <div
                             className={`mt-0.5 text-xs leading-snug ${
-                              isSelected ? 'text-[#C1C1C1]' : 'text-[#5A5A5A]'
+                              isSelected ? 'text-white/80' : 'text-[#5A5A5A]'
                             }`}
                           >
                             {option.description}

@@ -105,8 +105,8 @@ export const AccessGuidePanel: React.FC<AccessGuidePanelProps> = ({ currentRole 
     <div className="space-y-6 p-5 text-xs">
       {/* Routes */}
       <div className="space-y-2.5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <BookOpen className="h-4 w-4 text-[#0c323b]" />
+        <h2 className="flex items-center gap-2 text-sm font-bold text-[#191919]">
+          <BookOpen className="h-4 w-4 text-[#852929]" />
           <span>1. How to Access Every Module</span>
         </h2>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -114,17 +114,17 @@ export const AccessGuidePanel: React.FC<AccessGuidePanelProps> = ({ currentRole 
             <Link
               key={r.path}
               to={r.path}
-              className="group flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-3 transition-colors hover:border-[#0c323b]"
+              className="group flex flex-col justify-between rounded-[11px] border border-[#D8D8D8] bg-white p-3 transition-colors hover:border-[#852929]"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 group-hover:text-[#0c323b]">
+                  <span className="font-bold text-[#191919] group-hover:text-[#852929]">
                     {r.name}
                   </span>
-                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                  <ExternalLink className="h-3.5 w-3.5 text-[#5A5A5A]" />
                 </div>
                 <div className="mt-0.5 font-mono text-[10px] text-[#852929]">{r.path}</div>
-                <p className="mt-1 text-[11px] text-slate-600">{r.desc}</p>
+                <p className="mt-1 text-[11px] text-[#5A5A5A]">{r.desc}</p>
               </div>
             </Link>
           ))}
@@ -151,7 +151,7 @@ export const AccessGuidePanel: React.FC<AccessGuidePanelProps> = ({ currentRole 
               {WORKFLOW_STEPS.map((s) => (
                 <tr key={s.step} className="hover:bg-slate-50">
                   <td className="px-3 py-2 font-semibold text-slate-900">{s.step}</td>
-                  <td className="px-3 py-2 font-mono text-[11px] text-[#0c323b]">{s.who}</td>
+                  <td className="px-3 py-2 font-mono text-[11px] text-[#852929]">{s.who}</td>
                   <td className="px-3 py-2 font-mono text-[11px] text-slate-700">{s.where}</td>
                   <td className="px-3 py-2 text-[11px] text-slate-600">{s.rule}</td>
                 </tr>
@@ -173,19 +173,19 @@ export const AccessGuidePanel: React.FC<AccessGuidePanelProps> = ({ currentRole 
             return (
               <div
                 key={item.roleId}
-                className={`rounded-lg border p-3 ${
-                  active ? 'border-[#0c323b] bg-slate-50 ring-1 ring-[#0c323b]/20' : 'border-slate-200 bg-white'
+                className={`rounded-[11px] border p-3 ${
+                  active ? 'border-[#852929] bg-[#F4E9E9]/50 ring-1 ring-[#852929]/20' : 'border-[#D8D8D8] bg-white'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{item.title}</span>
+                  <span className="font-bold text-[#191919]">{item.title}</span>
                   {active && (
-                    <span className="rounded bg-[#0c323b] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="rounded-[4px] bg-[#852929] px-2 py-0.5 text-[10px] font-semibold text-white">
                       Your Role
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{item.access}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#5A5A5A]">{item.access}</p>
               </div>
             );
           })}
@@ -195,8 +195,8 @@ export const AccessGuidePanel: React.FC<AccessGuidePanelProps> = ({ currentRole 
       {/* Hardware & DB Setup */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-          <div className="flex items-center gap-2 font-bold text-slate-900">
-            <Scale className="h-4 w-4 text-[#0c323b]" />
+          <div className="flex items-center gap-2 font-bold text-[#191919]">
+            <Scale className="h-4 w-4 text-[#852929]" />
             <span>Bluetooth Scale Bridge (Local Windows PC)</span>
           </div>
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] text-slate-700">

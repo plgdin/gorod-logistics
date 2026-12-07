@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import {
@@ -13,7 +13,23 @@ import {
 } from 'lucide-react';
 import { SEO } from '../components/ui/SEO';
 import { PageHeader } from '../components/ui/PageHeader';
+import { SelectDropdown, type SelectOption } from '../components/ui/SelectDropdown';
 import { formatINR } from '../features/tariff-calculator/calculations';
+
+const CARGO_TYPE_OPTIONS: Array<SelectOption<'air' | 'sea' | 'general'>> = [
+  { value: 'air', label: 'Air Cargo Consignment', badge: 'AIR' },
+  { value: 'sea', label: 'Sea Freight (20ft / 40ft / LCL)', badge: 'SEA' },
+  { value: 'general', label: 'General Bonded Warehousing Enquiry', badge: 'GEN' },
+];
+
+const SERVICE_SCOPE_OPTIONS: Array<SelectOption<string>> = [
+  { value: 'Customs Bonded Storage', label: 'Customs Bonded Storage' },
+  { value: 'Inward & Outward Handling (3 MT Forklift)', label: 'Inward & Outward Handling (3 MT Forklift)' },
+  { value: 'Part-Delivery Clearance', label: 'Part-Delivery Clearance' },
+  { value: 'Bonding & Debonding Formalities', label: 'Bonding & Debonding Formalities' },
+  { value: 'Comprehensive Package (Intake, Storage, Handover)', label: 'Comprehensive Package (Intake, Storage, Handover)' },
+  { value: 'Special Cargo (Hazardous / Temperature / Valuable)', label: 'Special Cargo (+30% Surcharge)', badge: '+30%' },
+];
 
 const enquirySchema = z.object({
   fullName: z.string().min(2, 'Please enter your full name (at least 2 characters)'),
@@ -45,6 +61,7 @@ export const ContactPage: React.FC = () => {
   const defaultMetric = initialWeight ? `${initialWeight} kg` : initialArea ? `${initialArea} m²` : '';
 
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -56,7 +73,7 @@ export const ContactPage: React.FC = () => {
       email: '',
       phone: '',
       cargoType: initialCargoType,
-      requiredService: initialCargoType === 'air' ? 'Air Cargo Bonded Storage' : initialCargoType === 'sea' ? 'Covered Sea Freight Storage' : 'Bonded Warehousing Consultation',
+      requiredService: 'Customs Bonded Storage',
       cargoMetric: defaultMetric,
       storageDuration: initialDuration || '',
       message: initialEstimate ? `Estimated published tariff quote: ${formatINR(Number(initialEstimate))}. Please confirm space allocation and proforma formalities.` : '',
@@ -87,46 +104,46 @@ export const ContactPage: React.FC = () => {
         ]}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="max-w-[1440px] mx-auto px-[clamp(20px,4.5vw,64px)] py-[clamp(40px,5vw,72px)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Contact Details & Operational Information */}
-          <div className="lg:col-span-5 space-y-8">
+          <div className="lg:col-span-5 space-y-6">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-blue-600 block mb-1">
-                Facility &amp; Coordination
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] block mb-2">
+                01 / FACILITY &amp; COORDINATION
               </span>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+              <h2 className="font-headline text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#191919]">
                 Gorod Logistics Operations
               </h2>
-              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              <p className="text-[15px] text-[#5A5A5A] mt-2 leading-[1.58]">
                 Operating under Indian Customs regulations, our warehouse reception coordinates bonded cargo admissions, destuffing, and customs release handovers.
               </p>
             </div>
 
             {/* Verified Address & Details */}
-            <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div className="bg-white rounded-[14px] border border-[#D8D8D8] p-6 space-y-5">
               <div className="flex items-start gap-3.5">
-                <div className="p-2.5 bg-blue-50 text-blue-600 rounded-lg shrink-0 mt-0.5">
+                <div className="p-2.5 bg-[#F4E9E9] text-[#852929] rounded-[9px] shrink-0 mt-0.5">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-slate-900">Customs-Bonded Warehouse Location</div>
-                  <div className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  <div className="font-bold text-[15px] text-[#191919]">Customs-Bonded Warehouse Location</div>
+                  <div className="text-xs text-[#5A5A5A] mt-1 leading-relaxed">
                     Thiruvananthapuram, Kerala, India
-                    <span className="block text-slate-400 mt-0.5">
+                    <span className="block text-[#5A5A5A]/80 mt-0.5">
                       [Official street address &amp; customs bond station code issued to accredited consignees upon documentation review]
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5 pt-3 border-t border-slate-100">
-                <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg shrink-0 mt-0.5">
+              <div className="flex items-start gap-3.5 pt-4 border-t border-[#D8D8D8]">
+                <div className="p-2.5 bg-[#F2F2F2] text-[#191919] rounded-[9px] shrink-0 mt-0.5">
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-slate-900">Operating Schedule</div>
-                  <div className="text-xs text-slate-600 mt-1 space-y-0.5">
+                  <div className="font-bold text-[15px] text-[#191919]">Operating Schedule</div>
+                  <div className="text-xs text-[#5A5A5A] mt-1 space-y-0.5">
                     <div>Warehouse Staging: Monday – Saturday (09:00 – 18:00 IST)</div>
                     <div>Customs Clearance &amp; Escorts: Subject to Customs Officer Attendance</div>
                     <div>Round-the-clock physical security &amp; bonded perimeter controls</div>
@@ -134,13 +151,13 @@ export const ContactPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-start gap-3.5 pt-3 border-t border-slate-100">
-                <div className="p-2.5 bg-amber-50 text-amber-600 rounded-lg shrink-0 mt-0.5">
+              <div className="flex items-start gap-3.5 pt-4 border-t border-[#D8D8D8]">
+                <div className="p-2.5 bg-[#F4E9E9] text-[#852929] rounded-[9px] shrink-0 mt-0.5">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-slate-900">Regulatory Compliance</div>
-                  <div className="text-xs text-slate-600 mt-1">
+                  <div className="font-bold text-[15px] text-[#191919]">Regulatory Compliance</div>
+                  <div className="text-xs text-[#5A5A5A] mt-1">
                     Customs Act 1962 &bull; Central Board of Indirect Taxes and Customs (CBIC) Public Bonded Warehouse Regulations.
                   </div>
                 </div>
@@ -149,9 +166,9 @@ export const ContactPage: React.FC = () => {
 
             {/* Initial Estimate Banner if referred from calculator */}
             {initialEstimate && (
-              <div className="bg-blue-50 rounded-xl border border-blue-200 p-5 space-y-2 text-xs text-blue-900">
-                <div className="font-bold flex items-center gap-1.5 text-blue-950">
-                  <Info className="w-4 h-4 text-blue-600" />
+              <div className="bg-[#F4E9E9] rounded-[11px] border border-[#852929]/30 p-5 space-y-2 text-xs text-[#191919]">
+                <div className="font-bold flex items-center gap-1.5 text-[#852929]">
+                  <Info className="w-4 h-4 text-[#852929]" />
                   <span>Calculator Reference Attached</span>
                 </div>
                 <p>
@@ -163,30 +180,26 @@ export const ContactPage: React.FC = () => {
 
           {/* Form Column */}
           <div className="lg:col-span-7">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+            <div className="bg-white rounded-[14px] border border-[#D8D8D8] shadow-[0_20px_50px_rgba(25,25,25,0.06)] p-[clamp(22px,2.6vw,32px)]">
               {isSubmitted && submittedData ? (
                 <div className="py-8 space-y-6 text-center">
-                  <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                  <div className="w-16 h-16 bg-[#F4E9E9] text-[#852929] rounded-full flex items-center justify-center mx-auto">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-2xl font-bold text-slate-900">Enquiry Submitted Successfully</h3>
-                    <p className="text-sm text-slate-600 max-w-md mx-auto">
-                      Thank you, <strong className="text-slate-900">{submittedData.fullName}</strong>. Your enquiry for <strong className="text-slate-900">{submittedData.companyName}</strong> regarding {submittedData.cargoType.toUpperCase()} cargo has been logged.
+                    <h3 className="font-headline text-[26px] font-extrabold text-[#191919]">Enquiry Submitted Successfully</h3>
+                    <p className="text-[15px] text-[#5A5A5A] max-w-md mx-auto">
+                      Thank you, <strong className="text-[#191919]">{submittedData.fullName}</strong>. Your enquiry for <strong className="text-[#191919]">{submittedData.companyName}</strong> regarding {submittedData.cargoType.toUpperCase()} cargo has been logged.
                     </p>
                   </div>
 
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-left text-xs text-slate-600 space-y-1 max-w-md mx-auto">
-                    <div className="font-semibold text-slate-900">Enquiry Summary:</div>
+                  <div className="p-4 bg-[#F8F8F8] rounded-[11px] border border-[#D8D8D8] text-left text-xs text-[#5A5A5A] space-y-1 max-w-md mx-auto">
+                    <div className="font-bold text-[#191919]">Enquiry Summary:</div>
                     <div>&bull; Service: {submittedData.requiredService}</div>
                     <div>&bull; Weight / Metric: {submittedData.cargoMetric}</div>
                     <div>&bull; Storage Duration: {submittedData.storageDuration}</div>
                     <div>&bull; Contact Phone: {submittedData.phone}</div>
                     <div>&bull; Email: {submittedData.email}</div>
-                  </div>
-
-                  <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs text-left max-w-md mx-auto">
-                    <strong>Phase 1 Notice:</strong> This enquiry is currently stored locally in your active session. Once email integration (Phase 2) is activated, transmissions will dispatch proformas directly to client inboxes.
                   </div>
 
                   <button
@@ -195,7 +208,7 @@ export const ContactPage: React.FC = () => {
                       setIsSubmitted(false);
                       setSubmittedData(null);
                     }}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 transition-colors"
+                    className="inline-flex h-[52px] items-center gap-2 px-6 rounded-[9px] bg-[#852929] text-white font-bold text-[11px] uppercase tracking-[0.16em] hover:bg-[#6E2020] transition-colors"
                   >
                     Submit Another Consignment Enquiry
                   </button>
@@ -203,8 +216,13 @@ export const ContactPage: React.FC = () => {
               ) : (
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                   <div>
-                    <h3 className="text-xl font-bold text-slate-900">Consignment Quotation &amp; Space Request</h3>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] block mb-1.5">
+                      CONSIGNMENT DESK
+                    </span>
+                    <h3 className="font-headline text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#191919]">
+                      Consignment Quotation &amp; Space Request
+                    </h3>
+                    <p className="text-[15px] text-[#5A5A5A] mt-1">
                       Fill out your consignment metrics below for proforma evaluation.
                     </p>
                   </div>
@@ -212,34 +230,34 @@ export const ContactPage: React.FC = () => {
                   {/* Name and Company */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="fullName" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Full Name <span className="text-rose-500">*</span>
+                      <label htmlFor="fullName" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
+                        Full Name <span className="text-[#852929]">*</span>
                       </label>
                       <input
                         id="fullName"
                         type="text"
                         {...register('fullName')}
                         placeholder="e.g. Ramesh Menon"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+                        className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.fullName && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.fullName.message}</p>
+                        <p className="text-xs text-[#852929] mt-1">{errors.fullName.message}</p>
                       )}
                     </div>
 
                     <div>
-                      <label htmlFor="companyName" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Company / CB Agency <span className="text-rose-500">*</span>
+                      <label htmlFor="companyName" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
+                        Company / CB Agency <span className="text-[#852929]">*</span>
                       </label>
                       <input
                         id="companyName"
                         type="text"
                         {...register('companyName')}
                         placeholder="e.g. Kerala Freight Express Ltd"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+                        className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.companyName && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.companyName.message}</p>
+                        <p className="text-xs text-[#852929] mt-1">{errors.companyName.message}</p>
                       )}
                     </div>
                   </div>
@@ -247,118 +265,111 @@ export const ContactPage: React.FC = () => {
                   {/* Email and Phone */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="email" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Official Email <span className="text-rose-500">*</span>
+                      <label htmlFor="email" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
+                        Official Email <span className="text-[#852929]">*</span>
                       </label>
                       <input
                         id="email"
                         type="email"
                         {...register('email')}
                         placeholder="operations@company.com"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+                        className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.email && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.email.message}</p>
+                        <p className="text-xs text-[#852929] mt-1">{errors.email.message}</p>
                       )}
                     </div>
 
                     <div>
-                      <label htmlFor="phone" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Phone / Mobile <span className="text-rose-500">*</span>
+                      <label htmlFor="phone" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
+                        Phone / Mobile <span className="text-[#852929]">*</span>
                       </label>
                       <input
                         id="phone"
                         type="tel"
                         {...register('phone')}
                         placeholder="+91 98765 43210"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+                        className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.phone && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.phone.message}</p>
+                        <p className="text-xs text-[#852929] mt-1">{errors.phone.message}</p>
                       )}
                     </div>
                   </div>
 
                   {/* Cargo Classification & Service */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="cargoType" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Cargo Classification <span className="text-rose-500">*</span>
-                      </label>
-                      <select
-                        id="cargoType"
-                        {...register('cargoType')}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
-                      >
-                        <option value="air">Air Cargo Consignment</option>
-                        <option value="sea">Sea Freight (20ft / 40ft / LCL)</option>
-                        <option value="general">General Bonded Warehousing Enquiry</option>
-                      </select>
-                      {errors.cargoType && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.cargoType.message}</p>
+                    <Controller
+                      control={control}
+                      name="cargoType"
+                      render={({ field }) => (
+                        <SelectDropdown
+                          id="cargoType"
+                          label="Cargo Classification"
+                          required
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={CARGO_TYPE_OPTIONS}
+                          error={errors.cargoType?.message}
+                        />
                       )}
-                    </div>
+                    />
 
-                    <div>
-                      <label htmlFor="requiredService" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Required Service Scope <span className="text-rose-500">*</span>
-                      </label>
-                      <select
-                        id="requiredService"
-                        {...register('requiredService')}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
-                      >
-                        <option value="Customs Bonded Storage">Customs Bonded Storage</option>
-                        <option value="Inward & Outward Handling (3 MT Forklift)">Inward &amp; Outward Handling (3 MT Forklift)</option>
-                        <option value="Part-Delivery Clearance">Part-Delivery Clearance</option>
-                        <option value="Bonding & Debonding Formalities">Bonding &amp; Debonding Formalities</option>
-                        <option value="Comprehensive Package (Intake, Storage, Handover)">Comprehensive Package (Intake, Storage, Handover)</option>
-                        <option value="Special Cargo (Hazardous / Temperature / Valuable)">Special Cargo (+30% Surcharge)</option>
-                      </select>
-                      {errors.requiredService && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.requiredService.message}</p>
+                    <Controller
+                      control={control}
+                      name="requiredService"
+                      render={({ field }) => (
+                        <SelectDropdown
+                          id="requiredService"
+                          label="Required Service Scope"
+                          required
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={SERVICE_SCOPE_OPTIONS}
+                          error={errors.requiredService?.message}
+                        />
                       )}
-                    </div>
+                    />
                   </div>
 
                   {/* Weight / Area & Duration */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="cargoMetric" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Cargo Weight (kg) or Area (m²) <span className="text-rose-500">*</span>
+                      <label htmlFor="cargoMetric" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
+                        Cargo Weight (kg) or Area (m²) <span className="text-[#852929]">*</span>
                       </label>
                       <input
                         id="cargoMetric"
                         type="text"
                         {...register('cargoMetric')}
                         placeholder="e.g. 500 kg or 25 m²"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+                        className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.cargoMetric && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.cargoMetric.message}</p>
+                        <p className="text-xs text-[#852929] mt-1">{errors.cargoMetric.message}</p>
                       )}
                     </div>
 
                     <div>
-                      <label htmlFor="storageDuration" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Expected Storage Duration <span className="text-rose-500">*</span>
+                      <label htmlFor="storageDuration" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
+                        Expected Storage Duration <span className="text-[#852929]">*</span>
                       </label>
                       <input
                         id="storageDuration"
                         type="text"
                         {...register('storageDuration')}
                         placeholder="e.g. 2 weeks (Air) / 4 weeks (Sea)"
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+                        className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.storageDuration && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.storageDuration.message}</p>
+                        <p className="text-xs text-[#852929] mt-1">{errors.storageDuration.message}</p>
                       )}
                     </div>
                   </div>
 
                   {/* Message */}
                   <div>
-                    <label htmlFor="message" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label htmlFor="message" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
                       Specific Instructions or Bill of Entry Details (Optional)
                     </label>
                     <textarea
@@ -366,10 +377,10 @@ export const ContactPage: React.FC = () => {
                       rows={3}
                       {...register('message')}
                       placeholder="Include into-bond BOE status, commodity description, special pallet dimensions, or customs examination timing..."
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none"
+                      className="w-full px-4 py-3 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                     ></textarea>
                     {errors.message && (
-                      <p className="text-xs text-rose-600 mt-1">{errors.message.message}</p>
+                      <p className="text-xs text-[#852929] mt-1">{errors.message.message}</p>
                     )}
                   </div>
 
@@ -377,14 +388,14 @@ export const ContactPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-sm transition-colors shadow-sm"
+                    className="w-full h-[52px] inline-flex items-center justify-center gap-2 px-6 rounded-[9px] bg-[#852929] hover:bg-[#6E2020] disabled:opacity-50 text-white font-bold text-[11px] uppercase tracking-[0.16em] transition-colors"
                   >
                     <Send className="w-4 h-4" />
                     <span>{isSubmitting ? 'Verifying Enquiry...' : 'Submit Consignment Enquiry'}</span>
                   </button>
 
-                  <div className="text-[11px] text-slate-400 text-center">
-                    Submission processes locally in Phase 1 demo mode. Official proforma agreements are executed directly with Gorod Logistics customs desk.
+                  <div className="text-[11px] text-[#5A5A5A] text-center">
+                    Official proforma agreements are executed directly with Gorod Logistics customs desk.
                   </div>
                 </form>
               )}
