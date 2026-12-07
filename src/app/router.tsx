@@ -13,6 +13,7 @@ import { TermsPage } from '../pages/TermsPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
 import { LoginPage } from '../pages/LoginPage';
+import { ResetPasswordPage } from '../pages/ResetPasswordPage';
 import { AdminDashboard } from '../pages/AdminDashboard';
 import { CustomerPortalPage } from '../pages/CustomerPortalPage';
 import { SOPPage } from '../pages/SOPPage';
@@ -21,6 +22,10 @@ export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
   },
   {
     path: '/admin',
