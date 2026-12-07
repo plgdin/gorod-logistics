@@ -109,6 +109,14 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
     city: 'Thiruvananthapuram',
     boeNumber: '',
     boeDate: todayIso(),
+    bondNumber: '',
+    portCode: '',
+    warehouseCode: '',
+    chaName: '',
+    igmNumber: '',
+    mawbNumber: '',
+    invoiceNumber: '',
+    assessableValueInr: '',
     cargoDesc: '',
     packages: '1',
     declaredWeightKg: '',
@@ -136,8 +144,18 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
         ...prev,
         customerName: extracted.customerName || prev.customerName,
         iecCode: extracted.iecCode || prev.iecCode,
+        addressLine: extracted.addressLine || prev.addressLine,
+        city: extracted.city || prev.city,
         boeNumber: extracted.boeNumber || prev.boeNumber,
         boeDate: extracted.boeDate || prev.boeDate,
+        bondNumber: extracted.bondNumber || prev.bondNumber,
+        portCode: extracted.portCode || prev.portCode,
+        warehouseCode: extracted.warehouseCode || prev.warehouseCode,
+        chaName: extracted.chaName || prev.chaName,
+        igmNumber: extracted.igmNumber || prev.igmNumber,
+        mawbNumber: extracted.mawbNumber || prev.mawbNumber,
+        invoiceNumber: extracted.invoiceNumber || prev.invoiceNumber,
+        assessableValueInr: extracted.assessableValueInr || prev.assessableValueInr,
         cargoDesc: extracted.cargoDesc || prev.cargoDesc,
         packages: extracted.packages ? String(extracted.packages) : prev.packages,
         declaredWeightKg: extracted.declaredWeightKg
@@ -189,6 +207,8 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
         city: form.city,
         boeNumber: form.boeNumber,
         boeDate: form.boeDate,
+        bondNumber: form.bondNumber,
+        portCode: form.portCode,
         cargoDesc: form.cargoDesc,
         packages,
         declaredWeightKg: weight,
@@ -395,6 +415,94 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
                 required
                 value={form.declaredWeightKg}
                 onChange={(e) => update('declaredWeightKg', e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/40 p-4">
+          <div className="text-sm font-semibold text-[#191919]">
+            3. Bond, Port &amp; Customs Details (Optional / PDF Pre-Fill)
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className={labelClass} htmlFor="new-bond">
+                Bond number
+              </label>
+              <input
+                id="new-bond"
+                className={`${inputClass} font-mono`}
+                value={form.bondNumber}
+                onChange={(e) => update('bondNumber', e.target.value)}
+                placeholder="2002625674"
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-port">
+                Port code
+              </label>
+              <input
+                id="new-port"
+                className={`${inputClass} font-mono uppercase`}
+                value={form.portCode}
+                onChange={(e) => update('portCode', e.target.value)}
+                placeholder="INTRV4"
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-wh-code">
+                Warehouse code
+              </label>
+              <input
+                id="new-wh-code"
+                className={`${inputClass} font-mono uppercase`}
+                value={form.warehouseCode}
+                onChange={(e) => update('warehouseCode', e.target.value)}
+                placeholder="TRV1U001"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="new-cha">
+                Customs broker (CHA)
+              </label>
+              <input
+                id="new-cha"
+                className={inputClass}
+                value={form.chaName}
+                onChange={(e) => update('chaName', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-mawb">
+                MAWB / IGM ref
+              </label>
+              <input
+                id="new-mawb"
+                className={`${inputClass} font-mono`}
+                value={form.mawbNumber || form.igmNumber}
+                onChange={(e) => update('mawbNumber', e.target.value)}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass} htmlFor="new-invoice">
+                Invoice no. &amp; value
+              </label>
+              <input
+                id="new-invoice"
+                className={inputClass}
+                value={form.invoiceNumber}
+                onChange={(e) => update('invoiceNumber', e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="new-assess-val">
+                Assessable value (INR)
+              </label>
+              <input
+                id="new-assess-val"
+                className={`${inputClass} font-mono`}
+                value={form.assessableValueInr}
+                onChange={(e) => update('assessableValueInr', e.target.value)}
               />
             </div>
           </div>

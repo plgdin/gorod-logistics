@@ -458,6 +458,8 @@ export interface CreateJobInput {
   city: string;
   boeNumber: string;
   boeDate: string;
+  bondNumber?: string;
+  portCode?: string;
   cargoDesc: string;
   packages: number;
   declaredWeightKg: number;
@@ -482,7 +484,15 @@ export async function createInwardJob(input: CreateJobInput): Promise<string> {
   const mappedError = errorFrom(error, 'Could not create the job.');
   if (mappedError) throw mappedError;
 
-  return data as string;
+  const jobId = data as string;
+  const patch: Record<string, string> = {};
+  if (input.bondNumber?.trim()) patch.bond_number = input.bondNumber.trim();
+  if (input.portCode?.trim()) patch.port_code = input.portCode.trim().toUpperCase();
+  if (Object.keys(patch).length > 0) {
+    await supabase.from('jobs').update(patch).eq('id', jobId);
+  }
+
+  return jobId;
 }
 
 export interface WeighmentInput {
@@ -1546,3 +1556,134 @@ export async function fileMonthlyReturn(
 }
 
 export const WEIGHT_THRESHOLD_KG = CBW_DETAILS.weightThresholdKg;
+
+// ---------------------------------------------------------------------------
+// Customer Portal APIs (/portal)
+// ---------------------------------------------------------------------------
+
+export async function fetchCustomerJobs(): Promise<DashboardJob[]> {
+  const { data, error } = await supabase.rpc('customer_get_my_jobs');
+  const mappedError = errorFrom(error, 'Could not load your consignments.');
+  if (mappedError) throw mappedError;
+  return ((data ?? []) as DashboardJobRow[]).map(mapRow);
+}
+
+export interface CustomerBookingInput {
+  customerName: string;
+  iecCode: string;
+  contactPerson: string;
+  contactEmail: string;
+  contactPhone: string;
+  addressLine: string;
+  city: string;
+  boeNumber: string;
+  boeDate: string;
+  cargoDesc: string;
+  packages: number;
+  declaredWeightKg: number;
+  inwardEta?: string;
+  bondNumber?: string;
+  portCode?: string;
+}
+
+export async function submitCustomerBooking(
+  input: CustomerBookingInput
+): Promise<string> {
+  const { data, error } = await supabase.rpc('customer_create_booking', {
+    p_customer_name: input.customerName.trim(),
+    p_iec_code: input.iecCode.trim().toUpperCase(),
+    p_contact_person: input.contactPerson.trim(),
+    p_contact_email: input.contactEmail.trim(),
+    p_contact_phone: input.contactPhone.trim(),
+    p_address_line: input.addressLine.trim(),
+    p_city: input.city.trim(),
+    p_boe_number: input.boeNumber.trim(),
+    p_boe_date: input.boeDate,
+    p_cargo_description: input.cargoDesc.trim(),
+    p_package_count: Number(input.packages),
+    p_declared_weight: Number(input.declaredWeightKg),
+    p_inward_eta: input.inwardEta || null,
+    p_bond_number: input.bondNumber?.trim() || null,
+    p_port_code: input.portCode?.trim().toUpperCase() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not submit storage booking.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+export async function submitCustomerEta(
+  jobId: string,
+  etaIso: string,
+  notes?: string
+): Promise<void> {
+  const { error } = await supabase.rpc('customer_set_eta', {
+    p_job_id: jobId,
+    p_eta: etaIso,
+    p_notes: notes?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not update ETA.');
+  if (mappedError) throw mappedError;
+}
+
+export interface CustomerRemovalInput {
+  jobId: string;
+  removalType: RemovalType;
+  requestedPackageCount: number;
+  requestedWeightKg: number;
+  requestedEtd?: string;
+  destinationDetails?: string;
+  notes?: string;
+}
+
+export async function submitCustomerRemoval(
+  input: CustomerRemovalInput
+): Promise<string> {
+  const { data, error } = await supabase.rpc('customer_request_removal', {
+    p_job_id: input.jobId,
+    p_removal_type: input.removalType,
+    p_requested_package_count: Number(input.requestedPackageCount),
+    p_requested_weight: Number(input.requestedWeightKg),
+    p_requested_etd: input.requestedEtd || null,
+    p_destination_details: input.destinationDetails?.trim() || null,
+    p_notes: input.notes?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not submit removal request.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}
+
+export interface CustomerHandlingInput {
+  jobId: string;
+  activityType:
+    | 'sec_64'
+    | 'govt_sampling'
+    | 'sec_61_extension'
+    | 'bank_guarantee'
+    | 'sec_68_relinquishment';
+  activityDate: string;
+  description: string;
+  purpose?: string;
+  requestedExtensionDate?: string;
+  relinquishQty?: number;
+  bgAmount?: number;
+  bgExpiry?: string;
+}
+
+export async function submitCustomerHandling(
+  input: CustomerHandlingInput
+): Promise<string> {
+  const { data, error } = await supabase.rpc('customer_request_handling', {
+    p_job_id: input.jobId,
+    p_activity_type: input.activityType,
+    p_activity_date: input.activityDate,
+    p_description: input.description.trim(),
+    p_purpose: input.purpose?.trim() || null,
+    p_requested_extension_date: input.requestedExtensionDate || null,
+    p_relinquish_qty: input.relinquishQty ?? null,
+    p_bg_amount: input.bgAmount ?? null,
+    p_bg_expiry: input.bgExpiry || null,
+  });
+  const mappedError = errorFrom(error, 'Could not submit handling request.');
+  if (mappedError) throw mappedError;
+  return data as string;
+}

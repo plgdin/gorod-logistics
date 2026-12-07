@@ -16,7 +16,8 @@ interface StaffManagementPanelProps {
 }
 
 const ROLE_OPTIONS: Array<SelectOption<UserRole>> = [
-  { value: 'warehouse_keeper', label: 'Warehouse Keeper (Admin)' },
+  { value: 'customer', label: 'Customer (Portal Access)' },
+  { value: 'warehouse_keeper', label: 'Warehouse Keeper (Main Admin)' },
   { value: 'admin_compliance', label: 'Admin Team' },
   { value: 'warehouse_manager', label: 'Warehouse Manager (Ops)' },
   { value: 'accounts_team', label: 'Accounts Team' },
@@ -107,7 +108,7 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
             <span>Staff Accounts &amp; Roles</span>
           </h2>
           <p className="mt-0.5 text-sm text-[#5A5A5A]">
-            Approve new staff accounts and assign their team role.
+            New signups start as Customer accounts. Reassign any account to Customer or a staff team role here.
           </p>
         </div>
 

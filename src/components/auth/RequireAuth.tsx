@@ -1,9 +1,15 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../../features/auth/AuthContext';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useAuth, type UserRole } from '../../features/auth/AuthContext';
 
-export const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+interface RequireAuthProps {
+  children: React.ReactNode;
+  allowedRoles?: UserRole[];
+}
+
+export const RequireAuth: React.FC<RequireAuthProps> = ({ children, allowedRoles }) => {
   const { currentUser, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -22,6 +28,14 @@ export const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children 
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (currentUser.role === 'customer' && location.pathname.startsWith('/admin')) {
+    return <Navigate to="/portal" replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
+    return <Navigate to={currentUser.role === 'customer' ? '/portal' : '/admin'} replace />;
   }
 
   return <>{children}</>;

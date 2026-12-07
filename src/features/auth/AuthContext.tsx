@@ -14,7 +14,8 @@ export type UserRole =
   | 'warehouse_manager'
   | 'security_team'
   | 'accounts_team'
-  | 'customs_bond_officer';
+  | 'customs_bond_officer'
+  | 'customer';
 
 export interface UserProfile {
   id: string;
@@ -34,6 +35,7 @@ const VALID_ROLES: ReadonlySet<UserRole> = new Set([
   'security_team',
   'accounts_team',
   'customs_bond_officer',
+  'customer',
 ]);
 
 function isUserRole(value: unknown): value is UserRole {

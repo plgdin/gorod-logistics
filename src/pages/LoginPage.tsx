@@ -30,7 +30,7 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (authMode === 'supabase' && currentUser) {
-      navigate('/admin', { replace: true });
+      navigate(currentUser.role === 'customer' ? '/portal' : '/admin', { replace: true });
     }
   }, [authMode, currentUser, navigate]);
 
@@ -47,7 +47,6 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       await login(emailInput, password);
-      navigate('/admin');
     } catch {
       // Handled via AuthContext `error`.
     } finally {
@@ -76,8 +75,8 @@ export const LoginPage: React.FC = () => {
       setPassword('');
       setRegisterNotice(
         res.needsEmailConfirmation
-          ? 'Account registered. Confirm your email link, then wait for the Warehouse Keeper to approve your account and assign your SOP role.'
-          : 'Account registered. Waiting for the Warehouse Keeper to approve your account and assign your SOP role before you can sign in.'
+          ? 'Account created with Customer Portal access. Confirm your email link, then sign in. (Warehouse Keeper can also assign staff roles anytime.)'
+          : 'Account created with Customer Portal access. You can sign in now, or wait for the Warehouse Keeper to assign a staff role.'
       );
       setTab('signin');
     } catch {
@@ -116,12 +115,12 @@ export const LoginPage: React.FC = () => {
         <div className="w-full max-w-md rounded-lg border border-white/10 bg-[#202020] p-7 shadow-xl sm:p-8">
           <div className="border-b border-white/10 pb-4">
             <h1 className="text-2xl font-bold tracking-tight text-white">
-              {tab === 'signin' ? 'Staff Sign In' : 'Register Staff Account'}
+              {tab === 'signin' ? 'Portal Sign In' : 'Create Account'}
             </h1>
             <p className="mt-1 text-sm text-[#a0a0a0]">
               {tab === 'signin'
-                ? 'Sign in to open the Operations Desk.'
-                : 'Create an account. The Warehouse Keeper will approve your role.'}
+                ? 'Sign in to open the Customer Portal or Operations Desk.'
+                : 'New accounts start with Customer Portal access. Warehouse Keeper can assign staff roles.'}
             </p>
           </div>
 

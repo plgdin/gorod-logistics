@@ -14,6 +14,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 
 import { LoginPage } from '../pages/LoginPage';
 import { AdminDashboard } from '../pages/AdminDashboard';
+import { CustomerPortalPage } from '../pages/CustomerPortalPage';
 import { SOPPage } from '../pages/SOPPage';
 
 export const router = createBrowserRouter([
@@ -26,6 +27,14 @@ export const router = createBrowserRouter([
     element: (
       <RequireAuth>
         <AdminDashboard />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/portal',
+    element: (
+      <RequireAuth>
+        <CustomerPortalPage />
       </RequireAuth>
     ),
   },

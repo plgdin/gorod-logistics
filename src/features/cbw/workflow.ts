@@ -145,6 +145,13 @@ export const ROLE_WORKSPACE_GUIDE: Record<
       'Consignments frozen due to weight variance exceeding threshold, awaiting Customs Bond Officer disposition.',
     emptyQueueHint: 'Zero active statutory weight holds await Customs Bond Officer disposition.',
   },
+  customer: {
+    postLabel: 'Customer · Importer / Consignee',
+    sopScope: 'Customer Portal: Cargo Status, Bookings, ETA, Removals & Handling Requests',
+    queueHeadline: 'Customer Consignments',
+    queueSubtitle: 'Track cargo status, submit bookings, update ETA, and request removals or handling.',
+    emptyQueueHint: 'No consignments found for your account.',
+  },
 };
 
 export function analyzeJobWorkflow(
