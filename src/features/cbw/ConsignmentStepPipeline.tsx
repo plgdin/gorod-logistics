@@ -20,6 +20,7 @@ import {
   type SopProcessStep,
 } from './workflow';
 import { ActivityLogsPanel } from './ActivityLogsPanel';
+import { OrderDocumentsAndExpensesPanel } from './OrderDocumentsAndExpensesPanel';
 import { JobWeighingHistory } from '../weighing/JobWeighingHistory';
 
 interface ConsignmentStepPipelineProps {
@@ -335,6 +336,13 @@ export const ConsignmentStepPipeline: React.FC<ConsignmentStepPipelineProps> = (
             />
           ))}
         </div>
+
+        <OrderDocumentsAndExpensesPanel
+          job={job}
+          currentRole={currentRole}
+          refreshKey={historyRefreshKey}
+          onSaved={onSaved}
+        />
 
         {(canViewWeighingAudit || canViewActivityLogs) && (
           <div className="mt-2 border-t border-[#D8D8D8] pt-3">

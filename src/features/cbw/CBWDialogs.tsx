@@ -29,6 +29,15 @@ import {
   formatKg,
   toDateTimeLocalValue,
 } from '../../lib/format';
+import {
+  persistOperationDocsAndExpenses,
+  StandardOperationDocsSection,
+  type OperationExpenseInputs,
+} from './StandardOperationDocsSection';
+import {
+  validateOperationDocumentation,
+  type StandardOperationDocsState,
+} from './orderExpenses';
 
 const inputClass =
   'h-11 w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#191919] focus:outline-none focus:ring-2 focus:ring-[#191919] focus:ring-offset-1 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
@@ -610,6 +619,27 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
   const [escortDesignation, setEscortDesignation] = useState('');
   const [conditionNotes, setConditionNotes] = useState('');
   const [checkpoints, setCheckpoints] = useState<Checkpoints>({ ...EMPTY_CHECKPOINTS });
+  const [opDocs, setOpDocs] = useState<StandardOperationDocsState>({
+    operation: 'unloading',
+    isSealed: true,
+    cargoFrontPath: '',
+    cargoRearPath: '',
+    cargoLeftPath: '',
+    cargoRightPath: '',
+    cargoExtraPath: '',
+    vehiclePhotoPath: '',
+    sealPhotoPath: '',
+    sealExceptionPath: '',
+    receiptPath: '',
+    labelPath: '',
+    unionBillPath: '',
+  });
+  const [opExpenses, setOpExpenses] = useState<OperationExpenseInputs>({
+    operationCharges: '',
+    unionLabourAmount: '',
+    otherCharges: '',
+    otherDescription: '',
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -666,6 +696,11 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
       setError('Complete all nine pre-unloading checks before recording the weighment.');
       return;
     }
+    const docError = validateOperationDocumentation(opDocs);
+    if (docError) {
+      setError(docError);
+      return;
+    }
 
     setBusy(true);
     try {
@@ -686,7 +721,8 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
         checkpoints,
         scaleReading: entryMode === 'manual' ? null : capturedScaleReading,
       });
-      onSaved('Weighment and telemetry recorded on the inward receipt.');
+      await persistOperationDocsAndExpenses(job.id, 'unloading', opDocs, opExpenses);
+      onSaved('Weighment, mandatory photos, receipts & expenses recorded.');
     } catch (submitError) {
       setError(errorText(submitError, 'Could not record the weighment.'));
     } finally {
@@ -912,6 +948,16 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
             ))}
           </div>
         </fieldset>
+
+        <StandardOperationDocsSection
+          jobId={job.id}
+          operation="unloading"
+          docs={opDocs}
+          onDocsChange={setOpDocs}
+          expenses={opExpenses}
+          onExpensesChange={setOpExpenses}
+          onError={setError}
+        />
 
         <DialogError message={error} />
         <FormActions
@@ -2174,6 +2220,27 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
   const [capturedReading, setCapturedReading] = useState<CapturedScaleReading | null>(null);
   const [entryMode, setEntryMode] = useState<WeightInputMode>('manual');
   const [conditionNotes, setConditionNotes] = useState('');
+  const [opDocs, setOpDocs] = useState<StandardOperationDocsState>({
+    operation: 'loading',
+    isSealed: true,
+    cargoFrontPath: '',
+    cargoRearPath: '',
+    cargoLeftPath: '',
+    cargoRightPath: '',
+    cargoExtraPath: '',
+    vehiclePhotoPath: '',
+    sealPhotoPath: '',
+    sealExceptionPath: '',
+    receiptPath: '',
+    labelPath: '',
+    unionBillPath: '',
+  });
+  const [opExpenses, setOpExpenses] = useState<OperationExpenseInputs>({
+    operationCharges: '',
+    unionLabourAmount: '',
+    otherCharges: '',
+    otherDescription: '',
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -2208,6 +2275,11 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
       setError('Capture a stable scale weight or enter verified delivery weight.');
       return;
     }
+    const docError = validateOperationDocumentation(opDocs);
+    if (docError) {
+      setError(docError);
+      return;
+    }
 
     setBusy(true);
     try {
@@ -2219,8 +2291,9 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
         purpose: job.deliveryZoneVerifiedAt ? 'reweigh' : 'initial',
         scaleReading: entryMode === 'manual' ? null : capturedReading,
       });
+      await persistOperationDocsAndExpenses(job.id, 'loading', opDocs, opExpenses);
       onSaved(
-        'Delivery-zone verification & scale weight recorded. Continue NDC, Outpass, and Gate-Out checks.'
+        'Delivery-zone verification, photos & expenses recorded. Continue NDC, Outpass, and Gate-Out checks.'
       );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not record outward delivery weighing.'));
@@ -2313,6 +2386,16 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
             />
           </div>
         </div>
+
+        <StandardOperationDocsSection
+          jobId={job.id}
+          operation="loading"
+          docs={opDocs}
+          onDocsChange={setOpDocs}
+          expenses={opExpenses}
+          onExpensesChange={setOpExpenses}
+          onError={setError}
+        />
 
         <DialogError message={error} />
         <FormActions

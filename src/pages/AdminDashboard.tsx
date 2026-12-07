@@ -65,7 +65,7 @@ type WorkspaceTab =
   | 'staff_roles'
   | 'roles';
 
-type QueueScope = 'my_queue' | 'all' | SopPipelineBucket;
+type QueueScope = 'my_queue' | 'assigned_to_me' | 'all' | SopPipelineBucket;
 
 type DialogState =
   | { kind: 'new_job' }
@@ -188,14 +188,16 @@ export const AdminDashboard: React.FC = () => {
       closed: 0,
     };
     let myQueue = 0;
+    let assignedToMe = 0;
 
     for (const item of enrichedJobs) {
       map[item.bucket] += 1;
       if (item.workflow.needsMyAction) myQueue += 1;
+      if (currentUser?.id && item.job.assignedTo === currentUser.id) assignedToMe += 1;
     }
 
-    return { ...map, myQueue, all: enrichedJobs.length };
-  }, [enrichedJobs]);
+    return { ...map, myQueue, assignedToMe, all: enrichedJobs.length };
+  }, [enrichedJobs, currentUser?.id]);
 
   const stageDropdownOptions = useMemo<Array<SelectOption<QueueScope>>>(
     () => [
@@ -226,6 +228,7 @@ export const AdminDashboard: React.FC = () => {
       }
 
       if (queueScope === 'my_queue') return workflow.needsMyAction;
+      if (queueScope === 'assigned_to_me') return Boolean(currentUser?.id && job.assignedTo === currentUser.id);
       if (queueScope === 'all') return true;
       return bucket === queueScope;
     });
@@ -240,7 +243,7 @@ export const AdminDashboard: React.FC = () => {
       }
       return 0;
     });
-  }, [enrichedJobs, queueScope, searchTerm]);
+  }, [enrichedJobs, queueScope, searchTerm, currentUser?.id]);
 
   const selectedJob = useMemo(() => {
     if (filteredJobs.length === 0) return null;
@@ -430,6 +433,19 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <span>My Queue</span>
                     <span className="tabular-nums">({bucketCounts.myQueue})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setQueueScope('assigned_to_me')}
+                    className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-[4px] px-3.5 text-sm font-semibold transition-colors ${
+                      queueScope === 'assigned_to_me'
+                        ? 'bg-[#191919] text-white'
+                        : 'border border-[#D8D8D8] bg-white text-[#191919] hover:bg-[#F2F2F2]'
+                    }`}
+                  >
+                    <span>Assigned</span>
+                    <span className="tabular-nums">({bucketCounts.assignedToMe})</span>
                   </button>
 
                   <button

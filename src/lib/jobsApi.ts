@@ -81,6 +81,12 @@ export interface DashboardJob {
   availableWeightKg?: number;
   handlingCount?: number;
   openRemovalCount?: number;
+  assignedTo?: string;
+  assignedToName?: string;
+  accountsVerificationStatus?: 'pending' | 'verified' | 'discrepancy';
+  accountsVerifiedAt?: string;
+  totalOrderExpense?: number;
+  documentCount?: number;
 }
 
 interface DashboardJobRow {
@@ -142,6 +148,12 @@ interface DashboardJobRow {
   available_weight_kg?: number | null;
   handling_count?: number | null;
   open_removal_count?: number | null;
+  assigned_to?: string | null;
+  assigned_to_name?: string | null;
+  accounts_verification_status?: 'pending' | 'verified' | 'discrepancy' | null;
+  accounts_verified_at?: string | null;
+  total_order_expense?: number | null;
+  document_count?: number | null;
 
   assigned_bin: string | null;
   created_at: string;
@@ -386,6 +398,14 @@ function mapRow(row: DashboardJobRow): DashboardJob {
       row.handling_count == null ? undefined : Number(row.handling_count),
     openRemovalCount:
       row.open_removal_count == null ? undefined : Number(row.open_removal_count),
+    assignedTo: row.assigned_to || undefined,
+    assignedToName: row.assigned_to_name || undefined,
+    accountsVerificationStatus: row.accounts_verification_status || undefined,
+    accountsVerifiedAt: row.accounts_verified_at || undefined,
+    totalOrderExpense:
+      row.total_order_expense == null ? undefined : Number(row.total_order_expense),
+    documentCount:
+      row.document_count == null ? undefined : Number(row.document_count),
   };
 }
 
@@ -1686,4 +1706,179 @@ export async function submitCustomerHandling(
   const mappedError = errorFrom(error, 'Could not submit handling request.');
   if (mappedError) throw mappedError;
   return data as string;
+}
+
+// ---------------------------------------------------------------------------
+// CRD Workflow: Job Documents, Expenses, Assignment & Accounts Verification
+// ---------------------------------------------------------------------------
+
+export type JobDocCategory =
+  | 'boe_pdf'
+  | 'space_survey'
+  | 'receipt'
+  | 'label'
+  | 'union_bill'
+  | 'cargo_photo_front'
+  | 'cargo_photo_rear'
+  | 'cargo_photo_left'
+  | 'cargo_photo_right'
+  | 'cargo_photo_extra'
+  | 'seal_photo'
+  | 'vehicle_photo'
+  | 'seal_exception'
+  | 'other';
+
+export interface JobDocumentRecord {
+  id: string;
+  jobId: string;
+  operationType: 'intake' | 'unloading' | 'loading' | 'handling' | 'accounts';
+  docCategory: JobDocCategory;
+  filePath: string;
+  fileName: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export async function fetchJobDocuments(jobId: string): Promise<JobDocumentRecord[]> {
+  const { data, error } = await supabase
+    .from('job_documents')
+    .select('*')
+    .eq('job_id', jobId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    if (error.code === 'PGRST205' || error.message.includes('does not exist')) return [];
+    throw errorFrom(error, 'Could not load job documents.')!;
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    id: String(r.id),
+    jobId: String(r.job_id),
+    operationType: r.operation_type as JobDocumentRecord['operationType'],
+    docCategory: r.doc_category as JobDocCategory,
+    filePath: String(r.file_path),
+    fileName: String(r.file_name),
+    notes: (r.notes as string) || undefined,
+    createdAt: String(r.created_at),
+  }));
+}
+
+export async function recordJobDocument(input: {
+  jobId: string;
+  operationType: JobDocumentRecord['operationType'];
+  docCategory: JobDocCategory;
+  filePath: string;
+  fileName: string;
+  notes?: string;
+}): Promise<string> {
+  const { data, error } = await supabase
+    .from('job_documents')
+    .insert({
+      job_id: input.jobId,
+      operation_type: input.operationType,
+      doc_category: input.docCategory,
+      file_path: input.filePath,
+      file_name: input.fileName,
+      notes: input.notes?.trim() || null,
+    })
+    .select('id')
+    .single();
+
+  const mappedError = errorFrom(error, 'Could not save document record.');
+  if (mappedError) throw mappedError;
+  return String((data as Record<string, unknown>).id);
+}
+
+export interface OrderExpenseRecord {
+  id: string;
+  jobId: string;
+  operationType: 'unloading' | 'loading' | 'storage' | 'other';
+  category: 'unloading_charges' | 'loading_charges' | 'union_labour' | 'other_charges';
+  description: string;
+  amount: number;
+  documentId?: string;
+  createdAt: string;
+}
+
+export async function fetchOrderExpenses(jobId: string): Promise<OrderExpenseRecord[]> {
+  const { data, error } = await supabase
+    .from('order_expenses')
+    .select('*')
+    .eq('job_id', jobId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    if (error.code === 'PGRST205' || error.message.includes('does not exist')) return [];
+    throw errorFrom(error, 'Could not load order expenses.')!;
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    id: String(r.id),
+    jobId: String(r.job_id),
+    operationType: r.operation_type as OrderExpenseRecord['operationType'],
+    category: r.category as OrderExpenseRecord['category'],
+    description: String(r.description),
+    amount: Number(r.amount),
+    documentId: (r.document_id as string) || undefined,
+    createdAt: String(r.created_at),
+  }));
+}
+
+export async function addOrderExpense(input: {
+  jobId: string;
+  operationType: OrderExpenseRecord['operationType'];
+  category: OrderExpenseRecord['category'];
+  description: string;
+  amount: number;
+  documentId?: string;
+}): Promise<string> {
+  const { data, error } = await supabase
+    .from('order_expenses')
+    .insert({
+      job_id: input.jobId,
+      operation_type: input.operationType,
+      category: input.category,
+      description: input.description.trim(),
+      amount: Number(input.amount),
+      document_id: input.documentId || null,
+    })
+    .select('id')
+    .single();
+
+  const mappedError = errorFrom(error, 'Could not record order expense.');
+  if (mappedError) throw mappedError;
+  return String((data as Record<string, unknown>).id);
+}
+
+export async function deleteOrderExpense(expenseId: string): Promise<void> {
+  const { error } = await supabase.from('order_expenses').delete().eq('id', expenseId);
+  const mappedError = errorFrom(error, 'Could not remove expense.');
+  if (mappedError) throw mappedError;
+}
+
+export async function assignJobOperator(
+  jobId: string,
+  operatorId?: string | null
+): Promise<string> {
+  const { data, error } = await supabase.rpc('assign_job_operator', {
+    p_job_id: jobId,
+    p_operator_id: operatorId || null,
+  });
+  const mappedError = errorFrom(error, 'Could not assign order.');
+  if (mappedError) throw mappedError;
+  return String(data);
+}
+
+export async function verifyOrderExpenses(
+  jobId: string,
+  status: 'pending' | 'verified' | 'discrepancy',
+  notes?: string
+): Promise<void> {
+  const { error } = await supabase.rpc('verify_order_expenses', {
+    p_job_id: jobId,
+    p_status: status,
+    p_notes: notes?.trim() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not update Accounts verification.');
+  if (mappedError) throw mappedError;
 }
