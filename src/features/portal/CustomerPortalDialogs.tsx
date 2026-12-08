@@ -7,7 +7,9 @@ import {
   submitCustomerEta,
   submitCustomerHandling,
   submitCustomerRemoval,
+  updateCustomerProfile,
   type CustomerHandlingInput,
+  type CustomerProfileData,
   type DashboardJob,
   type RemovalType,
 } from '../../lib/jobsApi';
@@ -37,6 +39,9 @@ interface BookingDialogProps {
   open: boolean;
   defaultName: string;
   defaultEmail: string;
+  defaultPhone?: string;
+  defaultCompany?: string;
+  defaultIec?: string;
   onClose: () => void;
   onSaved: (msg: string) => void;
 }
@@ -45,15 +50,18 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
   open,
   defaultName,
   defaultEmail,
+  defaultPhone = '',
+  defaultCompany = '',
+  defaultIec = '',
   onClose,
   onSaved,
 }) => {
   const [form, setForm] = useState({
-    customerName: '',
-    iecCode: '',
+    customerName: defaultCompany,
+    iecCode: defaultIec,
     contactPerson: defaultName,
     contactEmail: defaultEmail,
-    contactPhone: '',
+    contactPhone: defaultPhone,
     addressLine: '',
     city: 'Thiruvananthapuram',
     boeNumber: '',
@@ -184,6 +192,10 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
           <div>
             <label className={labelClass}>Contact Phone *</label>
             <input className={inputClass} required value={form.contactPhone} onChange={(e) => update('contactPhone', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Contact Email *</label>
+            <input type="email" className={inputClass} required value={form.contactEmail} onChange={(e) => update('contactEmail', e.target.value)} />
           </div>
           <div>
             <label className={labelClass}>BOE Number *</label>
@@ -445,6 +457,87 @@ export const CustomerHandlingDialog: React.FC<{
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} className="h-9 rounded-[4px] border border-[#D8D8D8] px-4 text-xs font-semibold">Cancel</button>
           <button type="submit" disabled={busy} className="h-9 rounded-[4px] bg-[#191919] px-4 text-xs font-bold text-white">{busy ? 'Submitting…' : 'Submit Request'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
+// 5. Customer Profile Dialog (Save Mobile, Contact Email, Company & IEC for BOE Pre-Fill)
+export const CustomerProfileDialog: React.FC<{
+  open: boolean;
+  profile: CustomerProfileData;
+  onClose: () => void;
+  onSaved: (msg: string) => void;
+}> = ({ open, profile, onClose, onSaved }) => {
+  const [fullName, setFullName] = useState(profile.fullName);
+  const [phone, setPhone] = useState(profile.phone);
+  const [contactEmail, setContactEmail] = useState(profile.contactEmail || profile.email);
+  const [companyName, setCompanyName] = useState(profile.companyName);
+  const [iecCode, setIecCode] = useState(profile.iecCode);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (iecCode.trim() && !/^[A-Za-z0-9]{10}$/.test(iecCode.trim())) {
+      setError('IEC code must be 10 alphanumeric characters.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateCustomerProfile({
+        fullName,
+        phone,
+        contactEmail,
+        companyName,
+        iecCode,
+      });
+      onSaved('Profile saved. Your mobile number, email & company details will auto-fill new BOE bookings.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save profile.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="My Customer Profile"
+      description="Saved contact & company details automatically pre-fill your BOE storage requests."
+    >
+      <form onSubmit={handleSubmit} className="space-y-3 text-sm">
+        <div>
+          <label className={labelClass}>Full Name *</label>
+          <input className={inputClass} required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className={labelClass}>Mobile Number *</label>
+            <input className={inputClass} required placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Contact Email *</label>
+            <input type="email" className={inputClass} required value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className={labelClass}>Company / Importer Name</label>
+            <input className={inputClass} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>IEC Code (10 chars)</label>
+            <input className={`${inputClass} font-mono uppercase`} maxLength={10} value={iecCode} onChange={(e) => setIecCode(e.target.value)} />
+          </div>
+        </div>
+        {error && <div className="rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2 text-xs text-[#852929]">{error}</div>}
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" onClick={onClose} className="h-9 rounded-[4px] border border-[#D8D8D8] px-4 text-xs font-semibold">Cancel</button>
+          <button type="submit" disabled={busy} className="h-9 rounded-[4px] bg-[#852929] px-4 text-xs font-bold text-white">{busy ? 'Saving…' : 'Save Profile'}</button>
         </div>
       </form>
     </Modal>

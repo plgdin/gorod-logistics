@@ -1882,3 +1882,52 @@ export async function verifyOrderExpenses(
   const mappedError = errorFrom(error, 'Could not update Accounts verification.');
   if (mappedError) throw mappedError;
 }
+
+export interface CustomerProfileData {
+  fullName: string;
+  email: string;
+  contactEmail: string;
+  phone: string;
+  companyName: string;
+  iecCode: string;
+}
+
+export async function fetchCustomerProfile(): Promise<CustomerProfileData | null> {
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData?.user?.id;
+  if (!userId) return null;
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('full_name, email, contact_email, phone, company_name, iec_code')
+    .eq('id', userId)
+    .maybeSingle<Record<string, unknown>>();
+
+  if (error || !data) return null;
+  return {
+    fullName: String(data.full_name || ''),
+    email: String(data.email || ''),
+    contactEmail: String(data.contact_email || data.email || ''),
+    phone: String(data.phone || ''),
+    companyName: String(data.company_name || ''),
+    iecCode: String(data.iec_code || ''),
+  };
+}
+
+export async function updateCustomerProfile(input: {
+  fullName: string;
+  phone: string;
+  contactEmail: string;
+  companyName?: string;
+  iecCode?: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc('update_my_customer_profile', {
+    p_full_name: input.fullName.trim(),
+    p_phone: input.phone.trim(),
+    p_contact_email: input.contactEmail.trim(),
+    p_company_name: input.companyName?.trim() || null,
+    p_iec_code: input.iecCode?.trim().toUpperCase() || null,
+  });
+  const mappedError = errorFrom(error, 'Could not save profile.');
+  if (mappedError) throw mappedError;
+}

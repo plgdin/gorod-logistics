@@ -8,11 +8,17 @@ import {
   RefreshCw,
   Search,
   Truck,
+  UserCog,
   Wrench,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
-import { fetchCustomerJobs, type DashboardJob } from '../lib/jobsApi';
+import {
+  fetchCustomerJobs,
+  fetchCustomerProfile,
+  type CustomerProfileData,
+  type DashboardJob,
+} from '../lib/jobsApi';
 import { JobStatusBadge } from '../components/ui/OperationalPrimitives';
 import { SEO } from '../components/ui/SEO';
 import { formatDate, formatDateTime, formatKg } from '../lib/format';
@@ -20,11 +26,13 @@ import {
   CustomerBookingDialog,
   CustomerEtaDialog,
   CustomerHandlingDialog,
+  CustomerProfileDialog,
   CustomerRemovalDialog,
 } from '../features/portal/CustomerPortalDialogs';
 
 type PortalDialog =
   | { kind: 'booking' }
+  | { kind: 'profile' }
   | { kind: 'eta'; job: DashboardJob }
   | { kind: 'removal'; job: DashboardJob }
   | { kind: 'handling'; job: DashboardJob }
@@ -33,6 +41,7 @@ type PortalDialog =
 export const CustomerPortalPage: React.FC = () => {
   const { currentUser, logout } = useAuth();
   const [jobs, setJobs] = useState<DashboardJob[]>([]);
+  const [profile, setProfile] = useState<CustomerProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -43,8 +52,12 @@ export const CustomerPortalPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const rows = await fetchCustomerJobs();
+      const [rows, prof] = await Promise.all([
+        fetchCustomerJobs(),
+        fetchCustomerProfile().catch(() => null),
+      ]);
       setJobs(rows);
+      if (prof) setProfile(prof);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load your consignments.');
     } finally {
@@ -128,6 +141,14 @@ export const CustomerPortalPage: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDialog({ kind: 'profile' })}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[4px] border border-[#D8D8D8] bg-white px-3.5 text-xs font-semibold hover:bg-[#F2F2F2]"
+            >
+              <UserCog className="h-3.5 w-3.5" />
+              <span>My Profile</span>
+            </button>
             <button
               type="button"
               onClick={() => void loadJobs()}
@@ -310,8 +331,28 @@ export const CustomerPortalPage: React.FC = () => {
       {dialog?.kind === 'booking' && (
         <CustomerBookingDialog
           open
-          defaultName={currentUser?.full_name || ''}
-          defaultEmail={currentUser?.email || ''}
+          defaultName={profile?.fullName || currentUser?.full_name || ''}
+          defaultEmail={profile?.contactEmail || profile?.email || currentUser?.email || ''}
+          defaultPhone={profile?.phone || ''}
+          defaultCompany={profile?.companyName || ''}
+          defaultIec={profile?.iecCode || ''}
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+      {dialog?.kind === 'profile' && (
+        <CustomerProfileDialog
+          open
+          profile={
+            profile ?? {
+              fullName: currentUser?.full_name || '',
+              email: currentUser?.email || '',
+              contactEmail: currentUser?.email || '',
+              phone: '',
+              companyName: '',
+              iecCode: '',
+            }
+          }
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
         />
