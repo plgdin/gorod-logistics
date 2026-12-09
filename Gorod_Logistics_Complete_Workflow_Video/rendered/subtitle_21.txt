@@ -1,0 +1,1 @@
+Accounts verifies expenses and issues No-Due Certificate

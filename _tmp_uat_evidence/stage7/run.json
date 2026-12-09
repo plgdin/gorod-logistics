@@ -1,0 +1,114 @@
+{
+  "runAt": "2026-12-09T17:51:21.430Z",
+  "job": "GL-2026-46530",
+  "results": [
+    {
+      "actor": "admin",
+      "step": "Closed chip visible",
+      "ok": true,
+      "detail": "GATE CLEARED"
+    },
+    {
+      "actor": "admin",
+      "step": "Closed owner/status visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "admin",
+      "step": "No removal action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "admin",
+      "step": "No outpass action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "admin",
+      "step": "No gate-out action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "admin",
+      "step": "Security Gate Exit closed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "ops",
+      "step": "Closed chip visible",
+      "ok": true,
+      "detail": "GATE CLEARED"
+    },
+    {
+      "actor": "ops",
+      "step": "Closed owner/status visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "ops",
+      "step": "No removal action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "ops",
+      "step": "No outpass action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "ops",
+      "step": "No gate-out action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "ops",
+      "step": "Security Gate Exit closed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "security",
+      "step": "Closed chip visible",
+      "ok": true,
+      "detail": "GATE CLEARED"
+    },
+    {
+      "actor": "security",
+      "step": "Closed owner/status visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "security",
+      "step": "No removal action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "security",
+      "step": "No outpass action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "security",
+      "step": "No gate-out action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "actor": "security",
+      "step": "Security Gate Exit closed",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

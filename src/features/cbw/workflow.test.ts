@@ -74,6 +74,7 @@ describe('SOP workflow engine', () => {
       weightVarianceKg: 12,
       escalationTriggered: true,
       escalationResolved: true,
+      graId: 'gra-1',
       status: 'Binned & GRA Issued',
     };
 
@@ -83,12 +84,26 @@ describe('SOP workflow engine', () => {
     expect(admin.availableActions.map((a) => a.kind)).toContain('removal');
   });
 
+  it('does not expose removal before GRA/receipt closure', () => {
+    const withoutGra: DashboardJob = {
+      ...baseJob,
+      receiptId: 'rec-1',
+      actualWeightKg: 501,
+      escalationResolved: true,
+      status: 'Inspection Passed',
+    };
+
+    const admin = analyzeJobWorkflow(withoutGra, 'admin_compliance');
+    expect(admin.availableActions.map((a) => a.kind)).not.toContain('removal');
+  });
+
   it('gates accounts_team NDC, admin outpass, and security gate_out in sequence', () => {
     const removalJob: DashboardJob = {
       ...baseJob,
       receiptId: 'rec-1',
       actualWeightKg: 501,
       weightVarianceKg: 1,
+      graId: 'gra-1',
       removalId: 'rem-1',
       removalNumber: 'GL-REM-2026-0001',
       status: 'Removal Requested',
@@ -102,6 +117,7 @@ describe('SOP workflow engine', () => {
       ...removalJob,
       ndcNumber: 'NDC-001',
       ndcCleared: true,
+      deliveryZoneVerifiedAt: '2026-12-03T10:00:00Z',
       status: 'NDC Cleared',
     };
     const admin = analyzeJobWorkflow(ndcClearedJob, 'admin_compliance');
@@ -118,12 +134,35 @@ describe('SOP workflow engine', () => {
     expect(security.availableActions.map((a) => a.kind)).toContain('gate_out');
   });
 
+  it('does not expose Outpass before delivery-zone verification', () => {
+    const ndcBeforeDelivery: DashboardJob = {
+      ...baseJob,
+      receiptId: 'rec-1',
+      actualWeightKg: 501,
+      graId: 'gra-1',
+      removalId: 'rem-1',
+      removalNumber: 'GL-REM-2026-0001',
+      ndcNumber: 'NDC-001',
+      ndcCleared: true,
+      status: 'NDC Cleared',
+    };
+
+    const admin = analyzeJobWorkflow(ndcBeforeDelivery, 'admin_compliance');
+    expect(admin.availableActions.map((a) => a.kind)).not.toContain('outpass');
+    expect(admin.availableActions.map((a) => a.kind)).toContain('outward_weigh');
+
+    const steps = buildSopProcessSteps(ndcBeforeDelivery, 'admin_compliance', 5);
+    const outpassStep = steps.find((step) => step.id === 'outpass');
+    expect(outpassStep?.actions.map((a) => a.kind)).not.toContain('outpass');
+  });
+
   it('keeps ops delivery weighment actionable in parallel even if accounts NDC is issued first', () => {
     const removalWithNdcNoWeigh: DashboardJob = {
       ...baseJob,
       receiptId: 'rec-1',
       actualWeightKg: 501,
       weightVarianceKg: 1,
+      graId: 'gra-1',
       removalId: 'rem-1',
       removalNumber: 'GL-REM-2026-0001',
       ndcNumber: 'NDC-001',

@@ -1,0 +1,31 @@
+﻿# Gorod Logistics Complete Workflow Video
+
+Order and captions used:
+1. STAGE 0 - PUBLIC CBW PORTAL -> source/recording.mp4
+2. STAGE 0 - ENQUIRY & PORTAL ENTRY -> source/recording_2.mp4
+3. STAGE 1 - AUTHENTICATION -> source/recording_3.mp4
+4. STAGE 1 - AUTHENTICATION -> source/recording_4.mp4
+5. STAGE 1 - CUSTOMER DASHBOARD -> source/recording_5.mp4
+6. STAGE 1 - CARGO STORAGE REQUEST -> source/recording_6.mp4
+7. STAGE 1 - SHIPMENT DETAILS -> source/recording_7.mp4
+8. STAGE 1 - JOB CREATED -> source/recording_8.mp4
+9. STAGE 2 - OPERATIONS DESK -> source/recording_9.mp4
+10. STAGE 2 - INWARD WEIGHMENT -> source/recording_10.mp4
+11. STAGE 2 - CARGO INSPECTION -> source/recording_11.mp4
+12. STAGE 2 - RECEIPT RECORD -> source/recording_12.mp4
+13. STAGE 3A - BIN & BARCODE -> _tmp_uat_evidence/stage3/recording_12-ops.mp4
+14. STAGE 3B - GRA & DISCREPANCY -> _tmp_uat_evidence/stage3/recording_13-admin.mp4
+15. STAGE 3C - HANDLING / VAS -> _tmp_uat_evidence/stage3/recording_12b-ops-handling.mp4
+16. STAGE 3D - KEEPER APPROVAL -> _tmp_uat_evidence/stage3/recording_14-keeper.mp4
+17. STAGE 4A/B - REMOVAL REQUEST -> _tmp_uat_evidence/stage4/recording_15-admin.mp4
+18. STAGE 4C - OPS REMOVAL VIEW -> _tmp_uat_evidence/stage4/recording_16-ops.mp4
+19. STAGE 4D - ACCOUNTS REMOVAL VIEW -> _tmp_uat_evidence/stage4/recording_17-accounts.mp4
+20. STAGE 5A - DELIVERY WEIGHMENT -> _tmp_uat_evidence/stage5/recording_18b-ops-weigh.mp4
+21. STAGE 5B - EXPENSES & NDC -> _tmp_uat_evidence/stage5/recording_19-accounts-ndc.mp4
+22. STAGE 5C - DUAL CLEARANCE -> _tmp_uat_evidence/stage5/recording_22-admin-step5-verify.mp4
+23. STAGE 6A - SECURITY LOCK -> _tmp_uat_evidence/stage6/recording_23-security-pre.mp4
+24. STAGE 6B - ISSUE OUTPASS -> _tmp_uat_evidence/stage6/recording_24-admin-outpass.mp4
+25. STAGE 6C - SECURITY GATE-OUT -> _tmp_uat_evidence/stage6/recording_25-security-gateout.mp4
+26. FINAL AUDIT - ADMIN -> _tmp_uat_evidence/stage7/raw-admin.webm
+27. FINAL AUDIT - OPERATIONS -> _tmp_uat_evidence/stage7/raw-ops.webm
+28. FINAL AUDIT - SECURITY -> _tmp_uat_evidence/stage7/raw-security.webm

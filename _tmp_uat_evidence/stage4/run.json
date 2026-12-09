@@ -1,0 +1,189 @@
+{
+  "runAt": "2026-12-09T17:23:11.199Z",
+  "base": "https://gorod-logistics-git-dev-plgdins-projects.vercel.app",
+  "job": "GL-2026-46530",
+  "results": [
+    {
+      "section": "4A",
+      "step": "Step 03 done (GRA issued)",
+      "ok": true,
+      "detail": "GRA: GL-GRA-2026-E90E32 · Handling Logs: 2",
+      "at": "2026-12-09T17:22:40.803Z"
+    },
+    {
+      "section": "4A",
+      "step": "Step 04 unlocked for Admin",
+      "ok": true,
+      "detail": "canRequestRemoval=true",
+      "at": "2026-12-09T17:22:40.803Z"
+    },
+    {
+      "section": "4A",
+      "step": "Past ETD rejected (client)",
+      "ok": true,
+      "detail": "Requested ETD must be in the future.",
+      "at": "2026-12-09T17:22:42.549Z"
+    },
+    {
+      "section": "4A",
+      "step": "Over-balance packages rejected (server)",
+      "ok": true,
+      "detail": "HTTP 400 Requested packages (5) exceed remaining available balance (1).",
+      "at": "2026-12-09T17:22:42.937Z"
+    },
+    {
+      "section": "4A",
+      "step": "Re-export native required guard",
+      "ok": false,
+      "detail": "4 invalid field(s), no POST",
+      "at": "2026-12-09T17:22:44.425Z"
+    },
+    {
+      "section": "4A",
+      "step": "Re-export handler guard",
+      "ok": true,
+      "detail": "Shipping bill, LEO, Section 69 order and outward OTL are required.",
+      "at": "2026-12-09T17:22:45.372Z"
+    },
+    {
+      "section": "4A",
+      "step": "Transfer native required guard",
+      "ok": true,
+      "detail": "5 invalid field(s)",
+      "at": "2026-12-09T17:22:46.680Z"
+    },
+    {
+      "section": "4A",
+      "step": "Transfer handler guard",
+      "ok": true,
+      "detail": "Form A, destination warehouse details, transfer permission and outward OTL are required.",
+      "at": "2026-12-09T17:22:47.466Z"
+    },
+    {
+      "section": "4B",
+      "step": "request_removal status",
+      "ok": true,
+      "detail": "HTTP 200 \"310b3365-4fbe-413e-a3ff-b274a6a2c72c\"",
+      "at": "2026-12-09T17:22:48.514Z"
+    },
+    {
+      "section": "4B",
+      "step": "Removal success notice",
+      "ok": true,
+      "detail": "Removal request recorded with the statutory documents.",
+      "at": "2026-12-09T17:22:50.533Z"
+    },
+    {
+      "section": "4B",
+      "step": "Removal reference recorded",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:22:50.719Z"
+    },
+    {
+      "section": "4B",
+      "step": "Requested packages/weight shown",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:22:50.719Z"
+    },
+    {
+      "section": "4B",
+      "step": "Step 05 unlocked (Weigh Delivery / Issue NDC)",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:22:50.719Z"
+    },
+    {
+      "section": "4C",
+      "step": "Ops sees Weigh Delivery track",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:23:00.250Z"
+    },
+    {
+      "section": "4C",
+      "step": "Ops cannot Issue NDC",
+      "ok": true,
+      "detail": "role gate canIssueNdc=false",
+      "at": "2026-12-09T17:23:00.250Z"
+    },
+    {
+      "section": "4D",
+      "step": "Accounts sees Issue NDC",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:23:09.142Z"
+    }
+  ],
+  "consoleErrors": [
+    "[[object Object]] Failed to load resource: the server responded with a status of 400 ()"
+  ],
+  "rpc": [
+    {
+      "actor": {
+        "email": "pooja@logistics.com",
+        "tag": "15-admin",
+        "label": "Admin · pooja@logistics.com"
+      },
+      "rpc": "request_removal",
+      "status": 400,
+      "at": 1796836962925,
+      "request": {
+        "p_job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+        "p_type": "home_consumption",
+        "p_requested_package_count": 5,
+        "p_requested_weight": 74.8,
+        "p_requested_etd": "2026-12-15T04:30:00.000Z",
+        "p_ex_bond_boe_number": "EXB-2026-46530",
+        "p_ex_bond_boe_date": "2026-12-09",
+        "p_ooc_number": "OOC-2026-9364425",
+        "p_ooc_date": "2026-12-09",
+        "p_duty_payment_challan_ref": "CHLN-2026-0001",
+        "p_shipping_bill_number": null,
+        "p_shipping_bill_date": null,
+        "p_leo_number": null,
+        "p_leo_date": null,
+        "p_section_69_order_ref": null,
+        "p_form_a_number": null,
+        "p_destination_warehouse_code": null,
+        "p_destination_warehouse_name": null,
+        "p_customs_transfer_permission_ref": null,
+        "p_outward_otl_number": null
+      },
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"Requested packages (5) exceed remaining available balance (1).\"}"
+    },
+    {
+      "actor": {
+        "email": "pooja@logistics.com",
+        "tag": "15-admin",
+        "label": "Admin · pooja@logistics.com"
+      },
+      "rpc": "request_removal",
+      "status": 200,
+      "at": 1796836968509,
+      "request": {
+        "p_job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+        "p_type": "home_consumption",
+        "p_requested_package_count": 1,
+        "p_requested_weight": 74.8,
+        "p_requested_etd": "2026-12-15T04:30:00.000Z",
+        "p_ex_bond_boe_number": "EXB-2026-46530",
+        "p_ex_bond_boe_date": "2026-12-09",
+        "p_ooc_number": "OOC-2026-9364425",
+        "p_ooc_date": "2026-12-09",
+        "p_duty_payment_challan_ref": "CHLN-2026-0001",
+        "p_shipping_bill_number": null,
+        "p_shipping_bill_date": null,
+        "p_leo_number": null,
+        "p_leo_date": null,
+        "p_section_69_order_ref": null,
+        "p_form_a_number": null,
+        "p_destination_warehouse_code": null,
+        "p_destination_warehouse_name": null,
+        "p_customs_transfer_permission_ref": null,
+        "p_outward_otl_number": null
+      }
+    }
+  ]
+}

@@ -199,6 +199,7 @@ export function analyzeJobWorkflow(
   if (
     perms.canRequestRemoval &&
     job.actualWeightKg != null &&
+    Boolean(job.graId) &&
     !isHold &&
     !hasOpenRemoval &&
     remainingPackages > 0
@@ -231,7 +232,12 @@ export function analyzeJobWorkflow(
       sopRef: 'SOP 4.2.6',
     });
   }
-  if (perms.canIssueOutpass && job.ndcNumber && !job.outpassNumber) {
+  if (
+    perms.canIssueOutpass &&
+    job.ndcNumber &&
+    job.deliveryZoneVerifiedAt &&
+    !job.outpassNumber
+  ) {
     actions.push({
       kind: 'outpass',
       label: 'Issue Outpass',
@@ -307,7 +313,7 @@ export function analyzeJobWorkflow(
       stageLabel: needsDeliveryWeigh ? 'NDC Cleared · Weigh Pending' : 'NDC Cleared',
       sopRef: needsDeliveryWeigh ? 'SOP 4.2.5 & 4.2.8' : 'SOP 4.2.8',
       nextStepSummary: needsDeliveryWeigh
-        ? 'Accounts NDC issued. Ops must finish delivery weighment; Admin can issue Outpass.'
+        ? 'Accounts NDC issued. Ops must finish delivery weighment before Admin can issue Outpass.'
         : 'Accounts cleared dues and Ops verified cargo. Issue Outpass Gate Pass to unlock exit.',
       waitingOnRole: needsDeliveryWeigh ? 'Admin / Keeper & Ops' : 'Admin / Keeper',
       isHold: false,
@@ -885,7 +891,7 @@ export function buildSopProcessSteps(
 
   // Step 6: Outpass / Gate Pass Issuance (SOP 4.2.7 – 4.2.8)
   const step6Actions: RoleAction[] = [];
-  if (perms.canIssueOutpass && hasNdc && !hasOutpass) {
+  if (perms.canIssueOutpass && hasNdc && hasDeliveryWeigh && !hasOutpass) {
     step6Actions.push({
       kind: 'outpass',
       label: 'Issue Outpass',

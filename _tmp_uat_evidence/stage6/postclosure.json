@@ -1,0 +1,139 @@
+{
+  "job": {
+    "id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+    "job_number": "GL-2026-46530",
+    "status": "receipt_closed"
+  },
+  "rem": {
+    "id": "310b3365-4fbe-413e-a3ff-b274a6a2c72c",
+    "removal_number": "GL-REM-2026-6BD1C4",
+    "job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+    "customer_id": "1c0f8a11-b1e7-41ca-a702-857aaa88be8e",
+    "type": "home_consumption",
+    "requested_package_count": 1,
+    "requested_weight_kg": 74.8,
+    "requested_etd": "2026-12-15T04:30:00+00:00",
+    "ex_bond_boe_number": "EXB-2026-46530",
+    "ex_bond_boe_date": "2026-12-09",
+    "ooc_number": "OOC-2026-9364425",
+    "ooc_date": "2026-12-09",
+    "duty_payment_challan_ref": "CHLN-2026-0001",
+    "shipping_bill_number": null,
+    "shipping_bill_date": null,
+    "leo_number": null,
+    "leo_date": null,
+    "section_69_order_ref": null,
+    "form_a_number": null,
+    "destination_warehouse_code": null,
+    "destination_warehouse_name": null,
+    "customs_transfer_permission_ref": null,
+    "outward_otl_number": null,
+    "outward_otl_photo_url": null,
+    "picked_package_count": 1,
+    "picked_actual_weight_kg": 74.6,
+    "delivery_zone_verified_by": "a662248b-b3c8-4fa5-baa1-1431d58b7405",
+    "delivery_zone_verified_at": "2026-12-09T17:33:07.37001+00:00",
+    "invoice_number": "INV-UAT-2026-46530",
+    "invoice_amount": 2200,
+    "payment_cleared": true,
+    "ndc_number": "NDC-2026-22194A",
+    "ndc_issued_by": "814b4e9a-3595-4a7e-a626-e6b21c8e8516",
+    "ndc_issued_at": "2026-12-09T17:30:23.428908+00:00",
+    "outpass_number": "GL-GP-2026-9C5B93",
+    "outpass_issued_by": "6b1d0ed6-7f58-4033-9c20-a1a3ea8684f1",
+    "outpass_issued_at": "2026-12-09T17:41:38.983213+00:00",
+    "status": "gate_exited",
+    "created_at": "2026-12-09T17:22:49.30942+00:00",
+    "updated_at": "2026-12-09T17:41:52.669835+00:00",
+    "picked_condition_notes": "UAT Stage 5: packaging intact, barcode verified, dispatch-zone photos captured.",
+    "delivery_zone_weight_variance_kg": -0.2,
+    "picked_photos_urls": [],
+    "document_urls": []
+  },
+  "gate": [
+    {
+      "id": "60b8b51a-91fc-43bf-b4e7-46ee632523fe",
+      "gate_out_time": "2026-12-09T17:41:52.669835+00:00",
+      "job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+      "removal_id": "310b3365-4fbe-413e-a3ff-b274a6a2c72c",
+      "into_bond_boe_reference": "9364425",
+      "customer_name": "AI ENGINEERING SERVICE LTD",
+      "removal_type": "home_consumption",
+      "cargo_description": "MRO Spares (79 items): Seal, Lamp, Bolt, Collar, Screw & more",
+      "package_count_released": 1,
+      "outpass_number": "GL-GP-2026-9C5B93",
+      "vehicle_number": "KL-01-CD-4425",
+      "driver_name": "Ramesh Kumar",
+      "otl_seal_number": "OTL-OUT-46530",
+      "customs_auth_reference": "AUTH-2026-46530",
+      "gorod_representative_signature": "Pooja Nair",
+      "driver_signature": "Ramesh Kumar",
+      "customs_inspector_signature": "Insp. S. Rao",
+      "verified_by": "6926e907-5d77-4904-b613-d9819c7fd720",
+      "created_at": "2026-12-09T17:41:52.669835+00:00"
+    }
+  ],
+  "inventory": [
+    {
+      "id": "44b15f54-60de-4dc3-b16f-a1725831fcf0",
+      "job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+      "bin_id": "94b0f72d-144e-4150-8f8e-1005559a0d83",
+      "barcode_label": "BC-GL-2026-46530",
+      "initial_package_count": 1,
+      "available_package_count": 0,
+      "actual_weight_kg": 74.8,
+      "available_weight_kg": 0.2,
+      "storage_location_status": "dispatched",
+      "binned_at": "2026-12-09T17:08:51.76134+00:00",
+      "binned_by": "a662248b-b3c8-4fa5-baa1-1431d58b7405",
+      "created_at": "2026-12-09T17:08:51.76134+00:00",
+      "updated_at": "2026-12-09T17:41:52.669835+00:00",
+      "bin_assigned_notes": "UAT Stage 3 automated bin allocation"
+    }
+  ],
+  "results": [
+    {
+      "label": "Job receipt status closed",
+      "ok": true,
+      "detail": "receipt_closed"
+    },
+    {
+      "label": "Removal status gate_exited",
+      "ok": true,
+      "detail": "gate_exited"
+    },
+    {
+      "label": "Outpass retained",
+      "ok": true,
+      "detail": "GL-GP-2026-9C5B93"
+    },
+    {
+      "label": "Gate-out timestamp present",
+      "ok": true,
+      "detail": "2026-12-09T17:41:52.669835+00:00"
+    },
+    {
+      "label": "Gate register vehicle/driver recorded",
+      "ok": true,
+      "detail": "KL-01-CD-4425 / Ramesh Kumar"
+    },
+    {
+      "label": "Gate register signatures recorded",
+      "ok": true,
+      "detail": "Pooja Nair / Ramesh Kumar"
+    },
+    {
+      "label": "Inventory package balance zero",
+      "ok": true,
+      "detail": "[{\"available_package_count\":0,\"available_weight_kg\":0.2,\"storage_location_status\":\"dispatched\"}]"
+    },
+    {
+      "label": "Duplicate gate-out rejected",
+      "ok": true,
+      "detail": "A valid outpass is required before gate-out."
+    }
+  ],
+  "duplicate": {
+    "error": "A valid outpass is required before gate-out."
+  }
+}

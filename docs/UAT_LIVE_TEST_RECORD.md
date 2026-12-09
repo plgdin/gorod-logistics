@@ -309,6 +309,184 @@ in `uat/stage4-run.mjs`; the underlying behaviour passed.
 
 ---
 
+## Stage 5 — Dispatch Clearances (Ops Weigh + Accounts NDC)
+
+**Guide section:** §9 Stage 5 — “Dispatch clearances run in parallel: Ops weighs
+the cargo in the delivery zone; Accounts verifies expenses and issues the
+No-Due Certificate (NDC).” Scope: Ops / Accounts, with Admin + Keeper as the
+Step 06 owners.
+**Status:** COMPLETE — both tracks PASS; one Step 06 gate gap found (P2).
+**Actors:** Ops `arhaan@logistics.com`; Accounts `jerin@logistics.com`;
+Admin `pooja@logistics.com` for the dual-lock check.
+**Artifacts:** `_tmp_uat_evidence/stage5/` — `recording_18b-ops-weigh.mp4`,
+`recording_19-accounts-ndc.mp4`, `recording_21-ops-step5-verify.mp4`,
+`recording_20b-admin-lock.mp4`, `recording_22-admin-step5-verify.mp4`,
+screenshots `a10`–`a23` / `b01`–`b05` / `c01`–`c11`, `run.json`, `verify.json`,
+`dbcheck.out.txt`.
+
+### Section A — Ops: delivery-zone verification & weighing
+
+- Entry point: **Weigh Delivery** in Step 05 (queue chip *Next: Weigh Delivery*;
+  job card read **NDC Cleared · Weigh Pending** once Accounts had cleared
+  payment in the parallel track).
+- Form requires: package count, delivery weight, **six mandatory photos**
+  (front / rear / left / right / vehicle identification / seal-OTL), condition
+  notes, and optional loading expenses.
+- Entered **1 pkg / 74.6 kg**, all six photos attached, notes *“packaging
+  intact, barcode verified, dispatch-zone photos captured”*, loading **₹300** +
+  union labour **₹800** = ₹1,100.
+- `record_outward_weighment` → **HTTP 200**; notice *“Delivery-zone
+  verification, photos & expenses recorded. Continue NDC, Outpass, and
+  Gate-Out checks.”*
+- DB confirms the outward measurement: **74.6 kg**, variance **−0.2 kg** against
+  the 74.8 kg inward weight (inside the ±5 kg limit), with
+  `delivery_zone_verified_at` set.
+
+> Test limitation: the negative photo-gate click was attempted while the weight
+> field was still empty, so the browser’s native `required` bubble fired before
+> `validateOperationDocumentation` and no SOP alert appeared. The gate is
+> implemented and unit-tested, but the live negative proof needs a fresh
+> removal (or weight pre-filled before the first save).
+
+### Section B — Accounts: expense verification + NDC
+
+- **Verify Expenses** → `verify_order_expenses` **HTTP 204**.
+- NDC dialog with invoice **`INV-UAT-2026-46530`**, amount **₹2,200**.
+- Negative check: submitting before confirming payment → *“Confirm that the
+  payment has been received and verified.”* ✅
+- Valid submit → `issue_ndc` **HTTP 204**; NDC **`NDC-2026-22194A`**; notice
+  *“No-Due Certificate issued. The outpass can now be released.”*
+- DB: `payment_cleared = true`, `invoice_amount = 2200`, removal status
+  **`ndc_cleared`**.
+
+### Section C — Dual lock / Step 06 state
+
+- **After NDC only, before Ops weigh:** job card correctly shows
+  **NDC Cleared · Weigh Pending**; Step 05 shows *Accounts: Payment & NDC* done
+  and the Ops track empty; queue chip says *Next: Weigh Delivery*. ✅
+- **After both tracks:** Step 05 summary *“Both dispatch weighing and payment
+  clearance are done.”*; Step 06 becomes active with *“Everything cleared.
+  Issue Gate Pass so Security can let the truck out.”*
+- Admin/Keeper (`pooja`) sees an enabled **Issue Outpass**; Ops (`arhaan`) sees
+  **Waiting on Admin Team / Keeper** and no outpass action (role gate). ✅
+- No outpass exists yet (`outpass_number = null`); Step 07 **Security Gate Exit**
+  remains locked. ✅
+- **Gate gap:** Step 06 is driven only by `hasNdc` — after the NDC alone the
+  step is already `active` and renders the *Issue Outpass* action, even though
+  its own summary says Ops still has to weigh the cargo. The queue chip gives
+  the correct next action (*Weigh Delivery*), but the Outpass action is not
+  UI-locked on `delivery_zone_verified_at`.
+
+**Result:** both dispatch tracks completed and persisted; Step 06 correctly
+waits for both tracks in its summary/queue guidance. The separate P2 is that the
+Step 06 *action* is not hard-locked on the Ops weigh at the UI layer.
+**Errors:** no unexpected 4xx/5xx; expected client-side validation only.
+**Script noise (not app defects):** queue-chip vs dialog-button selector,
+line-broken *NDC Cleared · Weigh Pending* text, inward *Weighed 74.8 kg* vs the
+outward *74.6 kg* (matched the wrong card), native `required` on the empty
+weight field, and the collapsed Step 05 summary hiding the track cards. Each was
+corrected in `uat/stage5-finish.mjs` / `uat/stage5-verify.mjs`; final state was
+also confirmed with a read-only Supabase query (`dbcheck.out.txt`).
+
+### Defects / deviations found in Stage 5
+
+| # | Severity | Finding |
+| --- | --- | --- |
+| 1 | **P2 (dual lock)** | Step 06 becomes `active` and shows **Issue Outpass** as soon as the NDC exists; it is not gated on `delivery_zone_verified_at`. `supabase_production_hardening.sql` also re-defines `issue_outpass` with only the NDC/payment check — the delivery-zone guard exists only in `supabase_security_p0_fixes.sql`, so confirm which definition is live. The queue chip does steer the operator to *Weigh Delivery* first. |
+| 2 | P3 (visibility) | After Step 05 completes, the collapsed summary shows only *“Both … done”*; the recorded outward weight (74.6 kg) and −0.2 kg variance are not surfaced on the job timeline. |
+| 3 | P3 (terminology) | Removal status reads **NDC ISSUED / NDC Cleared** while the DB value is `ndc_cleared`; acceptable label mapping, listed for consistency with Stage 4’s *REMOVAL QUEUED* note. |
+
+---
+
+---
+
+## Stage 6 — Gate Pass, Security Gate-Out & Closure
+
+**Guide section:** §10 Stage 6 — “Issue Gate Pass → Security verifies vehicle,
+driver, seals and signatures → gate-out and inventory closure.”
+**Status:** COMPLETE — PASS (live recorded run, 09 Dec 2026). No commit made.
+**Actors:** Admin `pooja@logistics.com`; Security
+`security@gorodlogistics.com`.
+**Artifacts:** `_tmp_uat_evidence/stage6/` —
+`recording_23-security-pre.mp4`, `recording_24-admin-outpass.mp4`,
+`recording_25-security-gateout.mp4`, screenshots `a01`, `b01`–`b03`,
+`c01`–`c06`, `run.json`, `postclosure.json`.
+
+### Section A — Security lock before Gate Pass
+
+- Security saw **Security Gate Exit** locked with **no Record Gate Out** action
+  and no Outpass number. ✅
+
+### Section B — Admin issues Gate Pass
+
+- Admin saw Step 06 clearance complete and **Issue Outpass** enabled.
+- Dialog verified removal `GL-REM-2026-6BD1C4`, NDC `NDC-2026-22194A`,
+  invoice `INV-UAT-2026-46530 / ₹2,200`, and requested weight **74.8 kg**.
+- `issue_outpass` → **HTTP 204**; success notice:
+  *“Outpass issued. Security can now record the gate-out.”*
+- Gate Pass **`GL-GP-2026-9C5B93`** persisted; Step 07 unlocked for Security.
+- Admin could not record gate-out (role gate).
+
+### Section C — Security records gate exit
+
+- Security verified the Gate Pass, then the empty form was blocked by native
+  required fields (**5 invalid fields**).
+- Missing driver signature was rejected with:
+  *“Both Gorod and driver signatures must be recorded.”*
+- Completed form: vehicle `KL-01-CD-4425`, driver `Ramesh Kumar`, OTL
+  `OTL-OUT-46530`, Customs reference `AUTH-2026-46530`, Gorod signature
+  `Pooja Nair`, driver signature `Ramesh Kumar`, Customs signature
+  `Insp. S. Rao`.
+- `gate_out` → **HTTP 204**; notice:
+  *“Gate-out recorded. The removal is now closed.”*
+- UI shows **GATE CLEARED**, owner **Completed**, Step 07
+  **GATE CLEARED & CLOSED**.
+
+### Section D — Post-closure integrity checks
+
+Read-only Supabase verification (`postclosure.json`) confirmed:
+
+- Job status `receipt_closed`; removal status `gate_exited`.
+- Outpass retained and gate register timestamp present.
+- Gate register contains the expected vehicle, driver and signatures.
+- Inventory is `0` packages / `0` available kg and location status
+  `dispatched` (the remaining `0.2 kg` is the expected requested-vs-picked
+  rounding/residual difference).
+- A duplicate `gate_out` attempt was rejected:
+  *“A valid outpass is required before gate-out.”* ✅
+
+**Result:** Stage 6 and final closure PASS. No unexpected 4xx/5xx occurred in
+the recorded flow; the duplicate call was an intentional negative check.
+
+### Defects / deviations found in Stage 6
+
+| # | Severity | Finding |
+| --- | --- | --- |
+| 1 | P3 (test matcher) | Three automated assertions initially matched stale/summary text: the locked Step 07 wording, Step 06 completion label, and Step 07 completion label. Screenshots and final UI state show the expected locked/done states. |
+| 2 | P2 (carried from Stage 5) | Step 06 UI/action and the active `issue_outpass` definition must be confirmed to require delivery-zone verification before release; this run had already completed the Ops weigh, so no unsafe release occurred. |
+
+---
+
+---
+
+## Final Closure Audit — Stage 7
+
+**Status:** COMPLETE — **18/18 PASS**, read-only staff visibility check.
+**Actors:** Admin, Ops and Security.
+**Scope:** Confirm the closed consignment cannot be acted on again from any
+staff desk.
+
+- All three roles saw **GATE CLEARED** / closed status.
+- All three roles saw **Security Gate Exit** closed.
+- No role saw **Request Removal**, **Issue Outpass**, or **Record Gate Out**.
+- Evidence: `_tmp_uat_evidence/stage7/run.json` and
+  `_tmp_uat_evidence/stage7/screens/`.
+
+The SOP workflow is now fully closed for `GL-2026-46530`. No additional
+workflow stage remains.
+
+---
+
 ## Test evidence index
 
 | Item | Path |
@@ -327,4 +505,13 @@ in `uat/stage4-run.mjs`; the underlying behaviour passed.
 | Stage 4 recording — Ops view | `_tmp_uat_evidence/stage4/recording_16-ops.mp4` |
 | Stage 4 recording — Accounts view | `_tmp_uat_evidence/stage4/recording_17-accounts.mp4` |
 | Stage 4 screenshots / RPC log | `_tmp_uat_evidence/stage4/screens/`, `run.json` |
+| Stage 6 recording — Security pre-lock | `_tmp_uat_evidence/stage6/recording_23-security-pre.mp4` |
+| Stage 6 recording — Admin Outpass | `_tmp_uat_evidence/stage6/recording_24-admin-outpass.mp4` |
+| Stage 6 recording — Security gate-out | `_tmp_uat_evidence/stage6/recording_25-security-gateout.mp4` |
+| Stage 6 screenshots / RPC log | `_tmp_uat_evidence/stage6/screens/`, `run.json`, `postclosure.json` |
+| Stage 5 recording — Ops weigh | `_tmp_uat_evidence/stage5/recording_18b-ops-weigh.mp4` |
+| Stage 5 recording — Accounts NDC | `_tmp_uat_evidence/stage5/recording_19-accounts-ndc.mp4` |
+| Stage 5 recording — Admin lock | `_tmp_uat_evidence/stage5/recording_20b-admin-lock.mp4` |
+| Stage 5 verification recordings | `_tmp_uat_evidence/stage5/recording_21-ops-step5-verify.mp4`, `recording_22-admin-step5-verify.mp4` |
+| Stage 5 screenshots / logs | `_tmp_uat_evidence/stage5/screens/`, `run.json`, `verify.json`, `dbcheck.out.txt` |
 | Reference guide (visual workflow) | `C:\Users\alanb\Downloads\Gorod_Logistics_CBW_TRV1U001_Visual_Easy_Workflow.pdf` |

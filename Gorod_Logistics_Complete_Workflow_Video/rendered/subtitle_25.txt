@@ -1,0 +1,1 @@
+Security verifies vehicle, driver and signatures; removal closes

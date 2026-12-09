@@ -1,0 +1,324 @@
+{
+  "runAt": "2026-12-09T17:30:37.736Z",
+  "base": "https://gorod-logistics-git-dev-plgdins-projects.vercel.app",
+  "job": "GL-2026-46530",
+  "results": [
+    {
+      "section": "5A",
+      "step": "Step 06 locked before clearances",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:29:51.601Z"
+    },
+    {
+      "section": "18-ops-delivery",
+      "step": "section aborted",
+      "ok": false,
+      "detail": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog', { name: /Delivery-zone verification & weighing/i }) to be visible\u001b[22m\n",
+      "at": "2026-12-09T17:30:06.765Z"
+    },
+    {
+      "section": "5B",
+      "step": "NDC still pending after Ops weigh",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:30:19.235Z"
+    },
+    {
+      "section": "5B",
+      "step": "Step 06 still locked (NDC outstanding)",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:30:19.235Z"
+    },
+    {
+      "section": "5B",
+      "step": "verify_order_expenses",
+      "ok": true,
+      "detail": "HTTP 204",
+      "at": "2026-12-09T17:30:19.405Z"
+    },
+    {
+      "section": "5B",
+      "step": "Payment confirmation required",
+      "ok": true,
+      "detail": "Confirm that the payment has been received and verified.",
+      "at": "2026-12-09T17:30:22.192Z"
+    },
+    {
+      "section": "5B",
+      "step": "issue_ndc status",
+      "ok": true,
+      "detail": "HTTP 204 ",
+      "at": "2026-12-09T17:30:22.626Z"
+    },
+    {
+      "section": "5B",
+      "step": "NDC success notice",
+      "ok": true,
+      "detail": "No-Due Certificate issued. The outpass can now be released.",
+      "at": "2026-12-09T17:30:24.834Z"
+    },
+    {
+      "section": "5B",
+      "step": "Step 05 shows payment cleared",
+      "ok": false,
+      "detail": "Payment cleared. Note: Ops still needs to weigh cargo before it leaves.",
+      "at": "2026-12-09T17:30:24.949Z"
+    },
+    {
+      "section": "5C",
+      "step": "Step 05 done (both tracks)",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:30:35.592Z"
+    },
+    {
+      "section": "5C",
+      "step": "Gate Pass unlocked after both tracks",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:30:35.592Z"
+    },
+    {
+      "section": "5C",
+      "step": "Outpass not yet issued",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:30:35.592Z"
+    },
+    {
+      "section": "5A",
+      "step": "Job shows NDC cleared / weight pending",
+      "ok": false,
+      "detail": "NDC Cleared · Weigh Pending",
+      "at": "2026-12-09T17:31:49.004Z"
+    },
+    {
+      "section": "18b-ops-weigh",
+      "step": "section aborted",
+      "ok": false,
+      "detail": "shot is not defined",
+      "at": "2026-12-09T17:31:49.004Z"
+    },
+    {
+      "section": "5C",
+      "step": "Step 05 both tracks done",
+      "ok": false,
+      "detail": "Weighed 74.8 kg (+8.8 kg) — over the ±5 kg limit.",
+      "at": "2026-12-09T17:31:57.203Z"
+    },
+    {
+      "section": "5C",
+      "step": "Gate Pass unlocked after both tracks",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:31:57.204Z"
+    },
+    {
+      "section": "5C",
+      "step": "Outpass not yet issued",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:31:57.204Z"
+    },
+    {
+      "section": "5C",
+      "step": "Step 07 still locked (no outpass)",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:31:57.204Z"
+    },
+    {
+      "section": "5A",
+      "step": "Job shows NDC cleared / weight pending",
+      "ok": false,
+      "detail": "NDC Cleared · Weigh Pending",
+      "at": "2026-12-09T17:32:26.526Z"
+    },
+    {
+      "section": "5A",
+      "step": "Weigh Delivery action available to Ops",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:32:26.656Z"
+    },
+    {
+      "section": "5A",
+      "step": "Missing cargo photo blocked",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:32:58.467Z"
+    },
+    {
+      "section": "5A",
+      "step": "Six mandatory photos attached",
+      "ok": true,
+      "detail": "6 slots",
+      "at": "2026-12-09T17:33:06.148Z"
+    },
+    {
+      "section": "5A",
+      "step": "record_outward_weighment status",
+      "ok": true,
+      "detail": "HTTP 200",
+      "at": "2026-12-09T17:33:06.599Z"
+    },
+    {
+      "section": "5A",
+      "step": "Delivery verification notice",
+      "ok": true,
+      "detail": "Delivery-zone verification, photos & expenses recorded. Continue NDC, Outpass, and Gate-Out checks.",
+      "at": "2026-12-09T17:33:09.229Z"
+    },
+    {
+      "section": "5A",
+      "step": "Ops track completed",
+      "ok": false,
+      "detail": "Weighed 74.8 kg (+8.8 kg) — over the ±5 kg limit.",
+      "at": "2026-12-09T17:33:09.365Z"
+    },
+    {
+      "section": "5C",
+      "step": "Step 05 both tracks done",
+      "ok": false,
+      "detail": "Weighed 74.8 kg (+8.8 kg) — over the ±5 kg limit.",
+      "at": "2026-12-09T17:33:20.837Z"
+    },
+    {
+      "section": "5C",
+      "step": "Gate Pass unlocked after both tracks",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:33:20.837Z"
+    },
+    {
+      "section": "5C",
+      "step": "Outpass not yet issued",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:33:20.838Z"
+    },
+    {
+      "section": "5C",
+      "step": "Step 07 still locked (no outpass)",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:33:20.838Z"
+    }
+  ],
+  "consoleErrors": [
+    "[18b-ops-weigh] WebSocket connection to 'ws://127.0.0.1:8765/?token=gorod-local-scale-token' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED"
+  ],
+  "netlog": [
+    {
+      "actor": {
+        "email": "arhaan@logistics.com",
+        "tag": "18-ops-delivery",
+        "label": "Ops · arhaan@logistics.com"
+      },
+      "kind": "order_expenses",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "arhaan@logistics.com",
+        "tag": "18-ops-delivery",
+        "label": "Ops · arhaan@logistics.com"
+      },
+      "kind": "job_documents",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "order_expenses",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "job_documents",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "verify_order_expenses",
+      "status": 204
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "order_expenses",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "job_documents",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "issue_ndc",
+      "status": 204
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "order_expenses",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "jerin@logistics.com",
+        "tag": "19-accounts-ndc",
+        "label": "Accounts · jerin@logistics.com"
+      },
+      "kind": "job_documents",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "pooja@logistics.com",
+        "tag": "20-admin-lock",
+        "label": "Admin · pooja@logistics.com"
+      },
+      "kind": "order_expenses",
+      "status": 200
+    },
+    {
+      "actor": {
+        "email": "pooja@logistics.com",
+        "tag": "20-admin-lock",
+        "label": "Admin · pooja@logistics.com"
+      },
+      "kind": "job_documents",
+      "status": 200
+    }
+  ],
+  "finishedAt": "2026-12-09T17:33:22.813Z"
+}

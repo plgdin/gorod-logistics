@@ -1,0 +1,288 @@
+{
+  "runAt": "2026-12-09T17:10:55.974Z",
+  "base": "https://gorod-logistics-git-dev-plgdins-projects.vercel.app",
+  "job": "GL-2026-46530",
+  "results": [
+    {
+      "section": "3A",
+      "step": "Step 03 visible for Ops",
+      "ok": true,
+      "detail": "Assign Bin & Barcode button",
+      "at": "2026-12-09T17:08:48.782Z"
+    },
+    {
+      "section": "3A",
+      "step": "Ops cannot see Issue GRA",
+      "ok": true,
+      "detail": "role gate canRegister=false",
+      "at": "2026-12-09T17:08:48.791Z"
+    },
+    {
+      "section": "3A",
+      "step": "Bin dropdown options",
+      "ok": true,
+      "detail": "BAY-A-01 — Covered Storage Bay A 100 sqm · Available | BAY-A-02 — Covered Storage Bay A 100 sqm · Occupied | BAY-B-01 — Covered Storage Bay B (Heavy Handling) 150 sqm · Available | BAY-C-VAS — Value Added Service (VAS) Zone 80 sqm · Available | ZONE-ACCEPTANCE — Inward Acceptance Zone 120 sqm · Available | ZONE-DELIVERY — Delivery Staging Zone 120 sqm · Available",
+      "at": "2026-12-09T17:08:50.769Z"
+    },
+    {
+      "section": "3A",
+      "step": "assign_inventory_bin status",
+      "ok": true,
+      "detail": "HTTP 200 \"44b15f54-60de-4dc3-b16f-a1725831fcf0\"",
+      "at": "2026-12-09T17:08:50.955Z"
+    },
+    {
+      "section": "3A",
+      "step": "Ops success notice",
+      "ok": true,
+      "detail": "Cargo barcoded (BC-GL-2026-46530) and stored in BAY-A-01.",
+      "at": "2026-12-09T17:08:50.972Z"
+    },
+    {
+      "section": "3A",
+      "step": "Storage bay shown in Step 03",
+      "ok": true,
+      "detail": "Storage Bay: BAY-A-01 · Balance: 1 pkgs",
+      "at": "2026-12-09T17:08:52.601Z"
+    },
+    {
+      "section": "3B",
+      "step": "Admin sees Issue GRA",
+      "ok": true,
+      "detail": "canRegister=true",
+      "at": "2026-12-09T17:09:01.026Z"
+    },
+    {
+      "section": "3B",
+      "step": "Discrepancy prefilled from escalation",
+      "ok": true,
+      "detail": "Weight variance 8.8 kg recorded against BOE.",
+      "at": "2026-12-09T17:09:01.093Z"
+    },
+    {
+      "section": "3B",
+      "step": "issue_gra blocked with empty discrepancies",
+      "ok": true,
+      "detail": "HTTP 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"SOP 4.1.10: GRA must explicitly record the weight discrepancy when an exception occurred.\"}",
+      "at": "2026-12-09T17:09:02.716Z"
+    },
+    {
+      "section": "3B",
+      "step": "SOP 4.1.10 message shown",
+      "ok": true,
+      "detail": "SOP 4.1.10: GRA must explicitly record the weight discrepancy when an exception occurred.",
+      "at": "2026-12-09T17:09:02.716Z"
+    },
+    {
+      "section": "3B",
+      "step": "Signed GRA PDF uploaded",
+      "ok": true,
+      "detail": "storage upload",
+      "at": "2026-12-09T17:09:03.887Z"
+    },
+    {
+      "section": "3B",
+      "step": "issue_gra status",
+      "ok": true,
+      "detail": "HTTP 200 \"20ea8bc9-afd8-47d8-8f06-846f8aecc2b8\"",
+      "at": "2026-12-09T17:09:04.160Z"
+    },
+    {
+      "section": "3B",
+      "step": "GRA success notice",
+      "ok": true,
+      "detail": "Goods Received Acknowledgement (GRA) issued and receipt closed.",
+      "at": "2026-12-09T17:09:05.972Z"
+    },
+    {
+      "section": "3B",
+      "step": "GRA number in Step 03",
+      "ok": true,
+      "detail": "GRA: GL-GRA-2026-E90E32",
+      "at": "2026-12-09T17:09:06.084Z"
+    },
+    {
+      "section": "3B",
+      "step": "Job status IN BOND / receipt closed",
+      "ok": true,
+      "detail": "GL-2026-46530",
+      "at": "2026-12-09T17:09:06.085Z"
+    },
+    {
+      "section": "3C",
+      "step": "Handling document attached",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:10:00.698Z"
+    },
+    {
+      "section": "3C",
+      "step": "create_handling_activity status",
+      "ok": true,
+      "detail": "HTTP 200 \"1856d977-bba8-4672-bf44-76e9b7db4b25\"",
+      "at": "2026-12-09T17:10:01.061Z"
+    },
+    {
+      "section": "3C",
+      "step": "Step 03 shows handling count",
+      "ok": true,
+      "detail": "Handling Logs: 1",
+      "at": "2026-12-09T17:10:03.035Z"
+    },
+    {
+      "section": "3D",
+      "step": "Keeper sees pending activity",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:10:15.518Z"
+    },
+    {
+      "section": "3D",
+      "step": "Approve (Keeper) available",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:10:15.523Z"
+    },
+    {
+      "section": "3D",
+      "step": "approve_handling_activity status",
+      "ok": true,
+      "detail": "HTTP 204 ",
+      "at": "2026-12-09T17:10:15.635Z"
+    },
+    {
+      "section": "14-keeper",
+      "step": "section aborted",
+      "ok": false,
+      "detail": "locator.innerText: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog', { name: /Handling & Storage Activities/i })\u001b[22m\n",
+      "at": "2026-12-09T17:10:47.373Z"
+    }
+  ],
+  "consoleErrors": [
+    "[[object Object]] Failed to load resource: the server responded with a status of 400 ()"
+  ],
+  "rpc": [
+    {
+      "actor": {
+        "email": "arhaan@logistics.com",
+        "tag": "12-ops",
+        "label": "Ops · arhaan@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/rest/v1/rpc/assign_inventory_bin",
+      "status": 200,
+      "at": 1796836130946,
+      "request": {
+        "p_job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+        "p_bin_code": "BAY-A-01",
+        "p_barcode_label": "BC-GL-2026-46530",
+        "p_notes": "UAT Stage 3 automated bin allocation"
+      }
+    },
+    {
+      "actor": {
+        "email": "pooja@logistics.com",
+        "tag": "13-admin",
+        "label": "Admin · pooja@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/rest/v1/rpc/issue_gra",
+      "status": 400,
+      "at": 1796836142001,
+      "request": {
+        "p_job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+        "p_discrepancies_noted": null,
+        "p_official_seal": true,
+        "p_emailed_to_customer": true,
+        "p_emailed_to_customs": true,
+        "p_document_url": null
+      },
+      "error": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"SOP 4.1.10: GRA must explicitly record the weight discrepancy when an exception occurred.\"}"
+    },
+    {
+      "actor": {
+        "email": "pooja@logistics.com",
+        "tag": "13-admin",
+        "label": "Admin · pooja@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/rest/v1/rpc/issue_gra",
+      "status": 200,
+      "at": 1796836144150,
+      "request": {
+        "p_job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+        "p_discrepancies_noted": "UAT: inward variance +9 kg (66 kg declared vs 75 kg weighed, reweigh 74.8 kg) resolved under Customs ref CUS-TRV-2026-HOLD-9364425-OK.",
+        "p_official_seal": true,
+        "p_emailed_to_customer": true,
+        "p_emailed_to_customs": true,
+        "p_document_url": "GL-2026-46530/gra-1796836143517-sample-doc.pdf"
+      }
+    },
+    {
+      "actor": {
+        "email": "arhaan@logistics.com",
+        "tag": "12b-ops-handling",
+        "label": "Ops · arhaan@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/rest/v1/rpc/create_handling_activity",
+      "status": 200,
+      "at": 1796836201047,
+      "request": {
+        "p_job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+        "p_activity_type": "section_64_operations",
+        "p_activity_date": "2026-12-09",
+        "p_description": "UAT Stage 3: re-label and repack one carton for inspection.",
+        "p_purpose": null,
+        "p_sampling_agency": null,
+        "p_sampling_ref": null,
+        "p_sample_qty": null,
+        "p_sample_unit": null,
+        "p_original_expiry": null,
+        "p_extended_expiry": null,
+        "p_extension_order": null,
+        "p_bg_amount": null,
+        "p_bg_expiry": null,
+        "p_bg_ref": null,
+        "p_relinquish_pkgs": null,
+        "p_relinquish_weight": null,
+        "p_relinquish_order": null,
+        "p_media_urls": [
+          "GL-2026-46530/handling-1796836155667-sample-doc.pdf"
+        ]
+      }
+    },
+    {
+      "actor": {
+        "email": "ankit@logistics.com",
+        "tag": "14-keeper",
+        "label": "Keeper · ankit@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/rest/v1/rpc/approve_handling_activity",
+      "status": 204,
+      "at": 1796836215633,
+      "request": {
+        "p_activity_id": "1856d977-bba8-4672-bf44-76e9b7db4b25",
+        "p_customs_notified": true
+      }
+    }
+  ],
+  "uploads": [
+    {
+      "actor": {
+        "email": "pooja@logistics.com",
+        "tag": "13-admin",
+        "label": "Admin · pooja@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/storage/v1/object/cbw-documents/GL-2026-46530/gra-1796836143517-sample-doc.pdf",
+      "status": 200,
+      "at": 1796836143876
+    },
+    {
+      "actor": {
+        "email": "arhaan@logistics.com",
+        "tag": "12b-ops-handling",
+        "label": "Ops · arhaan@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/storage/v1/object/cbw-documents/GL-2026-46530/handling-1796836155667-sample-doc.pdf",
+      "status": 200,
+      "at": 1796836155850
+    }
+  ]
+}

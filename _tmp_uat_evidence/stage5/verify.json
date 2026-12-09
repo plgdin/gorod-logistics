@@ -1,0 +1,76 @@
+{
+  "runAt": "2026-12-09T17:35:16.985Z",
+  "job": "GL-2026-46530",
+  "results": [
+    {
+      "section": "5A",
+      "step": "Job chip shows NDC cleared",
+      "ok": true,
+      "detail": "NDC Cleared\nWait: Admin / Keeper\nGL-2026-46530\nNDC ",
+      "at": "2026-12-09T17:35:03.782Z"
+    },
+    {
+      "section": "5A",
+      "step": "Next action is Gate Pass (not weigh)",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:35:03.783Z"
+    },
+    {
+      "section": "5A",
+      "step": "Ops track shows picked weight 74.6 kg",
+      "ok": false,
+      "detail": "Weighed 74.8 kg (+8.8 kg) — over the ±5 kg limit.",
+      "at": "2026-12-09T17:35:04.978Z"
+    },
+    {
+      "section": "5A",
+      "step": "Ops track marked done",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:35:04.978Z"
+    },
+    {
+      "section": "5C",
+      "step": "Both tracks done message present",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:35:04.978Z"
+    },
+    {
+      "section": "5C",
+      "step": "Gate Pass ready after both tracks",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:35:05.585Z"
+    },
+    {
+      "section": "5C",
+      "step": "Outpass not yet issued",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:35:05.586Z"
+    },
+    {
+      "section": "5C",
+      "step": "Admin sees both Step 05 tracks done",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:35:14.651Z"
+    },
+    {
+      "section": "5C",
+      "step": "Admin sees Issue Gate Pass enabled",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:35:14.652Z"
+    },
+    {
+      "section": "5C",
+      "step": "Admin sees no outpass number yet",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:35:14.652Z"
+    }
+  ]
+}

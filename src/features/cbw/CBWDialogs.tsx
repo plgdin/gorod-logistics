@@ -4,7 +4,7 @@ import { Modal } from '../../components/ui/Modal';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
 import { CBW_DETAILS, REMOVAL_TYPES } from '../sop/sopData';
-import { extractPdfDocumentDetails, uploadCbwDocument } from '../../lib/documentsApi';
+import { extractPdfDocumentDetails } from '../../lib/documentsApi';
 import {
   createInwardJob,
   gateOut,
@@ -133,6 +133,7 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
   });
   const [busy, setBusy] = useState(false);
   const [extracting, setExtracting] = useState(false);
+  const [boeFile, setBoeFile] = useState<File | null>(null);
   const [extractedNote, setExtractedNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -146,10 +147,8 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
     setExtractedNote(null);
     setExtracting(true);
     try {
-      const [extracted] = await Promise.all([
-        extractPdfDocumentDetails(file),
-        uploadCbwDocument(file, 'intake', 'boe').catch(() => null),
-      ]);
+      const extracted = await extractPdfDocumentDetails(file);
+      setBoeFile(file);
       setForm((prev) => ({
         ...prev,
         customerName: extracted.customerName || prev.customerName,
@@ -222,6 +221,7 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
         cargoDesc: form.cargoDesc,
         packages,
         declaredWeightKg: weight,
+        boeFile: boeFile || undefined,
       });
       onSaved('Inward job registered. The 1:1 BOE-to-job record is now open.');
     } catch (submitError) {

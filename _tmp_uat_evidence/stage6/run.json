@@ -1,0 +1,201 @@
+{
+  "runAt": "2026-12-09T17:41:56.674Z",
+  "base": "https://gorod-logistics-git-dev-plgdins-projects.vercel.app",
+  "job": "GL-2026-46530",
+  "results": [
+    {
+      "section": "6A",
+      "step": "Step 07 locked before Outpass",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:41:28.924Z"
+    },
+    {
+      "section": "6A",
+      "step": "No Record Gate Out action",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:28.924Z"
+    },
+    {
+      "section": "6A",
+      "step": "No Outpass number yet",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:28.925Z"
+    },
+    {
+      "section": "6B",
+      "step": "Step 06 clearance summary present",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:37.107Z"
+    },
+    {
+      "section": "6B",
+      "step": "Issue Outpass action available to Admin",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:37.107Z"
+    },
+    {
+      "section": "6B",
+      "step": "Dialog shows removal reference",
+      "ok": true,
+      "detail": "GL-REM-2026-6BD1C4",
+      "at": "2026-12-09T17:41:37.945Z"
+    },
+    {
+      "section": "6B",
+      "step": "Dialog shows NDC and invoice",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:37.945Z"
+    },
+    {
+      "section": "6B",
+      "step": "Dialog shows requested weight",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:37.945Z"
+    },
+    {
+      "section": "6B",
+      "step": "issue_outpass status",
+      "ok": true,
+      "detail": "HTTP 204 ",
+      "at": "2026-12-09T17:41:38.222Z"
+    },
+    {
+      "section": "6B",
+      "step": "Outpass success notice",
+      "ok": true,
+      "detail": "Outpass issued. Security can now record the gate-out.",
+      "at": "2026-12-09T17:41:40.438Z"
+    },
+    {
+      "section": "6B",
+      "step": "Gate Pass number recorded",
+      "ok": true,
+      "detail": "GL-GP-2026-9C5B93",
+      "at": "2026-12-09T17:41:40.441Z"
+    },
+    {
+      "section": "6B",
+      "step": "Step 06 marked done",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:41:40.442Z"
+    },
+    {
+      "section": "6B",
+      "step": "Step 07 unlocked for Security",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:40.442Z"
+    },
+    {
+      "section": "6B",
+      "step": "Admin cannot record gate-out",
+      "ok": true,
+      "detail": "role gate canGateOut=false",
+      "at": "2026-12-09T17:41:40.442Z"
+    },
+    {
+      "section": "6C",
+      "step": "Gate Pass visible to Security",
+      "ok": true,
+      "detail": "GL-GP-2026-9C5B93",
+      "at": "2026-12-09T17:41:48.751Z"
+    },
+    {
+      "section": "6C",
+      "step": "Record Gate Out action available",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:41:48.751Z"
+    },
+    {
+      "section": "6C",
+      "step": "Dialog names the Gate Pass",
+      "ok": true,
+      "detail": "GL-GP-2026-9C5B93",
+      "at": "2026-12-09T17:41:49.603Z"
+    },
+    {
+      "section": "6C",
+      "step": "Empty form blocked by required fields",
+      "ok": true,
+      "detail": "5 invalid field(s)",
+      "at": "2026-12-09T17:41:50.405Z"
+    },
+    {
+      "section": "6C",
+      "step": "Missing driver signature rejected",
+      "ok": true,
+      "detail": "Both Gorod and driver signatures must be recorded.",
+      "at": "2026-12-09T17:41:51.439Z"
+    },
+    {
+      "section": "6C",
+      "step": "gate_out status",
+      "ok": true,
+      "detail": "HTTP 204 ",
+      "at": "2026-12-09T17:41:51.894Z"
+    },
+    {
+      "section": "6C",
+      "step": "Gate-out success notice",
+      "ok": true,
+      "detail": "Gate-out recorded. The removal is now closed.",
+      "at": "2026-12-09T17:41:54.306Z"
+    },
+    {
+      "section": "6C",
+      "step": "Step 07 marked done",
+      "ok": false,
+      "detail": "",
+      "at": "2026-12-09T17:41:54.310Z"
+    },
+    {
+      "section": "6C",
+      "step": "Gate Pass retained on record",
+      "ok": true,
+      "detail": "GL-GP-2026-9C5B93",
+      "at": "2026-12-09T17:41:54.310Z"
+    },
+    {
+      "section": "6C",
+      "step": "Job closed chip",
+      "ok": true,
+      "detail": "GATE CLEARED",
+      "at": "2026-12-09T17:41:54.310Z"
+    }
+  ],
+  "consoleErrors": [],
+  "rpc": [
+    {
+      "actor": "24-admin-outpass",
+      "rpc": "issue_outpass",
+      "status": 204,
+      "request": {
+        "p_removal_id": "310b3365-4fbe-413e-a3ff-b274a6a2c72c"
+      }
+    },
+    {
+      "actor": "25-security-gateout",
+      "rpc": "gate_out",
+      "status": 204,
+      "request": {
+        "p_removal_id": "310b3365-4fbe-413e-a3ff-b274a6a2c72c",
+        "p_vehicle_number": "KL-01-CD-4425",
+        "p_driver_name": "Ramesh Kumar",
+        "p_otl_seal_number": "OTL-OUT-46530",
+        "p_customs_auth_reference": "AUTH-2026-46530",
+        "p_gorod_representative_signature": "Pooja Nair",
+        "p_driver_signature": "Ramesh Kumar",
+        "p_customs_inspector_signature": "Insp. S. Rao"
+      }
+    }
+  ]
+}

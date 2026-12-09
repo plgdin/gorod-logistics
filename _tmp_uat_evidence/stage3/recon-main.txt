@@ -1,0 +1,103 @@
+My Queue
+(0)
+Assigned
+(1)
+All
+(1)
+All Consignments (1)
+AI ENGINEERING SERVICE LTD
+IN BOND
+GL-2026-46530
+·
+9364425
+·
+66 kg
+(+8.8 kg)
+In Bonded Custody
+Wait: Admin / Keeper
+GL-2026-46530
+IN BOND
+Owner: Admin / Keeper
+AI ENGINEERING SERVICE LTD
+·
+9364425
+·
+MRO Spares (79 items): Seal, Lamp, Bolt, Collar, Screw & more
+·
+1 pkgs
+·
+66 kg → 74.8 kg (+8.8 kg)
+Into-Bond BOE, Space Cert & ETA
+· 9364425 (19 May 2026) · 1 pkgs · 66 kg · AI ENGINEERING SERVICE LTD · GL-SC-2026-EEB316 (issued) · 09 Dec 2026, 02:41 pm
+Arrival Check & Weighment
+
+Weighed 74.8 kg (+8.8 kg) — over the ±5 kg limit.
+
+Reweigh Inward
+Scale Weight: 74.8 kg · Variance: +8.8 kg · Vehicle / OTL: KL-01-CD-4425 · OTL-9364425-IN
+Weight Hold
+03
+Binning, GRA & Bonded Storage
+
+Assign storage bin/barcode and issue Goods Received Acknowledgement (GRA).
+
+Assign Bin & Barcode
+Log Handling / VAS
+Storage Bay: Pending bin scan · Balance: 1 pkgs
+04
+Removal Request
+
+Submit removal papers to take cargo out of the warehouse.
+
+Waiting on Admin Team / Keeper
+05
+Dispatch Clearances (Can Run Together)
+06
+Issue Gate Pass
+07
+Security Gate Exit
+Space Survey & Certificate
+ISSUED
+GL-SC-2026-EEB316 · 12 sqm
+Print Space Survey / Summary
+Operations Assignment
+Arhaan
+Receipts, Union Bills & Photo Documentation (9)
++ Upload Receipt
++ Upload Union Bill
+union_bill-1796829146745-09-union-labour-bill.png
+UNION BILL · UNLOADING
+label-1796829023598-08-cargo-label.png
+LABEL · UNLOADING
+receipt-1796829020083-07-operation-receipt.png
+RECEIPT · UNLOADING
+seal_photo-1796829014195-06-seal-otl.png
+SEAL PHOTO · UNLOADING
+vehicle_photo-1796829010146-05-vehicle-id.png
+VEHICLE PHOTO · UNLOADING
+cargo_photo_right-1796829003951-04-cargo-right.png
+CARGO PHOTO RIGHT · UNLOADING
+cargo_photo_left-1796828998639-03-cargo-left.png
+CARGO PHOTO LEFT · UNLOADING
+cargo_photo_rear-1796828994076-02-cargo-rear.png
+CARGO PHOTO REAR · UNLOADING
+cargo_photo_front-1796828986784-01-cargo-front.png
+CARGO PHOTO FRONT · UNLOADING
+Automated Order Expense Breakdown
+ACCOUNTS: PENDING
+Unloading
+₹500.00
+Loading
+₹0.00
+Union Labour
+₹1,500.00
+Other
+₹200.00
+Total Expense
+₹2,200.00
+Union Labour
+Unloading Charges
+Loading Charges
+Other Charges
++ Add
+Audit & Weighing History

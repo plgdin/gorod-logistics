@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { uploadCbwDocument } from './documentsApi';
 import { CBW_DETAILS } from '../features/sop/sopData';
 import type { UserRole } from '../features/auth/AuthContext';
 import type {
@@ -481,6 +482,7 @@ export interface CreateJobInput {
   cargoDesc: string;
   packages: number;
   declaredWeightKg: number;
+  boeFile?: File;
 }
 
 export async function createInwardJob(input: CreateJobInput): Promise<string> {
@@ -508,6 +510,18 @@ export async function createInwardJob(input: CreateJobInput): Promise<string> {
   if (input.portCode?.trim()) patch.port_code = input.portCode.trim().toUpperCase();
   if (Object.keys(patch).length > 0) {
     await supabase.from('jobs').update(patch).eq('id', jobId);
+  }
+
+  if (input.boeFile) {
+    const uploaded = await uploadCbwDocument(input.boeFile, `jobs/${jobId}`, 'boe');
+    await recordJobDocument({
+      jobId,
+      operationType: 'intake',
+      docCategory: 'boe_pdf',
+      filePath: uploaded.path,
+      fileName: uploaded.fileName,
+      notes: 'Into-Bond BOE uploaded during admin inward registration.',
+    });
   }
 
   return jobId;
@@ -1628,6 +1642,7 @@ export interface CustomerBookingInput {
   inwardEta?: string;
   bondNumber?: string;
   portCode?: string;
+  boeFile?: File;
 }
 
 export async function submitCustomerBooking(
@@ -1652,7 +1667,19 @@ export async function submitCustomerBooking(
   });
   const mappedError = errorFrom(error, 'Could not submit storage booking.');
   if (mappedError) throw mappedError;
-  return data as string;
+  const jobId = data as string;
+  if (input.boeFile) {
+    const uploaded = await uploadCbwDocument(input.boeFile, `jobs/${jobId}`, 'boe');
+    await recordJobDocument({
+      jobId,
+      operationType: 'intake',
+      docCategory: 'boe_pdf',
+      filePath: uploaded.path,
+      fileName: uploaded.fileName,
+      notes: 'Into-Bond BOE uploaded during customer storage booking.',
+    });
+  }
+  return jobId;
 }
 
 export async function submitCustomerEta(

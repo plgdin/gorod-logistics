@@ -1,0 +1,125 @@
+{
+  "runAt": "2026-12-09T17:12:51.938Z",
+  "base": "https://gorod-logistics-git-dev-plgdins-projects.vercel.app",
+  "job": "GL-2026-46530",
+  "results": [
+    {
+      "section": "3C",
+      "step": "Handling document attached",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:12:35.469Z"
+    },
+    {
+      "section": "3C",
+      "step": "create_handling_activity status",
+      "ok": true,
+      "detail": "HTTP 200 \"91ca602e-cd30-420e-90b9-edb59cd95b6c\"",
+      "at": "2026-12-09T17:12:35.731Z"
+    },
+    {
+      "section": "3C",
+      "step": "Step 03 shows handling count",
+      "ok": true,
+      "detail": "Handling Logs: 2",
+      "at": "2026-12-09T17:12:37.671Z"
+    },
+    {
+      "section": "3D",
+      "step": "Keeper sees pending activity",
+      "ok": true,
+      "detail": "",
+      "at": "2026-12-09T17:12:46.970Z"
+    },
+    {
+      "section": "3D",
+      "step": "Approve (Keeper) available",
+      "ok": true,
+      "detail": "1 pending row(s)",
+      "at": "2026-12-09T17:12:46.981Z"
+    },
+    {
+      "section": "3D",
+      "step": "approve_handling_activity status",
+      "ok": true,
+      "detail": "HTTP 204 ",
+      "at": "2026-12-09T17:12:47.124Z"
+    },
+    {
+      "section": "3D",
+      "step": "Keeper approval notice",
+      "ok": true,
+      "detail": "Handling activity approved by Warehouse Keeper.",
+      "at": "2026-12-09T17:12:48.856Z"
+    },
+    {
+      "section": "3D",
+      "step": "Activity shows APPROVED",
+      "ok": true,
+      "detail": "reopened handling dialog",
+      "at": "2026-12-09T17:12:49.721Z"
+    }
+  ],
+  "consoleErrors": [],
+  "rpc": [
+    {
+      "actor": {
+        "email": "arhaan@logistics.com",
+        "tag": "12b-ops-handling",
+        "label": "Ops · arhaan@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/rest/v1/rpc/create_handling_activity",
+      "status": 200,
+      "at": 1796836355723,
+      "request": {
+        "p_job_id": "a2026934-fa92-4f08-a2c8-75cb485a5e17",
+        "p_activity_type": "government_sampling",
+        "p_activity_date": "2026-12-09",
+        "p_description": "UAT Stage 3: government agency sampling of 2 units for FSSAI.",
+        "p_purpose": null,
+        "p_sampling_agency": "FSSAI",
+        "p_sampling_ref": "UAT-SAMPLING-2026-001",
+        "p_sample_qty": 2,
+        "p_sample_unit": "pcs",
+        "p_original_expiry": null,
+        "p_extended_expiry": null,
+        "p_extension_order": null,
+        "p_bg_amount": null,
+        "p_bg_expiry": null,
+        "p_bg_ref": null,
+        "p_relinquish_pkgs": null,
+        "p_relinquish_weight": null,
+        "p_relinquish_order": null,
+        "p_media_urls": [
+          "GL-2026-46530/handling-1796836355112-sample-doc.pdf"
+        ]
+      }
+    },
+    {
+      "actor": {
+        "email": "ankit@logistics.com",
+        "tag": "14-keeper",
+        "label": "Keeper · ankit@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/rest/v1/rpc/approve_handling_activity",
+      "status": 204,
+      "at": 1796836367120,
+      "request": {
+        "p_activity_id": "91ca602e-cd30-420e-90b9-edb59cd95b6c",
+        "p_customs_notified": true
+      }
+    }
+  ],
+  "uploads": [
+    {
+      "actor": {
+        "email": "arhaan@logistics.com",
+        "tag": "12b-ops-handling",
+        "label": "Ops · arhaan@logistics.com"
+      },
+      "url": "https://evdllzjurrhmtmfhsfsd.supabase.co/storage/v1/object/cbw-documents/GL-2026-46530/handling-1796836355112-sample-doc.pdf",
+      "status": 200,
+      "at": 1796836355458
+    }
+  ]
+}
