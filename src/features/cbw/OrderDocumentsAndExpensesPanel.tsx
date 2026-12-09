@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Download,
   ExternalLink,
   FileText,
   FileUp,
@@ -9,6 +10,7 @@ import {
   ShieldAlert,
   UserCheck,
 } from 'lucide-react';
+import { Modal } from '../../components/ui/Modal';
 import type { UserRole } from '../auth/AuthContext';
 import {
   addOrderExpense,
@@ -54,6 +56,12 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
   const [newExpDesc, setNewExpDesc] = useState('');
   const [newExpAmount, setNewExpAmount] = useState('');
   const [verifyNotes, setVerifyNotes] = useState('');
+  const [previewDoc, setPreviewDoc] = useState<{
+    fileName: string;
+    blobUrl: string;
+    isImage: boolean;
+    isPdf: boolean;
+  } | null>(null);
 
   const canAssign = currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
   const canVerifyAccounts = currentRole === 'accounts_team' || currentRole === 'warehouse_keeper';
@@ -85,10 +93,30 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
 
   const summary = calculateOrderExpenses(expenses);
 
-  const handleOpenDoc = async (path: string) => {
+  const closePreview = () => {
+    if (previewDoc) {
+      URL.revokeObjectURL(previewDoc.blobUrl);
+      setPreviewDoc(null);
+    }
+  };
+
+  const handleOpenDoc = async (path: string, fileName?: string) => {
     try {
       const url = await getCbwDocumentSignedUrl(path);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Could not load file preview.');
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const name = fileName || path.split('/').pop() || 'document';
+      const lower = name.toLowerCase();
+      const isImage =
+        blob.type.startsWith('image/') ||
+        /\.(png|jpe?g|webp|gif|bmp|svg)$/.test(lower);
+      const isPdf = blob.type === 'application/pdf' || lower.endsWith('.pdf');
+      setPreviewDoc((prev) => {
+        if (prev) URL.revokeObjectURL(prev.blobUrl);
+        return { fileName: name, blobUrl, isImage, isPdf };
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open file.');
     }
@@ -300,7 +328,7 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
               <button
                 key={doc.id}
                 type="button"
-                onClick={() => void handleOpenDoc(doc.filePath)}
+                onClick={() => void handleOpenDoc(doc.filePath, doc.fileName)}
                 className="flex cursor-pointer items-center justify-between gap-2 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/40 px-2.5 py-1.5 text-left hover:border-[#191919]"
               >
                 <div className="min-w-0">
@@ -442,6 +470,48 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
         <div className="rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2 text-xs text-[#852929]">
           {error}
         </div>
+      )}
+      {previewDoc && (
+        <Modal open onClose={closePreview} title={previewDoc.fileName}>
+          <div className="space-y-3">
+            <div className="max-h-[72vh] overflow-auto rounded-xl border border-[#E5E3DD] bg-[#FAF9F6] p-2">
+              {previewDoc.isImage ? (
+                <img
+                  src={previewDoc.blobUrl}
+                  alt={previewDoc.fileName}
+                  className="mx-auto max-h-[68vh] rounded-lg object-contain"
+                />
+              ) : previewDoc.isPdf ? (
+                <iframe
+                  src={previewDoc.blobUrl}
+                  title={previewDoc.fileName}
+                  className="h-[68vh] w-full rounded-lg border-0 bg-white"
+                />
+              ) : (
+                <div className="py-10 text-center text-sm text-[#5A5A5A]">
+                  Preview not available for this file type. Use Download below.
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <a
+                href={previewDoc.blobUrl}
+                download={previewDoc.fileName}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#191919] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#333333]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download
+              </a>
+              <button
+                type="button"
+                onClick={closePreview}
+                className="rounded-lg border border-[#D4D2CC] bg-white px-3 py-1.5 text-xs font-semibold text-[#191919] hover:bg-[#FAF9F6]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

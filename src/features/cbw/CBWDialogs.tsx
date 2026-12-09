@@ -829,13 +829,14 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
             </div>
             <div>
               <label className={labelClass} htmlFor="weigh-license">
-                Driver licence (optional)
+                Driver licence *
               </label>
               <input
                 id="weigh-license"
                 className={inputClass}
                 value={driverLicense}
                 onChange={(e) => setDriverLicense(e.target.value)}
+                required
               />
             </div>
             <div>

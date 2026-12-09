@@ -3,6 +3,7 @@ import {
   Box,
   CalendarClock,
   CheckCircle2,
+  Download,
   ExternalLink,
   FileText,
   LogOut,
@@ -14,6 +15,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../features/auth/AuthContext';
 import {
   fetchCustomerJobs,
@@ -43,50 +45,129 @@ type PortalDialog =
   | { kind: 'handling'; job: DashboardJob }
   | null;
 
+const formatDocCategory = (cat: string) =>
+  cat.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
 const CustomerBoeLink: React.FC<{ jobId: string }> = ({ jobId }) => {
-  const [document, setDocument] = useState<JobDocumentRecord | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [documents, setDocuments] = useState<JobDocumentRecord[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{
+    fileName: string;
+    blobUrl: string;
+    isImage: boolean;
+    isPdf: boolean;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
     void fetchJobDocuments(jobId)
       .then((rows) => {
-        if (active) setDocument(rows.find((row) => row.docCategory === 'boe_pdf') || null);
+        if (active) setDocuments(rows);
       })
       .catch(() => {
-        if (active) setDocument(null);
+        if (active) setDocuments([]);
       });
     return () => {
       active = false;
     };
   }, [jobId]);
 
-  const openDocument = async () => {
-    if (!document) return;
-    setBusy(true);
-    try {
-      const url = await getCbwDocumentSignedUrl(document.filePath);
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch {
-      // The document list remains visible; a fresh signed URL will be requested on retry.
-    } finally {
-      setBusy(false);
+  const closePreview = () => {
+    if (previewDoc) {
+      URL.revokeObjectURL(previewDoc.blobUrl);
+      setPreviewDoc(null);
     }
   };
 
-  if (!document) return null;
+  const openDocument = async (doc: JobDocumentRecord) => {
+    setBusyId(doc.id);
+    try {
+      const url = await getCbwDocumentSignedUrl(doc.filePath);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Could not load file.');
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const lower = (doc.fileName || doc.filePath).toLowerCase();
+      const isImage =
+        blob.type.startsWith('image/') ||
+        /\.(png|jpe?g|webp|gif|bmp|svg)$/.test(lower);
+      const isPdf = blob.type === 'application/pdf' || lower.endsWith('.pdf');
+      setPreviewDoc((prev) => {
+        if (prev) URL.revokeObjectURL(prev.blobUrl);
+        return { fileName: doc.fileName, blobUrl, isImage, isPdf };
+      });
+    } catch {
+      // A fresh signed URL will be requested on retry.
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (documents.length === 0) return null;
 
   return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => void openDocument()}
-      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#852929] underline disabled:opacity-50"
-    >
-      <FileText className="h-3 w-3" />
-      <span>{busy ? 'Opening…' : 'View uploaded BOE'}</span>
-      <ExternalLink className="h-3 w-3" />
-    </button>
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        {documents.map((doc) => (
+          <button
+            key={doc.id}
+            type="button"
+            disabled={busyId === doc.id}
+            onClick={() => void openDocument(doc)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#E5E3DD] bg-[#FAF9F6] px-2 py-0.5 text-[11px] font-semibold text-[#852929] hover:border-[#852929] disabled:opacity-50"
+          >
+            <FileText className="h-3 w-3" />
+            <span>
+              {busyId === doc.id ? 'Opening…' : formatDocCategory(doc.docCategory)}
+            </span>
+            <ExternalLink className="h-2.5 w-2.5" />
+          </button>
+        ))}
+      </div>
+
+      {previewDoc && (
+        <Modal open onClose={closePreview} title={previewDoc.fileName}>
+          <div className="space-y-3">
+            <div className="max-h-[72vh] overflow-auto rounded-xl border border-[#E5E3DD] bg-[#FAF9F6] p-2">
+              {previewDoc.isImage ? (
+                <img
+                  src={previewDoc.blobUrl}
+                  alt={previewDoc.fileName}
+                  className="mx-auto max-h-[68vh] rounded-lg object-contain"
+                />
+              ) : previewDoc.isPdf ? (
+                <iframe
+                  src={previewDoc.blobUrl}
+                  title={previewDoc.fileName}
+                  className="h-[68vh] w-full rounded-lg border-0 bg-white"
+                />
+              ) : (
+                <div className="py-10 text-center text-sm text-[#5A5A5A]">
+                  Preview not available for this file type. Use Download below.
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <a
+                href={previewDoc.blobUrl}
+                download={previewDoc.fileName}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#191919] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#333333]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download
+              </a>
+              <button
+                type="button"
+                onClick={closePreview}
+                className="rounded-lg border border-[#D4D2CC] bg-white px-3 py-1.5 text-xs font-semibold text-[#191919] hover:bg-[#FAF9F6]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 };
 
