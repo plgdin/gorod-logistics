@@ -292,9 +292,10 @@ export function SelectDropdown<T extends string = string>({
               left: menuPosition.left,
               width: menuPosition.width,
               transform: menuPosition.openUpward ? 'translateY(-100%)' : 'none',
+              transformOrigin: menuPosition.openUpward ? 'bottom center' : 'top center',
             }}
             onKeyDown={handleKeyDown}
-            className="z-[100] overflow-hidden rounded-[10px] border border-[#D8D8D8] bg-white text-[#191919] shadow-[0_18px_50px_rgba(25,25,25,0.18)]"
+            className="animate-grow-to-screen z-[100] overflow-hidden rounded-[10px] border border-[#D8D8D8] bg-white text-[#191919] shadow-layered"
           >
             {enableSearch && (
               <div className="flex items-center gap-2 border-b border-[#D8D8D8] bg-[#F2F2F2]/60 px-2.5 py-2">
@@ -326,7 +327,7 @@ export function SelectDropdown<T extends string = string>({
             <ul
               id={listboxId}
               role="listbox"
-              className="max-h-64 divide-y divide-[#F2F2F2] overflow-y-auto p-1"
+              className="scroll-mask-y max-h-64 divide-y divide-[#F2F2F2] overflow-y-auto p-1"
             >
               {filteredOptions.length === 0 ? (
                 <li className="px-3 py-4 text-center text-xs text-[#5A5A5A]">

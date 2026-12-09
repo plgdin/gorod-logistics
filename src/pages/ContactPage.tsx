@@ -8,13 +8,18 @@ import {
   Clock,
   ShieldCheck,
   CheckCircle2,
-  Send,
   Info,
 } from 'lucide-react';
 import { SEO } from '../components/ui/SEO';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SelectDropdown, type SelectOption } from '../components/ui/SelectDropdown';
 import { formatINR } from '../features/tariff-calculator/calculations';
+import {
+  BouncySwitch,
+  HoldToFillButton,
+  SlideToConfirm,
+  SpinnerCheckButton,
+} from '@/components/ui/MotionPrimitives';
 
 const CARGO_TYPE_OPTIONS: Array<SelectOption<'air' | 'sea' | 'general'>> = [
   { value: 'air', label: 'Air Cargo Consignment', badge: 'AIR' },
@@ -51,6 +56,9 @@ export const ContactPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submittedData, setSubmittedData] = useState<EnquiryFormData | null>(null);
+  const [priorityClearance, setPriorityClearance] = useState(false);
+  const [dispatchUnlocked, setDispatchUnlocked] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
 
   const initialCargoType = searchParams.get('cargoType') === 'sea' ? 'sea' : searchParams.get('cargoType') === 'air' ? 'air' : 'general';
   const initialWeight = searchParams.get('weight');
@@ -64,6 +72,7 @@ export const ContactPage: React.FC = () => {
     control,
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<EnquiryFormData>({
     resolver: zodResolver(enquirySchema),
@@ -98,6 +107,7 @@ export const ContactPage: React.FC = () => {
         badge="Enquiries &amp; Quotations"
         title="Contact Our Operations Desk"
         description="Connect with our bonded warehouse operations team in Thiruvananthapuram for storage reservations, proforma quotations, and customs documentation assistance."
+        backgroundImage="/header-warehouse.jpg"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Contact' },
@@ -214,7 +224,11 @@ export const ContactPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <form
+                  key={shakeKey}
+                  onSubmit={handleSubmit(onSubmit, () => setShakeKey((k) => k + 1))}
+                  className={`space-y-6 ${shakeKey > 0 ? 'animate-error-shake' : ''}`}
+                >
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] block mb-1.5">
                       CONSIGNMENT DESK
@@ -384,15 +398,44 @@ export const ContactPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full h-[52px] inline-flex items-center justify-center gap-2 px-6 rounded-[9px] bg-[#852929] hover:bg-[#6E2020] disabled:opacity-50 text-white font-bold text-[11px] uppercase tracking-[0.16em] transition-colors"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>{isSubmitting ? 'Verifying Enquiry...' : 'Submit Consignment Enquiry'}</span>
-                  </button>
+                  {/* Priority Clearance Bouncy Switch */}
+                  <BouncySwitch
+                    checked={priorityClearance}
+                    onCheckedChange={setPriorityClearance}
+                    label="Priority Customs Examination & Same-Day Gate Slot"
+                    description="Flags consignment for expedited officer scheduling upon arrival"
+                  />
+
+                  {/* Slide to Confirm Unlock */}
+                  <SlideToConfirm
+                    label="Slide to unlock enquiry dispatch"
+                    confirmedLabel="Dispatch unlocked"
+                    onConfirm={() => setDispatchUnlocked(true)}
+                  />
+
+                  {/* Submit & Hold-to-Reset Actions */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                    <div className="flex-1">
+                      <SpinnerCheckButton
+                        status={isSubmitting ? 'loading' : 'idle'}
+                        idleLabel="Submit Consignment Enquiry"
+                        loadingLabel="Verifying Enquiry…"
+                        successLabel="Enquiry Dispatched"
+                        disabled={!dispatchUnlocked}
+                        disabledReason="Slide the verification bar above to enable dispatch."
+                      />
+                    </div>
+                    <HoldToFillButton
+                      label="Hold to Clear"
+                      confirmedLabel="Cleared"
+                      onConfirm={() => {
+                        reset();
+                        setPriorityClearance(false);
+                        setDispatchUnlocked(false);
+                      }}
+                      className="h-[52px] shrink-0"
+                    />
+                  </div>
 
                   <div className="text-[11px] text-[#5A5A5A] text-center">
                     Official proforma agreements are executed directly with Gorod Logistics customs desk.

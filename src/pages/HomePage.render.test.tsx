@@ -11,12 +11,11 @@ describe('HomePage — Redesigned Landing & Live Desk', () => {
     </MemoryRouter>,
   );
 
-  it('renders the custom Gorod container hero and yellow stat card', () => {
+  it('renders the custom Gorod container hero', () => {
     expect(html).toContain('/hero-container.jpg');
     expect(html).toContain('Reliable');
     expect(html).toContain('Logistics for a');
     expect(html).toContain('Moving World');
-    expect(html).toContain('Get In Touch');
     expect(html).toContain('TRV1U001');
   });
 

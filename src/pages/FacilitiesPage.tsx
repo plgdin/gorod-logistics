@@ -26,6 +26,7 @@ export const FacilitiesPage: React.FC = () => {
         badge="Infrastructure &amp; Assets"
         title="Customs-Bonded Warehouse Facilities"
         description="Covered storage bays, heavy-duty material handling equipment, and customs-controlled staging infrastructure located in Thiruvananthapuram, Kerala."
+        backgroundImage="/header-warehouse.jpg"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Facilities' },

@@ -24,6 +24,7 @@ export const AboutPage: React.FC = () => {
         badge="Company Overview"
         title="About Gorod Logistics"
         description="Dedicated public customs-bonded warehousing and multi-modal cargo handling operations based in Thiruvananthapuram, Kerala."
+        backgroundImage="/header-services.jpg"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'About' },
@@ -67,10 +68,12 @@ export const AboutPage: React.FC = () => {
 
           <div className="lg:col-span-5">
             <div className="bg-[#191919] text-white rounded-[clamp(20px,2.5vw,32px)] p-8 border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.3)] space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[9px] bg-[#852929] text-white flex items-center justify-center font-bold text-sm tracking-wider">
-                  GL
-                </div>
+              <div className="flex items-center gap-4">
+                <img
+                  src="/logo-cropped.png"
+                  alt="Gorod Logistics"
+                  className="h-9 w-auto brightness-0 invert shrink-0"
+                />
                 <div>
                   <h3 className="font-headline font-extrabold text-lg text-white">GOROD LOGISTICS</h3>
                   <p className="text-xs text-[#C1C1C1]">Public Customs-Bonded Operator</p>

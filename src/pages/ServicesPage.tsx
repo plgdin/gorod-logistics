@@ -24,6 +24,7 @@ export const ServicesPage: React.FC = () => {
         badge="Operations &amp; Solutions"
         title="Customs-Bonded Logistics &amp; Warehousing Services"
         description="Full-spectrum bonded storage and freight support for importers, customs brokers, and international freight forwarders in Thiruvananthapuram, Kerala."
+        backgroundImage="/header-services.jpg"
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Services' },
