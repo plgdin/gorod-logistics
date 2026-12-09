@@ -8,6 +8,11 @@ This document is the running record of the live, click-through UAT sections. Eac
 section lists the actors, the exact steps performed in the UI, the expected
 result, the observed result, and the recording/evidence file.
 
+**Reference guide:** `Gorod_Logistics_CBW_TRV1U001_Visual_Easy_Workflow.pdf`
+(GL-BWH-SOP-01, Bond 2002591018) — section numbers below match that guide
+(§5 Stage 2, §6 Stage 2B, §7 Stage 3). The guide is the expected behaviour; the
+"Observed" lines are what the live run actually did.
+
 ---
 
 ## Stage 2 — Security Gate-In + Ops Weighment (±5 kg Hold)
@@ -107,8 +112,10 @@ bin assignment and GRA are actually performed.
 
 ---
 
-## Stage 3 — Bin & Barcode → GRA (+ discrepancy rule) → Handling → Keeper Approval
+## Stage 3 — Bin, Barcode & GRA → Handling → Keeper Approval
 
+**Guide section:** §7 Stage 3 — “Assign physical bin → barcode → issue GRA →
+cargo becomes IN BOND”. Scope: Ops / Admin / Keeper.
 **Status:** IN PROGRESS (live)
 **Actors:**
 
@@ -118,39 +125,89 @@ bin assignment and GRA are actually performed.
 | Admin (GRA, discrepancy rule) | `pooja@logistics.com` |
 | Warehouse Keeper (approve handling) | keeper account |
 
-**Section A — Ops: Assign Bin & Barcode**
+### Section A — Ops: Assign Bin & Barcode (/admin → Step 03)
 
-1. Open job GL-2026-46530 (hold now resolved).
-2. Step 03 enabled → enter bin code + barcode label.
-3. Expected: RPC `assign_inventory_bin` returns 200, `job_status` →
-   `binned_and_barcoded`, `storage_location_status` / `binned_at` / `binned_by`
-   populated.
+1. Open job GL-2026-46530 (hold resolved in Stage 2B).
+2. *Assign Bin & Barcode* → select an actual available bay (e.g. `BAY-A-01`),
+   scan/confirm barcode (label is required), optional bin notes.
+3. Click **Confirm Bin & Barcode**.
+4. Expected: RPC `assign_inventory_bin` → 200; system checks inward weighment
+   and unresolved hold first; inventory record created, bay marked occupied,
+   `job_status` → `binned_and_barcoded`; `storage_location_status`, `binned_at`,
+   `binned_by` populated.
 
-**Section B — Admin: GRA + mandatory discrepancy rule**
+**Observed:**
+- [ ] Step 03 enabled after hold resolution
+- [ ] Bin `BAY-A-01` + barcode confirmed
+- [ ] Inventory row created / bay occupied
+- [ ] `assign_inventory_bin` returned ____
+- [ ] Errors: ____
 
-1. Attempt `issue_gra` with empty *Discrepancies Noted* on a job that had a
-   weight escalation.
-2. Expected: blocked with `SOP 4.1.10: GRA must explicitly record the weight
-   discrepancy when an exception occurred.`
-3. Re-issue with discrepancy text + official seal.
-4. Expected: `discrepancies_noted`, `official_seal_applied`, `signed_by`,
-   `signed_at` recorded; Step 04 flow continues.
+### Section B — Admin: Issue GRA + mandatory discrepancy rule (Step 03)
 
-**Section C — Customer/Ops: Handling / VAS**
+1. Admin opens *Issue GRA*.
+2. Attempt to issue with *Discrepancies Noted* empty (job had a weight
+   escalation) → expects the SOP 4.1.10 block:
+   `GRA must explicitly record the weight discrepancy when an exception occurred.`
+3. Re-issue with discrepancy text, official Gorod seal, customer/Customs
+   emails, optional signed GRA PDF (upload) → **Issue GRA & Close Receipt**.
+4. Expected: GRA reference created; `discrepancies_noted`,
+   `official_seal_applied`, `signed_by`, `signed_at` recorded; inward receipt
+   closed; `job_status` → `receipt_closed` / UI **IN BOND**; Step 04 available.
 
-1. Create handling activity (service, quantity, charge).
-2. Expected: RPC `create_handling_activity` → activity row in pending state,
-   expense line added.
+**Observed:**
+- [ ] Empty-discrepancy attempt blocked with SOP 4.1.10 message
+- [ ] GRA issued with discrepancy text + official seal
+- [ ] Receipt closed / job `receipt_closed` (IN BOND)
+- [ ] `issue_gra` returned ____
+- [ ] Errors: ____
 
-**Section D — Keeper: Approve Handling**
+### Section C — Customer / Ops / Admin / Keeper: Log Handling / VAS
 
-1. Keeper reviews activity → approve.
-2. Expected: `approve_handling_activity` → status approved, timestamps and
-   approver recorded, Ops/customer view reflects approval.
+1. Customer: `/portal` → *Request Handling*. Staff: `/admin` →
+   *Log Handling / VAS* → **Log Activity**.
+2. Select activity type: Section 64, Government Agency Sampling, Section 61
+   extension, Bank Guarantee, or relinquishment.
+3. Enter dates, purpose, quantity, agency, BG/relinquishment details; upload
+   supporting documents.
+4. Expected: activity stored against original Job/BOE; pending approval;
+   approved activities feed monthly returns (Stage 8).
 
-**Observed results:** _to be filled in as each section completes._
-**Recording:** `recording_<n>.mp4` (to be attached)
+**Observed:**
+- [ ] Activity type selected: ____
+- [ ] Activity row created (pending)
+- [ ] Documents linked
+- [ ] `create_handling_activity` returned ____
+
+### Section D — Warehouse Keeper: Approve Handling
+
+1. Keeper reviews the pending handling activity → **Approve**.
+2. Expected: `approve_handling_activity` → status approved, approver +
+   timestamps recorded; Ops/customer view reflects approval.
+
+**Observed:**
+- [ ] Keeper approval succeeded
+- [ ] Status approved + approver recorded
+- [ ] `approve_handling_activity` returned ____
+
+### Stage 3 exit checklist (from guide §14)
+
+1. Correct bin/barcode recorded.
+2. GRA issued (discrepancy noted if a hold occurred).
+3. Inward receipt closed; cargo **IN BOND**.
+4. Handling/VAS logged and approved by Keeper (approved activities feed returns).
+
+**Recording:** `recording_<n>.mp4` (pending)
 **Errors:** _pending_
+
+### Known deviation to watch in Stage 3
+
+Stage 2B `resolve_weight_escalation` already set `job_status =
+binned_and_barcoded` (UI *IN BOND*) and unlocked Step 04 **before** bin
+assignment and GRA. The guide expects `binned_and_barcoded` only after
+`assign_inventory_bin`, and `receipt_closed` / IN BOND only after `issue_gra`
+(§7 steps 1–2). Record the actual status after each call to confirm whether the
+UI/status transition is premature.
 
 ---
 
@@ -163,3 +220,4 @@ bin assignment and GRA are actually performed.
 | Stage 2 recording | `recording_9.mp4` |
 | Stage 2B recording | `recording_11.mp4` |
 | Stage 3 recording | pending |
+| Reference guide (visual workflow) | `C:\Users\alanb\Downloads\Gorod_Logistics_CBW_TRV1U001_Visual_Easy_Workflow.pdf` |
