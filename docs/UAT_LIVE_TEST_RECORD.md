@@ -242,6 +242,73 @@ the 3 run-1 “failures” were test-script text-matching bugs, re-verified in r
 
 ---
 
+## Stage 4 — Removal Request (Ex-Bond Clearance)
+
+**Guide section:** §8 Stage 4 — “Full/partial removal → choose statutory route →
+submit documents”. Scope: Customer / Admin / Keeper.
+**Status:** COMPLETE — PASS (automated Playwright run, 09 Dec 2026)
+**Actors:** Admin `pooja@logistics.com`; Ops `arhaan@logistics.com` and
+Accounts `jerin@logistics.com` for the post-filing unlock check.
+**Artifacts:** `_tmp_uat_evidence/stage4/` — `recording_15-admin.mp4`,
+`recording_16-ops.mp4`, `recording_17-accounts.mp4`, 12 screenshots, `run.json`.
+
+### Section A — Admin: validation layers
+
+1. **Past ETD** (`01 Dec 2026`) → handler rejects:
+   `Requested ETD must be in the future.` ✅
+2. **Packages above balance** (5 requested, 1 available) → **server rejects**:
+   `request_removal` HTTP **400** —
+   `Requested packages (5) exceed remaining available balance (1).` ✅
+3. **Sec 69 re-export with missing papers** → native `required` blocks submit
+   (4 invalid fields, no POST); with the attributes bypassed the handler shows
+   `Shipping bill, LEO, Section 69 order and outward OTL are required.` ✅
+4. **Sec 67 warehouse transfer with missing papers** → native guard (5 invalid
+   fields); handler shows `Form A, destination warehouse details, transfer
+   permission and outward OTL are required.` ✅
+
+> UX note: because the statutory inputs carry `required`, the browser’s native
+> validation bubble fires before React’s `handleSubmit`, so the friendlier
+> SOP-specific messages are effectively unreachable in a normal click-through.
+> Not a gate failure — the submit is still blocked — but the guidance text never
+> reaches the operator (see defect P3).
+
+### Section B — Valid filing (Sec 68 home consumption)
+
+- Filled: requested packages **1**, requested weight **74.8 kg**, ETD
+  **15 Dec 2026, 10:00**, Ex-Bond BOE `EXB-2026-46530`, OOC
+  `OOC-2026-9364425`, duty challan `CHLN-2026-0001`.
+- `request_removal` → **HTTP 200** (`310b3365-4fbe-413e-a3ff-b274a6a2c72c`).
+- Removal reference **`GL-REM-2026-6BD1C4`** — *home consumption · 1 pkgs ·
+  74.8 kg*; job chip **REMOVAL QUEUED**; owner switches to *Ops Manager &
+  Accounts*.
+- Step 04 collapses to done; **Step 05 “Dispatch Clearances — Parallel”**
+  unlocks with both tracks; Step 06 still locked.
+- Notice: *Removal request recorded with the statutory documents.*
+
+### Section C/D — Role split on Stage 5
+
+- Ops (`arhaan`): sees **Weigh Delivery** (Ops track), **no Issue NDC**
+  (role gate `canIssueNdc=false`). ✅
+- Accounts (`jerin`): sees **Issue NDC** under *Accounts: Payment & NDC*, and
+  the Ops track card is empty for them. ✅
+
+**Result:** 14/16 scripted assertions passed; the 2 “failures” were test-script
+text matchers (a stale alert read on the native-guard check and a `Removal Ref:`
+label that the UI renders as `Removal Request · GL-REM-…`). Both were corrected
+in `uat/stage4-run.mjs`; the underlying behaviour passed.
+**Errors:** one expected console 400 (over-balance rejection); no unexpected
+4xx/5xx.
+
+### Defects / deviations found in Stage 4
+
+| # | Severity | Finding |
+| --- | --- | --- |
+| 1 | **P2 (carried)** | Removal can be filed without a GRA — Step 04 is enabled as soon as weighment is clean, and `request_removal` has no `gra_id` / receipt-closed guard. Our run filed after GRA, but the backend permits pre-GRA ex-bond filing, which inverts SOP §7→§8. |
+| 2 | P3 (UX) | SOP-specific validation messages for Sec 69/67 are pre-empted by native `required` bubbles. |
+| 3 | P3 (consistency) | Removal status displays **REMOVAL QUEUED** while guide/DB term is `request_submitted`. |
+
+---
+
 ## Test evidence index
 
 | Item | Path |
@@ -256,4 +323,8 @@ the 3 run-1 “failures” were test-script text-matching bugs, re-verified in r
 | Stage 3 recording — Keeper approval | `_tmp_uat_evidence/stage3/recording_14-keeper.mp4` |
 | Stage 3 screenshots | `_tmp_uat_evidence/stage3/screens/` |
 | Stage 3 RPC log | `_tmp_uat_evidence/stage3/run-pass1.json`, `run.json` |
+| Stage 4 recording — Admin removal | `_tmp_uat_evidence/stage4/recording_15-admin.mp4` |
+| Stage 4 recording — Ops view | `_tmp_uat_evidence/stage4/recording_16-ops.mp4` |
+| Stage 4 recording — Accounts view | `_tmp_uat_evidence/stage4/recording_17-accounts.mp4` |
+| Stage 4 screenshots / RPC log | `_tmp_uat_evidence/stage4/screens/`, `run.json` |
 | Reference guide (visual workflow) | `C:\Users\alanb\Downloads\Gorod_Logistics_CBW_TRV1U001_Visual_Easy_Workflow.pdf` |
