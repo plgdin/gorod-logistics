@@ -419,9 +419,7 @@ function friendlyError(
     message.includes('schema cache') ||
     message.includes('Could not find the table')
   ) {
-    return new Error(
-      'Database setup is incomplete. Run supabase_live_setup.sql and supabase_production_hardening.sql in the Supabase SQL Editor, then refresh.'
-    );
+    return new Error(`Database setup is incomplete: ${message}`);
   }
   if (message.includes('row-level security')) {
     return new Error(
@@ -1044,6 +1042,7 @@ export interface AuditLogEntry {
   action: string;
   performedById: string | null;
   performedByName: string;
+  performedByEmail?: string;
   performedByRole: string;
   performedByBadge: string;
   details: Record<string, unknown>;
@@ -1056,6 +1055,10 @@ interface AuditLogRow {
   entity_id: string;
   action: string;
   performed_by: string | null;
+  performed_by_name?: string | null;
+  performed_by_email?: string | null;
+  performed_by_role?: string | null;
+  performed_by_badge?: string | null;
   details: Record<string, unknown> | null;
   timestamp: string;
 }
@@ -1063,6 +1066,7 @@ interface AuditLogRow {
 interface StaffProfileSummary {
   id: string;
   full_name: string;
+  email: string;
   role: string;
   badge_number: string | null;
 }
@@ -1073,7 +1077,9 @@ export async function fetchAuditLogs(
 ): Promise<AuditLogEntry[]> {
   let query = supabase
     .from('audit_logs')
-    .select('id, entity_type, entity_id, action, performed_by, details, timestamp')
+    .select(
+      'id, entity_type, entity_id, action, performed_by, performed_by_name, performed_by_email, performed_by_role, performed_by_badge, details, timestamp'
+    )
     .order('timestamp', { ascending: false })
     .limit(limit);
 
@@ -1081,10 +1087,27 @@ export async function fetchAuditLogs(
     query = query.in('entity_id', filterEntityIds);
   }
 
-  const [{ data: logs, error: logsError }, { data: profiles }] = await Promise.all([
+  const [logsResInitial, { data: profiles }] = await Promise.all([
     query,
-    supabase.from('profiles').select('id, full_name, role, badge_number'),
+    supabase.from('profiles').select('id, full_name, email, role, badge_number'),
   ]);
+
+  let { data: logs, error: logsError } = logsResInitial;
+  if (logsError && logsError.message.includes('performed_by_email')) {
+    let fallbackQuery = supabase
+      .from('audit_logs')
+      .select(
+        'id, entity_type, entity_id, action, performed_by, performed_by_name, performed_by_role, performed_by_badge, details, timestamp'
+      )
+      .order('timestamp', { ascending: false })
+      .limit(limit);
+    if (filterEntityIds && filterEntityIds.length > 0) {
+      fallbackQuery = fallbackQuery.in('entity_id', filterEntityIds);
+    }
+    const fallbackRes = await fallbackQuery;
+    logs = fallbackRes.data as typeof logs;
+    logsError = fallbackRes.error;
+  }
 
   if (logsError) {
     if (logsError.code === 'PGRST205' || logsError.message.includes('does not exist')) {
@@ -1106,9 +1129,10 @@ export async function fetchAuditLogs(
       entityId: row.entity_id,
       action: row.action,
       performedById: row.performed_by,
-      performedByName: staff?.full_name || 'System / Unknown',
-      performedByRole: staff?.role || 'system',
-      performedByBadge: staff?.badge_number || '—',
+      performedByName: staff?.full_name || row.performed_by_name || 'System / Unknown',
+      performedByEmail: staff?.email || row.performed_by_email || undefined,
+      performedByRole: staff?.role || row.performed_by_role || 'system',
+      performedByBadge: staff?.badge_number || row.performed_by_badge || '—',
       details: row.details ?? {},
       timestamp: row.timestamp,
     };
@@ -1929,5 +1953,13 @@ export async function updateCustomerProfile(input: {
     p_iec_code: input.iecCode?.trim().toUpperCase() || null,
   });
   const mappedError = errorFrom(error, 'Could not save profile.');
+  if (mappedError) throw mappedError;
+}
+
+export async function deleteStaffAccount(userId: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_delete_user_account', {
+    p_user_id: userId,
+  });
+  const mappedError = errorFrom(error, 'Could not delete user account.');
   if (mappedError) throw mappedError;
 }

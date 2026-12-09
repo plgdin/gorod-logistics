@@ -137,6 +137,7 @@ export const ActivityLogsPanel: React.FC<ActivityLogsPanelProps> = ({
         const q = search.toLowerCase();
         const hay = [
           entry.performedByName,
+          entry.performedByEmail ?? '',
           entry.performedByRole,
           entry.performedByBadge,
           entry.action,
@@ -231,11 +232,18 @@ export const ActivityLogsPanel: React.FC<ActivityLogsPanelProps> = ({
                     {formatDateTime(entry.timestamp)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[#191919]">
+                <div className="flex flex-wrap items-center gap-1.5 text-[#191919]">
                   <User className="h-3.5 w-3.5 text-[#5A5A5A]" />
                   <span className="font-semibold">{entry.performedByName}</span>
+                  {entry.performedByEmail && (
+                    <span className="text-xs text-[#5A5A5A]">{entry.performedByEmail}</span>
+                  )}
                   <span className="text-xs capitalize text-[#5A5A5A]">
-                    ({entry.performedByRole.replace(/_/g, ' ')})
+                    ({entry.performedByRole.replace(/_/g, ' ')}
+                    {entry.performedByBadge && entry.performedByBadge !== '—'
+                      ? ` · ${entry.performedByBadge}`
+                      : ''}
+                    )
                   </span>
                 </div>
                 <div className="text-xs text-[#5A5A5A]">{summarizeDetails(entry.details)}</div>
@@ -267,10 +275,20 @@ export const ActivityLogsPanel: React.FC<ActivityLogsPanelProps> = ({
                       {formatDateTime(entry.timestamp)}
                     </td>
                     <td className="px-4 py-3 font-semibold text-[#191919]">
-                      {entry.performedByName}
+                      <span>{entry.performedByName}</span>
+                      {entry.performedByEmail && (
+                        <span className="ml-1.5 text-xs font-normal text-[#5A5A5A]">
+                          {entry.performedByEmail}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs capitalize text-[#5A5A5A]">
-                      {entry.performedByRole.replace(/_/g, ' ')}
+                      <div>{entry.performedByRole.replace(/_/g, ' ')}</div>
+                      {entry.performedByBadge && entry.performedByBadge !== '—' && (
+                        <div className="mt-0.5 font-mono text-[11px] normal-case text-[#7A7A7A]">
+                          {entry.performedByBadge}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span

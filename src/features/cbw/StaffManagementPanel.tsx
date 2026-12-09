@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Clock, RefreshCw, ShieldAlert, Users } from 'lucide-react';
+import { CheckCircle2, Clock, RefreshCw, ShieldAlert, Trash2, Users } from 'lucide-react';
 import {
+  deleteStaffAccount,
   fetchStaffProfiles,
   updateStaffAccount,
   type StaffAccountRecord,
 } from '../../lib/jobsApi';
 import type { UserRole } from '../auth/AuthContext';
 import { formatDateTime } from '../../lib/format';
+import { Modal } from '../../components/ui/Modal';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
 
 interface StaffManagementPanelProps {
@@ -34,6 +36,9 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StaffAccountRecord | null>(null);
+  const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   const [drafts, setDrafts] = useState<
     Record<string, { role: UserRole; isActive: boolean; badge: string; dept: string }>
@@ -92,6 +97,37 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update staff account.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openDeleteConfirm = (person: StaffAccountRecord) => {
+    setDeleteTarget(person);
+    setDeleteStep(1);
+    setDeleteConfirmText('');
+    setError(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    if (deleteStep === 1) {
+      setDeleteStep(2);
+      return;
+    }
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') return;
+
+    setBusyId(deleteTarget.id);
+    setError(null);
+    try {
+      await deleteStaffAccount(deleteTarget.id);
+      const removedName = deleteTarget.fullName;
+      setDeleteTarget(null);
+      await load();
+      onUpdated(`Permanently deleted user account for ${removedName}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete user account.');
+      setDeleteTarget(null);
     } finally {
       setBusyId(null);
     }
@@ -280,14 +316,25 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
                                 {isBusy ? 'Saving…' : 'Save Role'}
                               </button>
                               {!isSelf && (
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => void handleSave(person, false)}
-                                  className="h-9 cursor-pointer rounded-[4px] border border-[#D8D8D8] bg-white px-3.5 text-sm font-semibold text-[#191919] hover:bg-[#F2F2F2] disabled:opacity-60"
-                                >
-                                  Deactivate
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => void handleSave(person, false)}
+                                    className="h-9 cursor-pointer rounded-[4px] border border-[#D8D8D8] bg-white px-3.5 text-sm font-semibold text-[#191919] hover:bg-[#F2F2F2] disabled:opacity-60"
+                                  >
+                                    Deactivate
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => openDeleteConfirm(person)}
+                                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 text-sm font-semibold text-[#852929] hover:bg-[#852929] hover:text-white disabled:opacity-60"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <span>Delete</span>
+                                  </button>
+                                </>
                               )}
                             </>
                           )}
@@ -303,6 +350,76 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
           </tbody>
         </table>
       </div>
+
+      {deleteTarget && (
+        <Modal
+          open
+          onClose={() => setDeleteTarget(null)}
+          title={
+            deleteStep === 1
+              ? 'Delete User Account (Step 1 of 2)'
+              : 'Final Confirmation — Permanent Deletion (Step 2 of 2)'
+          }
+          description="Only the Main Admin (Warehouse Keeper) can permanently remove accounts."
+        >
+          <div className="space-y-4 text-sm">
+            <div className="rounded-[4px] border border-[#852929] bg-[#F4E9E9] p-3 text-xs text-[#852929]">
+              <div>
+                <strong>User:</strong> {deleteTarget.fullName} ({deleteTarget.email})
+              </div>
+              <div>
+                <strong>Role:</strong> {deleteTarget.role.replace(/_/g, ' ')}
+              </div>
+              <div className="mt-1">
+                {deleteStep === 1
+                  ? 'This will permanently revoke login access and remove this user profile.'
+                  : 'This action cannot be undone. Type DELETE below to permanently delete this account.'}
+              </div>
+            </div>
+
+            {deleteStep === 2 && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#191919]">
+                  Type <span className="font-mono text-[#852929]">DELETE</span> to confirm
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  className="h-10 w-full rounded-[4px] border border-[#C1C1C1] px-3 font-mono text-sm focus:border-[#852929] focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="h-9 cursor-pointer rounded-[4px] border border-[#D8D8D8] px-4 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  busyId === deleteTarget.id ||
+                  (deleteStep === 2 && deleteConfirmText.trim().toUpperCase() !== 'DELETE')
+                }
+                onClick={() => void handleConfirmDelete()}
+                className="h-9 cursor-pointer rounded-[4px] bg-[#852929] px-4 text-xs font-bold text-white hover:bg-[#6E2020] disabled:opacity-50"
+              >
+                {busyId === deleteTarget.id
+                  ? 'Deleting…'
+                  : deleteStep === 1
+                    ? 'Continue to Final Confirmation'
+                    : 'Permanently Delete User'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };
