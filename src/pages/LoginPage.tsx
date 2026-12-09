@@ -163,7 +163,7 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {tab !== 'forgot' && (
-            <div className="mt-4 grid grid-cols-2 gap-1 rounded bg-[#141414] p-1 text-sm font-semibold">
+            <div className="mt-4 grid grid-cols-2 gap-1 rounded bg-[#191919] p-1 text-sm font-semibold">
               <button
                 type="button"
                 onClick={() => switchTab('signin')}

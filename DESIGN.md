@@ -1,282 +1,134 @@
 ---
 name: Gorod Logistics
-description: Customs-bonded warehousing and multimodal cargo operations platform matching Gorod Marine typography, sizing, menus, dropdowns, calendars, and box geometry using the Logistics Snow White, Shadow Black, Light Red, and Les Grey palette.
+description: Official brand identity and website redesign specification derived from the Gorod Logistics Rebrand Deck — built around Snow White (#FFFFFF), Light Red (#852929), Shadow Black (#191919), and Les Grey (#C1C1C1).
 colors:
-  shadow-black: "#191919"
-  charcoal-card: "#222222"
-  charcoal-surface: "#262626"
+  snow-white: "#FFFFFF"
   light-red: "#852929"
+  shadow-black: "#191919"
+  les-grey: "#C1C1C1"
   red-deep: "#6E2020"
   red-soft: "#C96A6A"
   red-active-dark: "#4F1515"
   red-wash: "#F4E9E9"
+  charcoal-card: "#222222"
+  charcoal-surface: "#262626"
   paper-offwhite: "#F7F7F5"
-  snow-white: "#FFFFFF"
-  les-grey: "#C1C1C1"
   grey-wash: "#F2F2F2"
   hairline: "#D8D8D8"
   ink-muted: "#5A5A5A"
   form-surface: "#F8F8F8"
-  form-border: "#D8D8D8"
-  form-text: "#191919"
-  form-heading: "#191919"
-  form-muted: "#5A5A5A"
   glass-tint: "rgba(255, 255, 255, 0.08)"
   glass-border: "rgba(255, 255, 255, 0.25)"
 typography:
-  display:
-    fontFamily: "'DrukWideMedium', 'Outfit', 'Plus Jakarta Sans', sans-serif"
-    fontSize: "clamp(30px, 4.3vw, 72px)"
-    fontWeight: 700
-    lineHeight: 1.05
-    letterSpacing: "-0.01em"
-  section-display:
-    fontFamily: "'Articulat CF', 'Outfit', 'Plus Jakarta Sans', sans-serif"
-    fontSize: "clamp(48px, 6vw, 96px)"
-    fontWeight: 800
-    lineHeight: 1.04
-    letterSpacing: "-0.02em"
-  headline:
-    fontFamily: "'Articulat CF', 'Outfit', 'Plus Jakarta Sans', sans-serif"
-    fontSize: "clamp(38px, 4.4vw, 62px)"
-    fontWeight: 800
-    lineHeight: 1.08
-    letterSpacing: "-0.025em"
-  title:
-    fontFamily: "'Articulat CF', 'Outfit', 'Plus Jakarta Sans', sans-serif"
-    fontSize: "26px"
-    fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "-0.02em"
-  body:
-    fontFamily: "'Articulat CF', 'Plus Jakarta Sans', 'Outfit', sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.58
-    letterSpacing: "0em"
-  label:
-    fontFamily: "'Articulat CF', 'Plus Jakarta Sans', 'Outfit', sans-serif"
-    fontSize: "11px"
-    fontWeight: 700
-    lineHeight: 1.35
-    letterSpacing: "0.16em"
-  data:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, monospace"
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: "0em"
-rounded:
-  brochure-outer: "6px"
-  control: "9px"
-  dropdown-menu: "10px"
-  card-sm: "11px"
-  card-md: "14px"
-  header-bottom: "24px"
-  glass-lg: "clamp(20px, 2.5vw, 32px)"
-  pill: "9999px"
-spacing:
-  xs: "6px"
-  sm: "12px"
-  md: "16px"
-  lg: "24px"
-  xl: "36px"
-  container-x: "clamp(20px, 4.5vw, 64px)"
-  section-y: "clamp(40px, 5vw, 72px)"
-components:
-  nav-header:
-    backgroundColor: "{colors.glass-tint}"
-    textColor: "{colors.snow-white}"
-    height: "90px"
-    mobileHeight: "64px"
-    padding: "0 clamp(24px, 4.5vw, 64px)"
-    bottomRadius: "{rounded.header-bottom}"
-  nav-item:
-    textColor: "{colors.snow-white}"
-    typography: "{typography.label}"
-    padding: "6px 4px 8px"
-  button-enquire:
-    backgroundColor: "{colors.glass-tint}"
-    textColor: "{colors.snow-white}"
-    rounded: "{rounded.pill}"
-    padding: "10px 24px"
-  button-enquire-hover:
-    backgroundColor: "{colors.light-red}"
-    textColor: "{colors.snow-white}"
-  button-cta-light:
-    backgroundColor: "{colors.snow-white}"
-    textColor: "{colors.light-red}"
-    rounded: "{rounded.control}"
-    height: "50px"
-  button-form-submit:
-    backgroundColor: "{colors.light-red}"
-    textColor: "{colors.snow-white}"
-    rounded: "{rounded.control}"
-    height: "52px"
-  button-form-submit-hover:
-    backgroundColor: "{colors.red-deep}"
-  card-glass:
-    backgroundColor: "{colors.glass-tint}"
-    textColor: "{colors.snow-white}"
-    rounded: "{rounded.glass-lg}"
-    padding: "clamp(52px, 6vw, 88px) clamp(24px, 4.5vw, 64px)"
-  card-capability:
-    backgroundColor: "{colors.glass-tint}"
-    textColor: "{colors.snow-white}"
-    rounded: "{rounded.control}"
-    padding: "10px 12px"
-  card-work:
-    backgroundColor: "{colors.snow-white}"
-    textColor: "{colors.shadow-black}"
-    rounded: "{rounded.card-md}"
-    padding: "24px"
-  selector-item:
-    backgroundColor: "transparent"
-    textColor: "{colors.shadow-black}"
-    rounded: "{rounded.control}"
-    padding: "12px 14px"
-  selector-active:
-    backgroundColor: "{colors.red-active-dark}"
-    textColor: "{colors.snow-white}"
-  input-field:
-    backgroundColor: "{colors.form-surface}"
-    textColor: "{colors.form-text}"
-    rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "52px"
-  dropdown-trigger:
-    backgroundColor: "{colors.form-surface}"
-    textColor: "{colors.form-text}"
-    rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "52px"
-  calendar-trigger:
-    backgroundColor: "{colors.form-surface}"
-    textColor: "{colors.form-text}"
-    rounded: "{rounded.control}"
-    padding: "0 16px"
-    height: "52px"
-  nav-dark:
-    backgroundColor: "{colors.shadow-black}"
-    textColor: "{colors.snow-white}"
-    height: "56px"
-  table-row:
-    backgroundColor: "{colors.snow-white}"
-    textColor: "{colors.shadow-black}"
-    height: "44px"
+  display: "'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif"
+  headline: "'Plus Jakarta Sans', 'Outfit', system-ui, sans-serif"
+  body: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
+  mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
 ---
 
-# Design System: Gorod Logistics
+# Gorod Logistics — Brand & Website Redesign System
 
-## Overview
+## 1. Brand Identity & Creative Direction
 
-**Creative North Star: "The Stamped Manifest — Unified with Gorod Marine"**
+> *"Logistics is represented with a warm red tone that reflects earth, movement of goods, and material flow. The color signifies reliability, grounded operations, and the practical backbone of supply chain management."*
 
-Gorod Logistics shares the exact architectural grid, typography scale, header/menu behavior, dropdown menus, calendar popovers, spacing, and box geometry of Gorod Marine (`DESIGN.md`), translated strictly into the Logistics palette (**Shadow Black**, **Snow White**, **Light Red**, and **Les Grey**). Both brands feel like two divisions of the same enterprise — identical in proportions, controls, and tactile clarity, differentiated purely by color polarity.
+Gorod Logistics is grounded, industrial, and architectural. Rather than generic tech gradients or bright novelty accents, the visual language draws directly from physical freight operations: **corrugated steel shipping containers in warm earth red (`#852929`)**, **crisp stenciled white typography (`#FFFFFF`)**, **heavy shadow black steel (`#191919`)**, and **neutral concrete/overcast grey (`#C1C1C1`)**.
 
-Content surfaces alternate deliberately between dark architectural Shadow Black / frosted glass (for navigation, hero bands, dark section cards, and shoreline/station headers) and crisp paper-white operational surfaces (forms, tariff cards, custom dropdowns, calendars, and the customs-bonded CBW inspection desk). Light Red (`#852929`) replaces Marine's teal as the sole brand accent for primary CTAs, active tabs, calendar selections, and statutory holds.
+### Brand Mark & Lockups
+- **Primary Emblem:** The signature wide-oval **GOROD** monogram paired with wide-tracked uppercase **`LOGISTICS`** (or **`SHIPPING`** on container/fleet assets).
+- **On Red (`#852929`) & Dark (`#191919`) Surfaces:** Render the mark in crisp **Snow White (`#FFFFFF`)** or **Les Grey (`#C1C1C1`)** as shown on corporate uniforms and shipping containers.
+- **On Light (`#FFFFFF`) Surfaces:** Render in **Shadow Black (`#191919`)** or **Light Red (`#852929`)**.
 
-**Key Characteristics:**
-- Shared typography voice: `DrukWideMedium` / `Articulat CF` / `Outfit` / `Plus Jakarta Sans` scale matching Marine pixel-for-pixel, paired with tabular monospace (`12px`) for customs BOE, gatepass, bond, and weighbridge evidence.
-- Shared `90px` desktop (`64px` mobile) header with `24px` bottom radius when scrolled, centered tracked nav items with active bottom hairline, and pill `Enquire` CTA + fullscreen `#191919` mobile menu overlay.
-- Shared `52px` (`9px` radius) form controls, custom `SelectDropdown` menus (`10px` radius floating popover), and custom `DatePicker` calendar popovers (`10px` radius floating grid, `Calendar` icon, `Escape` + outside-click dismissal).
-- Shared `11px` (`card-sm`), `14px` (`card-md`), and `clamp(20px, 2.5vw, 32px)` (`glass-lg`) container radii across public pages, tariff panels, and operational dialogs.
-- Zero teal, cyan, navy, or blue brand accents — only Shadow Black (`#191919`), Snow White (`#FFFFFF`), Light Red (`#852929`), Red Deep (`#6E2020`), Red Soft (`#C96A6A`), Red Wash (`#F4E9E9`), and Les Grey (`#C1C1C1`) / Hairline (`#D8D8D8`).
+### Photography & Imagery Direction
+- **Hero & Fleet:** Corrugated `#852929` shipping containers branded with the white `GOROD LOGISTICS` / `GOROD SHIPPING` oval mark, photographed against clean overcast skies, blue skies, or architectural grey concrete yards.
+- **People & Operations:** Grounded operational photography featuring `#852929` uniformed staff with subtle chest-embroidered `GOROD` emblem, weighbridge consoles, and covered customs-bonded warehouse bays.
 
-## Colors
+---
 
-The palette mirrors Marine's contrast roles while preserving Logistics brand identity.
+## 2. Official Color Palette (From Brand Reference Sheet)
 
-### Primary
-- **Light Red** (`#852929`): Brand primary accent (replaces Marine `#006873`). Powers primary submit buttons, active mobile tabs, active calendar date cells, statutory hold marks, icon accents, and hover fills on navigation CTAs.
-- **Red Deep** (`#6E2020`): Hover/pressed shift for solid primary action buttons (replaces Marine `#00505a`).
-- **Red Soft** (`#C96A6A`): Luminous light-on-dark accent (replaces Marine `#67abaf`). Used for section eyebrows on dark surfaces, italic headline emphasis, capability icons, and horizontal divider rules.
-- **Red Active Dark** (`#4F1515`): Deep saturated crimson reserved for selected dark-theme service rows against off-white paper (`#F7F7F5`).
-- **Red Wash** (`#F4E9E9`): Tinted field behind hold banners and exception chips.
+### Core Brand Swatches
+| Swatch Name | HEX | RGB | CMYK | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| **SNOW WHITE** | `#FFFFFF` | `255, 255, 255` | `0, 0, 0, 0` | Primary light background, high-contrast text on red/black, container stencil markings |
+| **LIGHT RED** | `#852929` | `133, 41, 41` *(deck ref: `97, 19, 19`)* | `56, 15, 88, 95` | Signature brand color — hero accents, primary CTAs, featured service card, active states |
+| **SHADOW BLACK** | `#191919` | `25, 25, 25` | `73, 67, 65, 79` | Structural dark sections, header/footer canvas, primary body ink on white |
+| **LES GREY** | `#C1C1C1` | `193, 193, 193` | `24, 19, 20, 0` | Secondary muted text on dark surfaces, architectural dividers, subtle metallic neutral |
 
-### Neutral & Surface Polarity
-- **Shadow Black** (`#191919`): Structural dark (replaces Marine `#071820`). Base canvas, dark hero/footer surfaces, fullscreen menu overlay, station header, and primary dark ink.
-- **Charcoal Card / Surface** (`#222222`, `#262626`): Semantic dark card and sub-surface tokens.
-- **Frosted Glass Tint** (`rgba(255, 255, 255, 0.08)`): Translucent surface fill on dark bands and scrolled glass headers.
-- **Glass Specular Border** (`rgba(255, 255, 255, 0.25)`): Crisp edge definition on dark frosted-glass cards and scrolled navigation bar.
-- **Paper Off-White** (`#F7F7F5`): Warm paper stock for index/selector panels.
-- **Snow White & Form Surface** (`#FFFFFF`, `#F8F8F8`, `#F2F2F2`, `#D8D8D8`, `#C1C1C1`, `#5A5A5A`): High-clarity light utility palette for cards, form inputs, `SelectDropdown` menus, `DatePicker` calendars, and the CBW operational desk.
+### Extended UI & Functional Tokens
+- **Red Deep (`#6E2020`):** Hover/pressed state for `#852929` primary buttons and brand blocks.
+- **Red Soft (`#C96A6A`):** Accessible light-red accent for eyebrows, icons, and highlights on `#191919` dark backgrounds.
+- **Red Wash (`#F4E9E9`):** Soft tinted wash for alert banners, tariff highlights, and status badges on light surfaces.
+- **Charcoal Card (`#222222`) & Surface (`#262626`):** Elevated dark cards on `#191919` sections with `rgba(255, 255, 255, 0.12)` borders.
+- **Paper Off-White (`#F7F7F5`) & Form Surface (`#F8F8F8`):** Alternating light content bands and input backgrounds.
+- **Hairline (`#D8D8D8`) & Ink Muted (`#5A5A5A`):** 1px structural borders and readable body copy on light surfaces.
 
-### Named Rules
-**The Zero-Teal Logistics Rule.** Never introduce cyan, teal, navy, or generic Tailwind blue (`#006873`, `#071820`, `blue-600`, `slate-950`) in Logistics interfaces. All structural darks use `#191919` / `#222222`; all brand accents use `#852929` / `#6E2020` / `#C96A6A`.
+### Color Rules
+1. **No Foreign Accent Colors:** Never use bright yellow, teal, cyan, or generic Tailwind blue (`blue-*`, `sky-*`, `yellow-*`) on public pages. Every accent traces back to `#852929` Light Red and `#191919` Shadow Black.
+2. **Contrast Discipline:**
+   - On `#852929` Light Red backgrounds, use `#FFFFFF` Snow White text (contrast ratio ~8.2:1).
+   - On `#191919` Shadow Black backgrounds, use `#FFFFFF` for headings, `#C1C1C1` for secondary copy, and `#C96A6A` for red accents.
+   - On `#FFFFFF` Snow White backgrounds, use `#191919` for headings, `#5A5A5A` for body copy, and `#852929` for accents.
 
-**The Paper-vs-Dark Polarity Rule.** Hero bands, navigation overlays, and showcase cards use `#191919` Shadow Black or frosted glass (`rgba(255, 255, 255, 0.08)`); operational tables, forms, dropdowns, and calendars switch to `#FFFFFF` Snow White / `#F8F8F8` with `#D8D8D8` hairlines for high-legibility scanning.
+---
 
-## Typography
+## 3. Typography & Hierarchy
 
-**Display Hero Font:** `'DrukWideMedium', 'Outfit', 'Plus Jakarta Sans', sans-serif`
-**Primary UI, Headline & Body Font:** `'Articulat CF', 'Plus Jakarta Sans', 'Outfit', sans-serif`
-**Operational Evidence Font:** `ui-monospace, SFMono-Regular, Menlo, Monaco, monospace` (for customs BOE, gatepass, bond, and weighbridge numbers)
+- **Display / Hero Font:** `'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif`
+- **Headlines & UI Body:** `'Plus Jakarta Sans', 'Outfit', system-ui, sans-serif`
+- **Operational Data (BOE, Weights, Tariffs, ISO Dates):** `ui-monospace, SFMono-Regular, Menlo, Monaco, monospace` with `tabular-nums`
 
-### Hierarchy (Matched to Gorod Marine)
-- **Display (Hero)** (`DrukWideMedium` / `Outfit`, `700`, `clamp(30px, 4.3vw, 72px)`, `line-height: 1.05`, `letter-spacing: -0.01em`): Public hero statement headlines.
-- **Section Display** (`Articulat CF` / `Outfit` / `Plus Jakarta Sans`, `800`, `clamp(48px, 6vw, 96px)`, `line-height: 1.04`, `letter-spacing: -0.02em`): Editorial statement openers.
-- **Section Headline** (`Articulat CF` / `Outfit` / `Plus Jakarta Sans`, `800`, `clamp(38px, 4.4vw, 62px)`, `line-height: 1.08`, `letter-spacing: -0.025em`): Primary section headings paired with `700` italic `#852929` (on light) or `#C96A6A` (on dark) emphasis.
-- **Title / Subhead** (`26px`, `800`, `line-height: 1.15`, `letter-spacing: -0.02em`): Panel titles, card headings, dialog titles, and service headlines.
-- **Body** (`15px`, `400`, `line-height: 1.58`, `letter-spacing: 0em`): Lead paragraphs, descriptions, and form input text (`14px–15px`).
-- **Label / Eyebrow** (`11px`, `700`, `line-height: 1.35`, `letter-spacing: 0.16em`, uppercase): Navigation links, section eyebrows, field labels, table headers, and CTA text.
-- **Data** (`12px`, `500`, `line-height: 1.4`, monospace, tabular-nums): Job refs, BOE numbers, gatepass numbers, weights, and ISO dates.
+| Role | Size | Weight | Line Height | Tracking | Usage |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Hero Display (`h1`)** | `clamp(42px, 5.8vw, 84px)` | `700` | `1.0` | `-0.03em` | Full-bleed hero headline |
+| **Section Heading (`h2`)** | `clamp(32px, 4.2vw, 54px)` | `700` | `1.08` | `-0.025em` | Section openers |
+| **Card Title (`h3`)** | `22px` – `26px` | `700` | `1.15` | `-0.02em` | Service cards, pipeline steps |
+| **Body Copy** | `15px` | `400` | `1.6` | `0em` | Paragraphs, descriptions |
+| **Eyebrow / Nav / Button** | `11px` | `700` | `1.35` | `0.16em` | Uppercase tracked labels & CTAs |
+| **Evidence / Data** | `12px` | `500–700` | `1.4` | `0em` | Monospace BOE, kg, ₹ rates |
 
-### Named Rules
-**The Evidence Type Rule.** Every customs-auditable figure — weight, variance, bond value, BOE number, gatepass, ISO timestamp — stays in tabular monospace (`12px`).
+---
 
-**The Shared Scale Rule.** Public pages, cards, and modals use the exact font sizes and line heights defined above so switching between Gorod Marine and Gorod Logistics feels seamless.
+## 4. Layout & Section Architecture
 
-## Layout
+### Page Grid & Spacing
+- **Max Container Width:** `1440px` (`1600px` for full-bleed header/container strips and CBW operational desk).
+- **Horizontal Gutter:** `clamp(20px, 4.5vw, 64px)`
+- **Section Vertical Rhythm:** `clamp(56px, 6.5vw, 96px)`
+- **Geometry:** Sharp architectural or minimal radius (`0px`–`4px` for structural blocks and buttons, `11px`–`14px` for operational desk cards/modals).
 
-- **Container Widths & Gutters:**
-  - Global container: `max-width: 1440px`, horizontal padding `clamp(20px, 4.5vw, 64px)`.
-  - Feature / Glass showcase cards: `max-width: 1420px`, `margin: clamp(40px, 5vw, 72px) auto`.
-  - Operational CBW desk: `max-width: 1600px` with `56px` sticky `#191919` `StationHeader`.
-- **Responsive Breakpoints:** `1280px`, `1024px`, `992px` (header nav collapses to mobile menu), `768px` (header height `90px -> 64px`; 2-col forms stack to `1fr`), `640px`.
+### Public Website Section Rhythm (Home Page Blueprint)
+1. **Two-Tier Architectural Header (`Header.tsx`):**
+   - Top-left solid **Light Red (`#852929`)** brand block housing the white `GOROD` logo.
+   - Right utility strip (`Public Customs-Bonded Warehouse · Licence TRV1U001` | `Mon–Sat: 09:00–18:00 · Thiruvananthapuram`) above main navigation (`Home`, `Services`, `Facilities`, `Tariffs`, `About Us`, `Contacts`, `CBW Portal`) and a crisp `Get In Touch` CTA.
+   - Transitions on scroll to `#191919/95` with `backdrop-blur`.
+2. **Full-Bleed Hero Section:**
+   - Full-bleed Gorod red container photography (`/hero-container.jpg`) with subtle dark directional scrim (`#191919/75` on left).
+   - Bottom-left bold white `h1` headline; bottom-right floating **Light Red (`#852929`)** stat/CTA block (`24/7` Customs-Supervised Bonded Operations + Snow White bordered `Get In Touch` button).
+3. **Split 2-Column Sub-Hero Bar:**
+   - `#FFFFFF` background with `#D8D8D8` hairline center & bottom dividers: `Global Freight & Customs Bonding` | `Warehousing & Distribution`.
+4. **Gateway / Brand Story Section (`#FFFFFF`):**
+   - Centered `#852929` square dot + uppercase eyebrow, bold `#191919` headline, outlined `More About Us` CTA, and an architectural container strip in `#852929` and `#191919` leading into the dark services band.
+5. **Dark Services Grid (`#191919` Shadow Black):**
+   - 4-column grid: 3 dark `#222222` cards (border `#333333`, `#852929` square icon badge with white icon) + 1 featured **Light Red (`#852929`)** card (`End-To-End Solutions` with white text and `#191919` icon badge).
+6. **Live Operational Desk & Statutory Pipeline (`#F7F7F5`):**
+   - Interactive `LiveDeskCard` console on `#191919` frame paired with the 3-step statutory chain (`SOP 4.1.1`, `SOP 4.1.8`, `SOP 4.2.6`).
+7. **Published Rates & Facility Specs (`#FFFFFF`):**
+   - Clean `#F8F8F8` tariff summary box with `#852929` primary `Open Rate Calculator` CTA and 4-column facility metrics (`20 m²`, `40 m²`, `3 MT`, `24/7`).
+8. **CTA Banner & Footer (`#191919`):**
+   - High-contrast `#222222` callout card with `#852929` CTA button, followed by the `#191919` footer featuring the `#852929` brand block and `#C1C1C1` Les Grey links.
 
-## Elevation & Depth
+---
 
-- **Frosted Glass Container (on dark):** `background: rgba(255, 255, 255, 0.08)`, `backdrop-filter: blur(8px)`, `border: 1px solid rgba(255, 255, 255, 0.25)`, `box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.2)`.
-- **Scrolled Header Shadow:** `0 10px 30px rgba(25, 25, 25, 0.12)` with `24px` bottom-left / bottom-right radius.
-- **Floating Overlays (Dropdowns, Calendars, Modals):** `0 18px 50px rgba(25, 25, 25, 0.18)` with `1px solid #D8D8D8` border.
-- **Paper Desk Cards:** `1px solid #D8D8D8` hairline border on `#FFFFFF` over `#F2F2F2` / `#F8F8F8` floor; shadow reserved for interactive popovers and dialogs.
+## 5. Do's and Don'ts
 
-## Shapes (Matched to Gorod Marine)
+### Do
+- **Do** anchor every page in the 4-color core palette: Snow White (`#FFFFFF`), Light Red (`#852929`), Shadow Black (`#191919`), and Les Grey (`#C1C1C1`).
+- **Do** use `#852929` for the header brand block, hero stat card, featured service card, and primary action buttons.
+- **Do** keep all customs numbers, BOE references, weights, and tariffs in tabular monospace (`12px`).
+- **Do** alternate cleanly between dark `#191919` architectural bands and crisp `#FFFFFF` / `#F7F7F5` operational sections.
 
-- **Header Bottom Bar:** `border-bottom-left-radius: 24px; border-bottom-right-radius: 24px` when scrolled.
-- **Outer Showcase / Glass Envelopes:** `clamp(20px, 2.5vw, 32px)` (`glass-lg`).
-- **Cards & Panels:** `14px` (`card-md`) for main panels/modals/cards; `11px` (`card-sm`) for secondary sub-cards; `6px` (`brochure-outer`) for tight documentary blocks.
-- **Controls, Inputs, Dropdown Triggers, Calendar Triggers, Primary Buttons:** `9px` (`control`), `52px` default height (`40px` `sm` compact mode inside dense operational tables).
-- **Floating Menus (Dropdowns & Calendars):** `10px` (`dropdown-menu`).
-- **Pills & Badges:** `9999px` (`pill`) for header `Enquire` CTA, hero scroll trigger, and navigation tab tracks; `4px` for customs stamp badges (`STATUTORY HOLD`, `IN BOND`, `GATE CLEARED`).
-
-## Components
-
-### Header & Mobile Menu (`src/components/layout/Header.tsx`)
-- **Structure:** Fixed `90px` desktop (`64px` mobile `<= 768px`) bar, `padding: 0 clamp(24px, 4.5vw, 64px)`, bottom `24px` rounded bar when scrolled. Left Gorod mark, centered uppercase nav (`11px`, `0.16em` tracking, `padding: 6px 4px 8px`, animated bottom indicator bar), right pill `Enquire` CTA (`padding: 10px 24px`, hover `#852929`).
-- **Mobile Menu:** Fullscreen `#191919` Shadow Black overlay with numbered links (`01`–`06`) and primary red CTA.
-
-### SelectDropdown (`src/components/ui/SelectDropdown.tsx`)
-- Portal-mounted custom dropdown replacing native `<select>` across public forms, tariff calculators, and admin filters.
-- `52px` (`md`, default) or `40px` (`sm`) trigger, `9px` radius, `#F8F8F8`/`#FFFFFF` fill, `#D8D8D8` border, `#191919` focus ring, `10px` radius floating menu (`max-h-64`), live search filter (`>= 6` options), keyboard navigation, `Escape` & outside-click dismissal, selected row in `#852929` or `#191919`.
-
-### DatePicker Calendar (`src/components/ui/DatePicker.tsx`)
-- Portal-mounted custom calendar popover replacing raw `<input type="date">` across ETA, bond expiry, and customs dialogs.
-- `52px` (`md`, default) or `40px` (`sm`) trigger, `9px` radius, `Calendar` icon, `11px` uppercase label, `10px` radius floating month-grid popover with month/year steppers, `Today` & `Clear` quick actions, selected day in `#852929` Light Red, today ringed in `#191919`, returning standard `YYYY-MM-DD` strings.
-
-### Operational Desk & Tables
-- Preserves compact `44px` table rows, `12px` tabular monospace identifiers, `CustomsStampBadge` status stamps (`#852929` hold / `#F4E9E9` hold wash / `#191919` compliant), and inspection drawers.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** keep font sizes, line heights, header heights (`90px`/`64px`), input heights (`52px`), and corner radii (`9px`, `10px`, `11px`, `14px`, `24px`, `clamp(20px, 2.5vw, 32px)`) identical to Gorod Marine.
-- **Do** use `SelectDropdown` and `DatePicker` instead of raw browser `<select>` or `<input type="date">` controls.
-- **Do** use `#852929` Light Red, `#6E2020` Red Deep, `#C96A6A` Red Soft, and `#191919` Shadow Black across all dark and light surfaces.
-- **Do** keep customs references, BOE numbers, weights, and dates in tabular monospace (`12px`).
-
-### Don't:
-- **Don't** bring Marine's `#006873` cyan, `#67abaf` seafoam, or `#071820` navy colors into Logistics.
-- **Don't** leave raw Tailwind `blue-*`, `emerald-*`, `sky-*`, or `slate-*` accents on public or operational pages.
-- **Don't** shrink public form controls or dropdown triggers below `52px` (`md`) or `9px` radius except inside dense operational toolbars (`sm`).
+### Don't
+- **Don't** introduce yellow, teal, blue, or neon accents — the brand identity is strictly warm earth red, shadow black, les grey, and snow white.
+- **Don't** place `#852929` text on `#191919` dark surfaces (use `#C96A6A` Red Soft or `#FFFFFF` instead for WCAG contrast).
+- **Don't** replace custom `SelectDropdown` or `DatePicker` components with raw browser controls.

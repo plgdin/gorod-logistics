@@ -109,7 +109,7 @@ export const ContactPage: React.FC = () => {
           {/* Contact Details & Operational Information */}
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] block mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] block mb-2">
                 01 / FACILITY &amp; COORDINATION
               </span>
               <h2 className="font-headline text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#191919]">
@@ -123,7 +123,7 @@ export const ContactPage: React.FC = () => {
             {/* Verified Address & Details */}
             <div className="bg-white rounded-[14px] border border-[#D8D8D8] p-6 space-y-5">
               <div className="flex items-start gap-3.5">
-                <div className="p-2.5 bg-[#F4E9E9] text-[#852929] rounded-[9px] shrink-0 mt-0.5">
+                <div className="p-2.5 bg-[#F4E9E9] text-[#191919] rounded-[9px] shrink-0 mt-0.5">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
@@ -152,7 +152,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div className="flex items-start gap-3.5 pt-4 border-t border-[#D8D8D8]">
-                <div className="p-2.5 bg-[#F4E9E9] text-[#852929] rounded-[9px] shrink-0 mt-0.5">
+                <div className="p-2.5 bg-[#F4E9E9] text-[#191919] rounded-[9px] shrink-0 mt-0.5">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -167,8 +167,8 @@ export const ContactPage: React.FC = () => {
             {/* Initial Estimate Banner if referred from calculator */}
             {initialEstimate && (
               <div className="bg-[#F4E9E9] rounded-[11px] border border-[#852929]/30 p-5 space-y-2 text-xs text-[#191919]">
-                <div className="font-bold flex items-center gap-1.5 text-[#852929]">
-                  <Info className="w-4 h-4 text-[#852929]" />
+                <div className="font-bold flex items-center gap-1.5 text-[#191919]">
+                  <Info className="w-4 h-4 text-[#191919]" />
                   <span>Calculator Reference Attached</span>
                 </div>
                 <p>
@@ -183,7 +183,7 @@ export const ContactPage: React.FC = () => {
             <div className="bg-white rounded-[14px] border border-[#D8D8D8] shadow-[0_20px_50px_rgba(25,25,25,0.06)] p-[clamp(22px,2.6vw,32px)]">
               {isSubmitted && submittedData ? (
                 <div className="py-8 space-y-6 text-center">
-                  <div className="w-16 h-16 bg-[#F4E9E9] text-[#852929] rounded-full flex items-center justify-center mx-auto">
+                  <div className="w-16 h-16 bg-[#F4E9E9] text-[#191919] rounded-full flex items-center justify-center mx-auto">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <div className="space-y-2">
@@ -216,7 +216,7 @@ export const ContactPage: React.FC = () => {
               ) : (
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] block mb-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] block mb-1.5">
                       CONSIGNMENT DESK
                     </span>
                     <h3 className="font-headline text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#191919]">
@@ -231,7 +231,7 @@ export const ContactPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="fullName" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
-                        Full Name <span className="text-[#852929]">*</span>
+                        Full Name <span className="text-[#191919]">*</span>
                       </label>
                       <input
                         id="fullName"
@@ -241,13 +241,13 @@ export const ContactPage: React.FC = () => {
                         className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.fullName && (
-                        <p className="text-xs text-[#852929] mt-1">{errors.fullName.message}</p>
+                        <p className="text-xs text-[#191919] mt-1">{errors.fullName.message}</p>
                       )}
                     </div>
 
                     <div>
                       <label htmlFor="companyName" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
-                        Company / CB Agency <span className="text-[#852929]">*</span>
+                        Company / CB Agency <span className="text-[#191919]">*</span>
                       </label>
                       <input
                         id="companyName"
@@ -257,7 +257,7 @@ export const ContactPage: React.FC = () => {
                         className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.companyName && (
-                        <p className="text-xs text-[#852929] mt-1">{errors.companyName.message}</p>
+                        <p className="text-xs text-[#191919] mt-1">{errors.companyName.message}</p>
                       )}
                     </div>
                   </div>
@@ -266,7 +266,7 @@ export const ContactPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="email" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
-                        Official Email <span className="text-[#852929]">*</span>
+                        Official Email <span className="text-[#191919]">*</span>
                       </label>
                       <input
                         id="email"
@@ -276,13 +276,13 @@ export const ContactPage: React.FC = () => {
                         className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.email && (
-                        <p className="text-xs text-[#852929] mt-1">{errors.email.message}</p>
+                        <p className="text-xs text-[#191919] mt-1">{errors.email.message}</p>
                       )}
                     </div>
 
                     <div>
                       <label htmlFor="phone" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
-                        Phone / Mobile <span className="text-[#852929]">*</span>
+                        Phone / Mobile <span className="text-[#191919]">*</span>
                       </label>
                       <input
                         id="phone"
@@ -292,7 +292,7 @@ export const ContactPage: React.FC = () => {
                         className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.phone && (
-                        <p className="text-xs text-[#852929] mt-1">{errors.phone.message}</p>
+                        <p className="text-xs text-[#191919] mt-1">{errors.phone.message}</p>
                       )}
                     </div>
                   </div>
@@ -336,7 +336,7 @@ export const ContactPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="cargoMetric" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
-                        Cargo Weight (kg) or Area (m²) <span className="text-[#852929]">*</span>
+                        Cargo Weight (kg) or Area (m²) <span className="text-[#191919]">*</span>
                       </label>
                       <input
                         id="cargoMetric"
@@ -346,13 +346,13 @@ export const ContactPage: React.FC = () => {
                         className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.cargoMetric && (
-                        <p className="text-xs text-[#852929] mt-1">{errors.cargoMetric.message}</p>
+                        <p className="text-xs text-[#191919] mt-1">{errors.cargoMetric.message}</p>
                       )}
                     </div>
 
                     <div>
                       <label htmlFor="storageDuration" className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A] mb-1.5">
-                        Expected Storage Duration <span className="text-[#852929]">*</span>
+                        Expected Storage Duration <span className="text-[#191919]">*</span>
                       </label>
                       <input
                         id="storageDuration"
@@ -362,7 +362,7 @@ export const ContactPage: React.FC = () => {
                         className="w-full h-[52px] px-4 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                       />
                       {errors.storageDuration && (
-                        <p className="text-xs text-[#852929] mt-1">{errors.storageDuration.message}</p>
+                        <p className="text-xs text-[#191919] mt-1">{errors.storageDuration.message}</p>
                       )}
                     </div>
                   </div>
@@ -380,7 +380,7 @@ export const ContactPage: React.FC = () => {
                       className="w-full px-4 py-3 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] text-[15px] text-[#191919] focus:bg-white focus:ring-2 focus:ring-[#852929]/25 focus:border-[#852929] outline-none transition-colors"
                     ></textarea>
                     {errors.message && (
-                      <p className="text-xs text-[#852929] mt-1">{errors.message.message}</p>
+                      <p className="text-xs text-[#191919] mt-1">{errors.message.message}</p>
                     )}
                   </div>
 

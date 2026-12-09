@@ -35,7 +35,7 @@ export const FacilitiesPage: React.FC = () => {
       <div className="max-w-[1440px] mx-auto px-[clamp(20px,4.5vw,64px)] py-[clamp(40px,5vw,72px)] space-y-16">
         {/* Verification Note */}
         <div className="p-5 bg-[#F7F7F5] rounded-[11px] border border-[#D8D8D8] text-[#5A5A5A] text-xs flex items-start gap-3">
-          <Info className="w-5 h-5 text-[#852929] shrink-0 mt-0.5" />
+          <Info className="w-5 h-5 text-[#191919] shrink-0 mt-0.5" />
           <div>
             <span className="font-bold text-[#191919] block mb-0.5">Facility Information Note:</span>
             Physical capabilities and equipment listed reflect published operational tariffs (including covered floor storage and 3 MT forklift material handling).
@@ -45,7 +45,7 @@ export const FacilitiesPage: React.FC = () => {
         {/* Section 1: Storage Space & Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-5">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929]">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919]">
               <Warehouse className="w-4 h-4" />
               <span>01 / COVERED STORAGE SPACE</span>
             </div>
@@ -78,7 +78,7 @@ export const FacilitiesPage: React.FC = () => {
                 <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A5A5A]">
                   Storage Allocation Specifications
                 </span>
-                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#852929]">Tariff Standard</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#191919]">Tariff Standard</span>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 bg-[#F8F8F8] rounded-[11px] border border-[#D8D8D8]">
@@ -95,13 +95,13 @@ export const FacilitiesPage: React.FC = () => {
 
                 <div className="p-4 bg-[#F4E9E9]/60 rounded-[11px] border border-[#852929]/25">
                   <div className="text-xs text-[#5A5A5A]">Covered Storage Tariff</div>
-                  <div className="font-mono text-2xl font-extrabold text-[#852929] mt-1">₹150</div>
+                  <div className="font-mono text-2xl font-extrabold text-[#191919] mt-1">₹150</div>
                   <div className="text-[11px] text-[#5A5A5A] mt-1">per m² per week</div>
                 </div>
 
                 <div className="p-4 bg-[#F4E9E9]/60 rounded-[11px] border border-[#852929]/25">
                   <div className="text-xs text-[#5A5A5A]">Air Cargo Storage</div>
-                  <div className="font-mono text-2xl font-extrabold text-[#852929] mt-1">₹4</div>
+                  <div className="font-mono text-2xl font-extrabold text-[#191919] mt-1">₹4</div>
                   <div className="text-[11px] text-[#5A5A5A] mt-1">per kg per week</div>
                 </div>
               </div>
@@ -114,7 +114,7 @@ export const FacilitiesPage: React.FC = () => {
           <div className="lg:col-span-6 order-2 lg:order-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-5 bg-white rounded-[11px] border border-[#D8D8D8] space-y-2">
-                <Truck className="w-7 h-7 text-[#852929]" />
+                <Truck className="w-7 h-7 text-[#191919]" />
                 <h4 className="font-bold text-[#191919] text-[15px]">3 MT Industrial Forklifts</h4>
                 <p className="text-xs text-[#5A5A5A] leading-relaxed">
                   Heavy-capacity diesel and electric forklifts for pallet offloading, container stuffing, and high-bay racking.
@@ -130,7 +130,7 @@ export const FacilitiesPage: React.FC = () => {
               </div>
 
               <div className="p-5 bg-white rounded-[11px] border border-[#D8D8D8] space-y-2">
-                <Camera className="w-7 h-7 text-[#852929]" />
+                <Camera className="w-7 h-7 text-[#191919]" />
                 <h4 className="font-bold text-[#191919] text-[15px]">Weighing &amp; Measurement</h4>
                 <p className="text-xs text-[#5A5A5A] leading-relaxed">
                   Calibrated industrial floor scale staging for gross weight verification and customs declaration matching.
@@ -148,7 +148,7 @@ export const FacilitiesPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-6 order-1 lg:order-2 space-y-5">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929]">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919]">
               <Truck className="w-4 h-4" />
               <span>02 / HANDLING CAPABILITIES</span>
             </div>
@@ -160,7 +160,7 @@ export const FacilitiesPage: React.FC = () => {
             </p>
 
             <div className="p-4 bg-[#F4E9E9] border border-[#852929]/30 rounded-[11px] text-xs text-[#191919] space-y-1 font-mono">
-              <span className="font-sans font-bold uppercase tracking-[0.12em] text-[#852929] block mb-1">
+              <span className="font-sans font-bold uppercase tracking-[0.12em] text-[#191919] block mb-1">
                 Handling Rate Schedule
               </span>
               <div>&bull; 20ft Container: ₹4,000 (3 MT Mechanical) / ₹2,500 (Manual)</div>

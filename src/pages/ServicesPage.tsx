@@ -42,11 +42,11 @@ export const ServicesPage: React.FC = () => {
       <div className="max-w-[1440px] mx-auto px-[clamp(20px,4.5vw,64px)] py-[clamp(40px,5vw,72px)] space-y-16">
         {/* Service Classification Notice */}
         <div className="p-5 bg-[#F4E9E9] rounded-[11px] border border-[#852929]/30 text-[#191919] text-xs flex items-start gap-3">
-          <Info className="w-5 h-5 text-[#852929] shrink-0 mt-0.5" />
+          <Info className="w-5 h-5 text-[#191919] shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="font-bold text-sm text-[#191919]">Service Classification &amp; Publication Status</div>
             <p className="leading-relaxed text-[#5A5A5A]">
-              Services marked with <span className="font-bold text-[#852929] bg-white border border-[#852929]/30 px-1.5 py-0.5 rounded-[4px]">CONFIRMED TARIFF</span> correspond directly to the published Public Bonded Warehouse Tariff schedules effective 1 May 2026. Services marked <span className="font-bold text-[#191919] bg-[#F2F2F2] border border-[#D8D8D8] px-1.5 py-0.5 rounded-[4px]">QUOTED ON REQUEST</span> require preliminary operational assessment before quotation.
+              Services marked with <span className="font-bold text-[#191919] bg-white border border-[#852929]/30 px-1.5 py-0.5 rounded-[4px]">CONFIRMED TARIFF</span> correspond directly to the published Public Bonded Warehouse Tariff schedules effective 1 May 2026. Services marked <span className="font-bold text-[#191919] bg-[#F2F2F2] border border-[#D8D8D8] px-1.5 py-0.5 rounded-[4px]">QUOTED ON REQUEST</span> require preliminary operational assessment before quotation.
             </p>
           </div>
         </div>
@@ -54,7 +54,7 @@ export const ServicesPage: React.FC = () => {
         {/* Confirmed Services Section */}
         <div className="space-y-8">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] mb-2 block">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] mb-2 block">
               01 / CORE PUBLISHED TARIFFS
             </span>
             <h2 className="font-headline text-[clamp(30px,3.8vw,48px)] font-extrabold text-[#191919] tracking-[-0.025em]">
@@ -70,10 +70,10 @@ export const ServicesPage: React.FC = () => {
             <div className="bg-white rounded-[14px] border border-[#D8D8D8] p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="p-2.5 bg-[#F4E9E9] text-[#852929] rounded-[9px]">
+                  <div className="p-2.5 bg-[#F4E9E9] text-[#191919] rounded-[9px]">
                     <Plane className="w-5 h-5" />
                   </div>
-                  <span className="text-[11px] font-bold text-[#852929] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
+                  <span className="text-[11px] font-bold text-[#191919] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
                     CONFIRMED TARIFF
                   </span>
                 </div>
@@ -92,7 +92,7 @@ export const ServicesPage: React.FC = () => {
               </div>
               <Link
                 to="/tariffs/air-cargo"
-                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] hover:text-[#6E2020]"
+                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] hover:text-[#191919]"
               >
                 View Air Cargo Tariff &amp; Rates <ArrowRight className="w-4 h-4" />
               </Link>
@@ -105,7 +105,7 @@ export const ServicesPage: React.FC = () => {
                   <div className="p-2.5 bg-[#F2F2F2] text-[#191919] rounded-[9px]">
                     <Ship className="w-5 h-5" />
                   </div>
-                  <span className="text-[11px] font-bold text-[#852929] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
+                  <span className="text-[11px] font-bold text-[#191919] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
                     CONFIRMED TARIFF
                   </span>
                 </div>
@@ -123,7 +123,7 @@ export const ServicesPage: React.FC = () => {
               </div>
               <Link
                 to="/tariffs/sea-cargo"
-                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] hover:text-[#6E2020]"
+                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] hover:text-[#191919]"
               >
                 View Sea Cargo Tariff &amp; Rates <ArrowRight className="w-4 h-4" />
               </Link>
@@ -133,10 +133,10 @@ export const ServicesPage: React.FC = () => {
             <div className="bg-white rounded-[14px] border border-[#D8D8D8] p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="p-2.5 bg-[#F4E9E9] text-[#852929] rounded-[9px]">
+                  <div className="p-2.5 bg-[#F4E9E9] text-[#191919] rounded-[9px]">
                     <Truck className="w-5 h-5" />
                   </div>
-                  <span className="text-[11px] font-bold text-[#852929] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
+                  <span className="text-[11px] font-bold text-[#191919] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
                     CONFIRMED TARIFF
                   </span>
                 </div>
@@ -154,7 +154,7 @@ export const ServicesPage: React.FC = () => {
               </div>
               <Link
                 to="/facilities"
-                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] hover:text-[#6E2020]"
+                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] hover:text-[#191919]"
               >
                 Inspect Equipment &amp; Capabilities <ArrowRight className="w-4 h-4" />
               </Link>
@@ -167,7 +167,7 @@ export const ServicesPage: React.FC = () => {
                   <div className="p-2.5 bg-[#F2F2F2] text-[#191919] rounded-[9px]">
                     <Layers className="w-5 h-5" />
                   </div>
-                  <span className="text-[11px] font-bold text-[#852929] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
+                  <span className="text-[11px] font-bold text-[#191919] bg-[#F4E9E9] border border-[#852929]/30 px-2.5 py-0.5 rounded-[4px] uppercase tracking-[0.12em]">
                     CONFIRMED TARIFF
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export const ServicesPage: React.FC = () => {
               </div>
               <Link
                 to="/tariffs/air-cargo"
-                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] hover:text-[#6E2020]"
+                className="pt-4 border-t border-[#D8D8D8] inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] hover:text-[#191919]"
               >
                 Calculate Part Delivery Charges <ArrowRight className="w-4 h-4" />
               </Link>

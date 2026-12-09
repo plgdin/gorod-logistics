@@ -34,7 +34,7 @@ export const AboutPage: React.FC = () => {
         {/* Mission & Focus */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] block">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] block">
               01 / OPERATIONAL FOCUS
             </span>
             <h2 className="font-headline text-[clamp(30px,3.8vw,48px)] font-extrabold text-[#191919] tracking-[-0.025em] leading-[1.08]">
@@ -58,7 +58,7 @@ export const AboutPage: React.FC = () => {
                   key={item}
                   className="flex items-start gap-2.5 rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-3.5 py-2.5"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#852929] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#191919] shrink-0 mt-0.5" />
                   <span>{item}</span>
                 </div>
               ))}
@@ -107,7 +107,7 @@ export const AboutPage: React.FC = () => {
         {/* Operating Philosophy & Principles */}
         <div className="space-y-8 pt-10 border-t border-[#D8D8D8]">
           <div className="text-center max-w-2xl mx-auto">
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] mb-2 block">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] mb-2 block">
               02 / OUR PRINCIPLES
             </span>
             <h2 className="font-headline text-[clamp(30px,3.8vw,48px)] font-extrabold text-[#191919] tracking-[-0.025em]">
@@ -120,7 +120,7 @@ export const AboutPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white rounded-[14px] border border-[#D8D8D8] p-6 space-y-3">
-              <div className="w-10 h-10 rounded-[9px] bg-[#F4E9E9] text-[#852929] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[9px] bg-[#F4E9E9] text-[#191919] flex items-center justify-center">
                 <Scale className="w-5 h-5" />
               </div>
               <h3 className="font-headline font-bold text-lg text-[#191919]">Regulatory Integrity</h3>
@@ -140,7 +140,7 @@ export const AboutPage: React.FC = () => {
             </div>
 
             <div className="bg-white rounded-[14px] border border-[#D8D8D8] p-6 space-y-3">
-              <div className="w-10 h-10 rounded-[9px] bg-[#F4E9E9] text-[#852929] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[9px] bg-[#F4E9E9] text-[#191919] flex items-center justify-center">
                 <Target className="w-5 h-5" />
               </div>
               <h3 className="font-headline font-bold text-lg text-[#191919]">Operational Precision</h3>
@@ -154,7 +154,7 @@ export const AboutPage: React.FC = () => {
         {/* ERP Platform Architecture */}
         <div className="bg-[#F7F7F5] rounded-[14px] p-8 border border-[#D8D8D8] space-y-6">
           <div className="max-w-3xl">
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] block mb-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#191919] block mb-1.5">
               03 / PLATFORM ARCHITECTURE
             </span>
             <h3 className="font-headline text-[26px] font-extrabold text-[#191919] tracking-[-0.02em]">

@@ -6,21 +6,23 @@ import { TARIFFS } from '../../data/tariffs';
 export const Footer: React.FC = () => {
   return (
     <footer className="bg-[#191919] text-[#C1C1C1] border-t border-white/15 text-[15px]">
-      <div className="max-w-[1440px] mx-auto px-[clamp(20px,4.5vw,64px)] py-[clamp(40px,5vw,72px)]">
+      <div className="max-w-[1440px] mx-auto px-[clamp(20px,4.5vw,64px)] py-[clamp(48px,5vw,76px)]">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand & Mission */}
-          <div className="lg:col-span-2 space-y-4">
-            <img
-              src="/logo-cropped.png"
-              alt="Gorod Logistics"
-              className="h-14 w-auto object-contain object-left"
-            />
+          <div className="lg:col-span-2 space-y-5">
+            <div className="inline-flex bg-[#852929] px-5 py-3">
+              <img
+                src="/logo-cropped.png"
+                alt="Gorod Logistics"
+                className="h-9 w-auto brightness-0 invert"
+              />
+            </div>
 
-            <p className="text-[#C1C1C1] text-[15px] leading-[1.58] max-w-sm">
+            <p className="text-[#C1C1C1] text-[15px] leading-[1.6] max-w-sm">
               Public customs-bonded warehousing and integrated freight operations serving air cargo and sea freight consignments in Thiruvananthapuram, Kerala.
             </p>
 
-            <div className="pt-2 text-xs text-[#C1C1C1] space-y-2">
+            <div className="pt-1 text-xs text-[#C1C1C1] space-y-2.5">
               <div className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-[#C96A6A] shrink-0" />
                 <span>Thiruvananthapuram, Kerala, India</span>
@@ -34,10 +36,11 @@ export const Footer: React.FC = () => {
 
           {/* Quick Nav */}
           <div>
-            <h4 className="text-white font-bold text-[11px] tracking-[0.16em] mb-4 uppercase">
+            <h4 className="text-white font-bold text-[11px] tracking-[0.16em] mb-5 uppercase flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 bg-[#852929]" />
               Quick Links
             </h4>
-            <ul className="space-y-2.5 text-[15px]">
+            <ul className="space-y-3 text-[14px]">
               <li>
                 <Link to="/" className="hover:text-white transition-colors">
                   Home
@@ -68,10 +71,11 @@ export const Footer: React.FC = () => {
 
           {/* Published Tariffs */}
           <div>
-            <h4 className="text-white font-bold text-[11px] tracking-[0.16em] mb-4 uppercase">
+            <h4 className="text-white font-bold text-[11px] tracking-[0.16em] mb-5 uppercase flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 bg-[#852929]" />
               Published Tariffs
             </h4>
-            <ul className="space-y-2.5 text-[15px]">
+            <ul className="space-y-3 text-[14px]">
               <li>
                 <Link
                   to="/tariffs/air-cargo"
@@ -91,8 +95,8 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li className="pt-2">
-                <div className="text-xs text-[#C1C1C1] bg-white/[0.08] p-3 rounded-[11px] border border-white/25">
-                  <span className="font-bold text-[11px] uppercase tracking-[0.16em] text-white block mb-1">
+                <div className="text-xs text-[#C1C1C1] bg-[#222222] p-3.5 border border-white/15">
+                  <span className="font-bold text-[10px] uppercase tracking-[0.16em] text-[#C96A6A] block mb-1">
                     Tariff Validity
                   </span>
                   Published rates effective from <strong className="text-white">{TARIFFS.airCargo.effectiveDate}</strong>.
@@ -103,10 +107,11 @@ export const Footer: React.FC = () => {
 
           {/* Legal & Compliance */}
           <div>
-            <h4 className="text-white font-bold text-[11px] tracking-[0.16em] mb-4 uppercase">
+            <h4 className="text-white font-bold text-[11px] tracking-[0.16em] mb-5 uppercase flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 bg-[#852929]" />
               Governance &amp; Terms
             </h4>
-            <ul className="space-y-2.5 text-[15px]">
+            <ul className="space-y-3 text-[14px]">
               <li>
                 <Link to="/terms" className="hover:text-white transition-colors">
                   Warehouse Terms &amp; Conditions
@@ -118,9 +123,9 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li className="pt-3">
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.08] border border-white/25 text-[11px] font-bold uppercase tracking-[0.12em] text-white">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#852929]"></span>
-                  Customs-Bonded Desk
+                <span className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#222222] border border-white/15 text-[11px] font-bold uppercase tracking-[0.12em] text-white">
+                  <span className="w-2 h-2 bg-[#852929]"></span>
+                  CBW TRV1U001
                 </span>
               </li>
             </ul>
@@ -132,7 +137,7 @@ export const Footer: React.FC = () => {
           <div>
             &copy; {new Date().getFullYear()} Gorod Logistics. All rights reserved. Operating in Thiruvananthapuram, Kerala, India.
           </div>
-          <div className="text-center md:text-right text-[#C1C1C1] max-w-xl">
+          <div className="text-center md:text-right max-w-xl">
             Tariffs published as per Public Bonded Warehouse Tariff documentation. GST and statutory officer fees extra.
           </div>
         </div>
