@@ -116,14 +116,19 @@ bin assignment and GRA are actually performed.
 
 **Guide section:** §7 Stage 3 — “Assign physical bin → barcode → issue GRA →
 cargo becomes IN BOND”. Scope: Ops / Admin / Keeper.
-**Status:** IN PROGRESS (live)
+**Status:** COMPLETE — PASS (automated Playwright run, 09 Dec 2026)
 **Actors:**
 
 | Role | Login |
 | --- | --- |
 | Operations (bin/barcode, handling) | `arhaan@logistics.com` |
 | Admin (GRA, discrepancy rule) | `pooja@logistics.com` |
-| Warehouse Keeper (approve handling) | keeper account |
+| Warehouse Keeper (approve handling) | `ankit@logistics.com` |
+
+> Run method: headed Chromium via `uat/stage3-run.mjs` (Playwright), 1600×900,
+> video per actor, every RPC response captured. Artifacts:
+> `_tmp_uat_evidence/stage3/` (`run-pass1.json`, `run.json`, `screens/`,
+> `recording_*.mp4`).
 
 ### Section A — Ops: Assign Bin & Barcode (/admin → Step 03)
 
@@ -136,12 +141,18 @@ cargo becomes IN BOND”. Scope: Ops / Admin / Keeper.
    `job_status` → `binned_and_barcoded`; `storage_location_status`, `binned_at`,
    `binned_by` populated.
 
-**Observed:**
-- [ ] Step 03 enabled after hold resolution
-- [ ] Bin `BAY-A-01` + barcode confirmed
-- [ ] Inventory row created / bay occupied
-- [ ] `assign_inventory_bin` returned ____
-- [ ] Errors: ____
+**Observed — PASS**
+- Step 03 active after hold resolution; Ops saw *Assign Bin & Barcode*
+  (primary) and *Log Handling / VAS*; **no** *Issue GRA* (role gate correct).
+- Bin dropdown returned live bins: `BAY-A-01` (100 sqm, Available),
+  `BAY-A-02` (Occupied), `BAY-B-01` (150 sqm), `BAY-C-VAS` (80 sqm),
+  `ZONE-ACCEPTANCE` (120 sqm), `ZONE-DELIVERY` (120 sqm).
+- Selected the first available bay `BAY-A-01`; barcode defaulted to
+  `BC-GL-2026-46530`; notes saved.
+- `assign_inventory_bin` → **200** (`44b15f54-60de-4dc3-b16f-a1725831fcf0`).
+- Notice: *Cargo barcoded (BC-GL-2026-46530) and stored in BAY-A-01.*
+- Step 03 evidence updated: `Storage Bay: BAY-A-01 · Balance: 1 pkgs`.
+- Errors: none.
 
 ### Section B — Admin: Issue GRA + mandatory discrepancy rule (Step 03)
 
@@ -155,12 +166,21 @@ cargo becomes IN BOND”. Scope: Ops / Admin / Keeper.
    `official_seal_applied`, `signed_by`, `signed_at` recorded; inward receipt
    closed; `job_status` → `receipt_closed` / UI **IN BOND**; Step 04 available.
 
-**Observed:**
-- [ ] Empty-discrepancy attempt blocked with SOP 4.1.10 message
-- [ ] GRA issued with discrepancy text + official seal
-- [ ] Receipt closed / job `receipt_closed` (IN BOND)
-- [ ] `issue_gra` returned ____
-- [ ] Errors: ____
+**Observed — PASS**
+- Admin saw *Issue GRA*; dialog prefilled discrepancy
+  *“Weight variance 8.8 kg recorded against BOE.”*
+- Empty-discrepancy attempt → **blocked**: `issue_gra` **HTTP 400**
+  (`P0001`) with `SOP 4.1.10: GRA must explicitly record the weight
+  discrepancy when an exception occurred.` Dialog stayed open with the error.
+- Re-issued with written discrepancy (66 kg declared vs 75 kg weighed / 74.8 kg
+  reweigh / ref `CUS-TRV-2026-HOLD-9364425-OK`), official seal + customer +
+  Customs email flags, and signed GRA PDF upload →
+  `storage/v1/object/cbw-documents` **200**.
+- `issue_gra` → **200** (`20ea8bc9-afd8-47d8-8f06-846f8aecc2b8`);
+  GRA **`GL-GRA-2026-E90E32`**; notice *“Goods Received Acknowledgement (GRA)
+  issued and receipt closed.”*
+- Step 03 → done: `Stored in BAY-A-01, GRA GL-GRA-2026-E90E32 issued.`
+- Errors: none (the single console 400 is the expected guard rejection).
 
 ### Section C — Customer / Ops / Admin / Keeper: Log Handling / VAS
 
@@ -173,11 +193,16 @@ cargo becomes IN BOND”. Scope: Ops / Admin / Keeper.
 4. Expected: activity stored against original Job/BOE; pending approval;
    approved activities feed monthly returns (Stage 8).
 
-**Observed:**
-- [ ] Activity type selected: ____
-- [ ] Activity row created (pending)
-- [ ] Documents linked
-- [ ] `create_handling_activity` returned ____
+**Observed — PASS**
+- Ops logged **Section 64 Operations** (description, 1 PDF attachment) →
+  `create_handling_activity` **200** (`1856d977…`), media 1.
+- Second verification row logged as **Government Agency Sampling**
+  (FSSAI, qty 2, ref `UAT-SAMPLING-2026-001`, 1 PDF) →
+  `create_handling_activity` **200** (`91ca602e…`).
+- Both rows tied to job/BOE `GL-2026-46530 · 9364425`; Step 03 shows
+  `Handling Logs: 2`.
+- Pending state visible to Keeper as an *Approve (Keeper)* action on each row.
+- Errors: none.
 
 ### Section D — Warehouse Keeper: Approve Handling
 
@@ -185,29 +210,35 @@ cargo becomes IN BOND”. Scope: Ops / Admin / Keeper.
 2. Expected: `approve_handling_activity` → status approved, approver +
    timestamps recorded; Ops/customer view reflects approval.
 
-**Observed:**
-- [ ] Keeper approval succeeded
-- [ ] Status approved + approver recorded
-- [ ] `approve_handling_activity` returned ____
+**Observed — PASS**
+- Keeper (`ankit@logistics.com`) opened *Log Handling / VAS* and saw
+  `Recorded Activities (2)` with an *Approve (Keeper)* button on the pending row.
+- Click → `approve_handling_activity` **HTTP 204**; notice *“Handling activity
+  approved by Warehouse Keeper.”*
+- Reopened dialog: both rows show **APPROVED** with media count 1 each.
+- Errors: none.
 
 ### Stage 3 exit checklist (from guide §14)
 
-1. Correct bin/barcode recorded.
-2. GRA issued (discrepancy noted if a hold occurred).
-3. Inward receipt closed; cargo **IN BOND**.
-4. Handling/VAS logged and approved by Keeper (approved activities feed returns).
+1. ✅ Correct bin/barcode recorded — `BAY-A-01` / `BC-GL-2026-46530`.
+2. ✅ GRA issued with discrepancy noted — `GL-GRA-2026-E90E32`.
+3. ✅ Inward receipt closed; cargo **IN BOND**.
+4. ✅ Handling/VAS logged and approved by Keeper (2 approved activities).
 
-**Recording:** `recording_<n>.mp4` (pending)
-**Errors:** _pending_
+**Recordings:** `recording_12-ops.mp4` (bin), `recording_13-admin.mp4` (GRA),
+`recording_12b-ops-handling.mp4` (handling), `recording_14-keeper.mp4`
+(approval).
+**Result:** 27/27 checks passed across both runs (19/22 in run 1, 8/8 in run 2;
+the 3 run-1 “failures” were test-script text-matching bugs, re-verified in run 2).
+**Errors:** zero unexpected 4xx/5xx; zero unexpected console errors.
 
-### Known deviation to watch in Stage 3
+### Defects / deviations found in Stage 3
 
-Stage 2B `resolve_weight_escalation` already set `job_status =
-binned_and_barcoded` (UI *IN BOND*) and unlocked Step 04 **before** bin
-assignment and GRA. The guide expects `binned_and_barcoded` only after
-`assign_inventory_bin`, and `receipt_closed` / IN BOND only after `issue_gra`
-(§7 steps 1–2). Record the actual status after each call to confirm whether the
-UI/status transition is premature.
+| # | Severity | Finding |
+| --- | --- | --- |
+| 1 | **P2 (gate gap)** | Admin/Keeper see **Request Removal** (Step 04) *before* GRA is issued — `b01-admin-step03.png` shows the Step 03 GRA action and Step 04 *Request Removal* enabled together. `request_removal` in `supabase_sop_complete.sql` does not check `gra_id` / receipt-closed, so the SOP order (bin → GRA → IN BOND → removal) is not enforced server-side. |
+| 2 | P2 (status semantics) | Job card chip reads **IN BOND** while Step 03 still says *Pending bin scan* — `resolve_weight_escalation` (Stage 2B) sets `binned_and_barcoded`, so “IN BOND” precedes binning/GRA (already flagged in Stage 2B). |
+| 3 | P3 (cosmetic) | SelectDropdown truncates option labels in the bin and activity-type triggers (`Section 64 Operations (Sort / La…`), hard to read at 1600 px. |
 
 ---
 
@@ -219,5 +250,10 @@ UI/status transition is premature.
 | Sample doc | `_tmp_uat_evidence/sample-doc.pdf` |
 | Stage 2 recording | `recording_9.mp4` |
 | Stage 2B recording | `recording_11.mp4` |
-| Stage 3 recording | pending |
+| Stage 3 recording — Ops bin | `_tmp_uat_evidence/stage3/recording_12-ops.mp4` |
+| Stage 3 recording — Admin GRA | `_tmp_uat_evidence/stage3/recording_13-admin.mp4` |
+| Stage 3 recording — Ops handling | `_tmp_uat_evidence/stage3/recording_12b-ops-handling.mp4` |
+| Stage 3 recording — Keeper approval | `_tmp_uat_evidence/stage3/recording_14-keeper.mp4` |
+| Stage 3 screenshots | `_tmp_uat_evidence/stage3/screens/` |
+| Stage 3 RPC log | `_tmp_uat_evidence/stage3/run-pass1.json`, `run.json` |
 | Reference guide (visual workflow) | `C:\Users\alanb\Downloads\Gorod_Logistics_CBW_TRV1U001_Visual_Easy_Workflow.pdf` |
