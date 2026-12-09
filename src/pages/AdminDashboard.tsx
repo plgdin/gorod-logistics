@@ -56,12 +56,14 @@ import {
 import { StaffManagementPanel } from '../features/cbw/StaffManagementPanel';
 import { WeighingReportsTab } from '../features/weighing/WeighingReportsTab';
 import { ConsignmentStepPipeline } from '../features/cbw/ConsignmentStepPipeline';
+import { AccountsLedgerPanel } from '../features/cbw/AccountsLedgerPanel';
 
 type WorkspaceTab =
   | 'pipeline'
   | 'weighing_reports'
   | 'monthly_returns'
   | 'activity_logs'
+  | 'accounts_ledger'
   | 'staff_roles'
   | 'roles';
 
@@ -262,6 +264,10 @@ export const AdminDashboard: React.FC = () => {
     currentRole === 'warehouse_manager' ||
     currentRole === 'customs_bond_officer';
   const canManageStaffRoles = currentRole === 'warehouse_keeper';
+  const canViewAccountsLedger =
+    currentRole === 'accounts_team' ||
+    currentRole === 'warehouse_keeper' ||
+    currentRole === 'admin_compliance';
 
   const tabs: Array<{
     id: WorkspaceTab;
@@ -272,6 +278,9 @@ export const AdminDashboard: React.FC = () => {
     ...(canViewWeighingAudit ? [{ id: 'weighing_reports' as const, label: 'Weighing Audit' }] : []),
     ...(canViewActivityLogs ? [{ id: 'monthly_returns' as const, label: 'ICEGATE Returns' }] : []),
     ...(canViewActivityLogs ? [{ id: 'activity_logs' as const, label: 'Activity Logs' }] : []),
+    ...(canViewAccountsLedger
+      ? [{ id: 'accounts_ledger' as const, label: 'Accounts Ledger' }]
+      : []),
     ...(canManageStaffRoles
       ? [
           {
@@ -693,6 +702,10 @@ export const AdminDashboard: React.FC = () => {
           <div className="overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
             <ActivityLogsPanel refreshKey={historyRefreshKey} />
           </div>
+        )}
+
+        {resolvedActiveTab === 'accounts_ledger' && canViewAccountsLedger && (
+          <AccountsLedgerPanel jobs={jobs} refreshKey={historyRefreshKey} />
         )}
 
         {resolvedActiveTab === 'staff_roles' && canManageStaffRoles && (

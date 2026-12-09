@@ -3,6 +3,8 @@ import {
   Box,
   CalendarClock,
   CheckCircle2,
+  ExternalLink,
+  FileText,
   LogOut,
   PackagePlus,
   RefreshCw,
@@ -16,9 +18,12 @@ import { useAuth } from '../features/auth/AuthContext';
 import {
   fetchCustomerJobs,
   fetchCustomerProfile,
+  fetchJobDocuments,
   type CustomerProfileData,
   type DashboardJob,
 } from '../lib/jobsApi';
+import { getCbwDocumentSignedUrl } from '../lib/documentsApi';
+import type { JobDocumentRecord } from '../lib/jobsApi';
 import { JobStatusBadge } from '../components/ui/OperationalPrimitives';
 import { SEO } from '../components/ui/SEO';
 import { formatDate, formatDateTime, formatKg } from '../lib/format';
@@ -37,6 +42,53 @@ type PortalDialog =
   | { kind: 'removal'; job: DashboardJob }
   | { kind: 'handling'; job: DashboardJob }
   | null;
+
+const CustomerBoeLink: React.FC<{ jobId: string }> = ({ jobId }) => {
+  const [document, setDocument] = useState<JobDocumentRecord | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchJobDocuments(jobId)
+      .then((rows) => {
+        if (active) setDocument(rows.find((row) => row.docCategory === 'boe_pdf') || null);
+      })
+      .catch(() => {
+        if (active) setDocument(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [jobId]);
+
+  const openDocument = async () => {
+    if (!document) return;
+    setBusy(true);
+    try {
+      const url = await getCbwDocumentSignedUrl(document.filePath);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      // The document list remains visible; a fresh signed URL will be requested on retry.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!document) return null;
+
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void openDocument()}
+      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#852929] underline disabled:opacity-50"
+    >
+      <FileText className="h-3 w-3" />
+      <span>{busy ? 'Opening…' : 'View uploaded BOE'}</span>
+      <ExternalLink className="h-3 w-3" />
+    </button>
+  );
+};
 
 export const CustomerPortalPage: React.FC = () => {
   const { currentUser, logout } = useAuth();
@@ -250,6 +302,7 @@ export const CustomerPortalPage: React.FC = () => {
                         <span className="font-mono text-xs text-[#5A5A5A]">
                           BOE {job.boeNumber} ({formatDate(job.boeDate)})
                         </span>
+                        <CustomerBoeLink jobId={job.id} />
                         <JobStatusBadge status={job.status} />
                       </div>
                       <p className="mt-1 text-sm font-medium text-[#191919]">{job.cargoDesc}</p>

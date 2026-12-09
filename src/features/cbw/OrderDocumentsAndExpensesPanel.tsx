@@ -251,12 +251,12 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
         </div>
       </div>
 
-      {/* 2. Unified Receipts, Union Bills & Photos Visibility */}
+      {/* 2. Unified BOE, Receipts, Union Bills & Photos Visibility */}
       <div className="space-y-2 border-b border-[#F2F2F2] pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold text-[#191919]">
             <FileText className="h-3.5 w-3.5 text-[#852929]" />
-            <span>Receipts, Union Bills &amp; Photo Documentation ({docs.length})</span>
+            <span>BOE, Receipts, Union Bills &amp; Photo Documentation ({docs.length})</span>
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border border-[#C1C1C1] bg-white px-2.5 text-[11px] font-semibold hover:bg-[#F2F2F2]">
@@ -292,7 +292,7 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
 
         {docs.length === 0 ? (
           <div className="rounded-[4px] bg-[#F2F2F2]/60 px-3 py-2 text-[11px] text-[#5A5A5A]">
-            No receipts, union bills, or operation photos uploaded yet.
+            No BOE, receipts, union bills, or operation photos uploaded yet.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

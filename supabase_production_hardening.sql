@@ -575,6 +575,15 @@ begin
     raise exception 'Job not found.';
   end if;
 
+  if v_job.status::text <> 'receipt_closed'
+     or not exists (
+       select 1
+       from public.goods_received_acknowledgements
+       where job_id = p_job_id
+     ) then
+    raise exception 'A completed GRA and closed receipt are required before removal.';
+  end if;
+
   if not exists (
     select 1 from public.inward_receipts
     where job_id = p_job_id and actual_gross_weight is not null
@@ -753,6 +762,9 @@ begin
   end if;
   if v_removal.ndc_number is null or not v_removal.payment_cleared then
     raise exception 'The accounts NDC must be cleared before an outpass can be issued.';
+  end if;
+  if v_removal.delivery_zone_verified_at is null then
+    raise exception 'Operations delivery-zone verification and weighing must be completed before issuing an Outpass.';
   end if;
   if v_removal.outpass_number is not null then
     raise exception 'An outpass has already been issued for this removal.';

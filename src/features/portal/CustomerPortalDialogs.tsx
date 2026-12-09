@@ -74,6 +74,7 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
     inwardEta: '',
   });
   const [extracting, setExtracting] = useState(false);
+  const [boeFile, setBoeFile] = useState<File | null>(null);
   const [extractedNote, setExtractedNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,10 +89,8 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
     setExtractedNote(null);
     setExtracting(true);
     try {
-      const [extracted] = await Promise.all([
-        extractPdfDocumentDetails(file),
-        uploadCbwDocument(file, 'intake', 'customer-boe').catch(() => null),
-      ]);
+      const extracted = await extractPdfDocumentDetails(file);
+      setBoeFile(file);
       setForm((prev) => ({
         ...prev,
         customerName: extracted.customerName || prev.customerName,
@@ -141,6 +140,7 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
         inwardEta: form.inwardEta ? new Date(form.inwardEta).toISOString() : undefined,
         bondNumber: form.bondNumber,
         portCode: form.portCode,
+        boeFile: boeFile || undefined,
       });
       onSaved('Storage booking submitted. Admin will review and issue your Space Certificate.');
     } catch (err) {

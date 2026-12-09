@@ -634,6 +634,15 @@ begin
     raise exception 'Job not found.';
   end if;
 
+  if v_job.status::text <> 'receipt_closed'
+     or not exists (
+       select 1
+       from public.goods_received_acknowledgements
+       where job_id = p_job_id
+     ) then
+    raise exception 'A completed GRA and closed receipt are required before removal.';
+  end if;
+
   select coalesce(actual_package_count, v_job.declared_package_count) into v_receipt_pkgs
   from public.inward_receipts
   where job_id = p_job_id and actual_gross_weight is not null
