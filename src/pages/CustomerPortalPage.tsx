@@ -36,6 +36,8 @@ import {
   CustomerProfileDialog,
   CustomerRemovalDialog,
 } from '../features/portal/CustomerPortalDialogs';
+import { SpaceCertificatePrintModal } from '../features/cbw/SpaceCertificatePrintModal';
+import { GraPrintModal } from '../features/cbw/GraPrintModal';
 
 type PortalDialog =
   | { kind: 'booking' }
@@ -43,6 +45,8 @@ type PortalDialog =
   | { kind: 'eta'; job: DashboardJob }
   | { kind: 'removal'; job: DashboardJob }
   | { kind: 'handling'; job: DashboardJob }
+  | { kind: 'space_cert'; job: DashboardJob }
+  | { kind: 'gra'; job: DashboardJob }
   | null;
 
 const formatDocCategory = (cat: string) =>
@@ -441,6 +445,28 @@ export const CustomerPortalPage: React.FC = () => {
                       <span className="font-mono font-semibold text-[#191919]">
                         {job.spaceCertificateNumber || '—'} / {job.graNumber || '—'}
                       </span>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {(job.spaceCertificateNumber ||
+                          job.spaceCertificateStatus === 'approved' ||
+                          job.spaceCertificateStatus === 'issued') && (
+                          <button
+                            type="button"
+                            onClick={() => setDialog({ kind: 'space_cert', job })}
+                            className="cursor-pointer text-[11px] font-semibold text-[#852929] underline"
+                          >
+                            View Space Cert
+                          </button>
+                        )}
+                        {job.graNumber && (
+                          <button
+                            type="button"
+                            onClick={() => setDialog({ kind: 'gra', job })}
+                            className="cursor-pointer text-[11px] font-semibold text-emerald-700 underline"
+                          >
+                            View GRA
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div>
                       <span className="block text-[10px] uppercase">NDC / Outpass</span>
@@ -514,6 +540,15 @@ export const CustomerPortalPage: React.FC = () => {
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
         />
+      )}
+      {dialog?.kind === 'space_cert' && (
+        <SpaceCertificatePrintModal
+          job={dialog.job}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'gra' && (
+        <GraPrintModal job={dialog.job} onClose={() => setDialog(null)} />
       )}
     </div>
   );

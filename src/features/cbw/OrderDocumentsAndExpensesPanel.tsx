@@ -30,6 +30,7 @@ import { getCbwDocumentSignedUrl, uploadCbwDocument } from '../../lib/documentsA
 import { formatCurrency, formatDateTime } from '../../lib/format';
 import { calculateOrderExpenses } from './orderExpenses';
 import { SpaceCertificatePrintModal } from './SpaceCertificatePrintModal';
+import { GraPrintModal } from './GraPrintModal';
 
 interface OrderDocumentsAndExpensesPanelProps {
   job: DashboardJob;
@@ -58,6 +59,7 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
   const [newExpAmount, setNewExpAmount] = useState('');
   const [verifyNotes, setVerifyNotes] = useState('');
   const [showSpaceCertPrint, setShowSpaceCertPrint] = useState(false);
+  const [showGraPrint, setShowGraPrint] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<{
     fileName: string;
     blobUrl: string;
@@ -226,14 +228,26 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
             {job.spaceCertificateNumber || 'Auto-Generated'} ·{' '}
             {job.spaceAllocatedSqm ? `${job.spaceAllocatedSqm} sqm` : 'Survey ready'}
           </div>
-          <button
-            type="button"
-            onClick={() => setShowSpaceCertPrint(true)}
-            className="mt-2 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#852929] underline"
-          >
-            <Printer className="h-3 w-3" />
-            <span>Print Space Certificate</span>
-          </button>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowSpaceCertPrint(true)}
+              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#852929] underline"
+            >
+              <Printer className="h-3 w-3" />
+              <span>Print Space Certificate</span>
+            </button>
+            {job.graNumber && (
+              <button
+                type="button"
+                onClick={() => setShowGraPrint(true)}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-emerald-700 underline"
+              >
+                <Printer className="h-3 w-3" />
+                <span>Print GRA</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-3">
@@ -478,6 +492,9 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
           job={job}
           onClose={() => setShowSpaceCertPrint(false)}
         />
+      )}
+      {showGraPrint && (
+        <GraPrintModal job={job} onClose={() => setShowGraPrint(false)} />
       )}
       {previewDoc && (
         <Modal open onClose={closePreview} title={previewDoc.fileName}>
