@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildMonthlyReturnCsv, escapeCsvCell } from './monthlyReturnCsv';
+import {
+  buildIcegateWorkbookXml,
+  buildMonthlyReturnCsv,
+  escapeCsvCell,
+  getIcegateFilename,
+} from './monthlyReturnCsv';
 import type { DashboardJob, MonthlyReturnRecord } from '../../lib/jobsApi';
 
 describe('monthlyReturnCsv', () => {
@@ -50,7 +55,34 @@ describe('monthlyReturnCsv', () => {
     expect(csv).toContain('FORM A (Monthly Movements)');
     expect(csv).toContain('receipts_count,2');
     expect(csv).toContain(
-      'GL-2026-001,BOE-101,2026-12-01,BND-77,Apex Imports,Machinery,10,1000,1001,10,1001,BIN-A1,Binned & GRA Issued,0,0'
+      'GL-2026-001,BOE-101,2026-12-01,BND-77,Apex Imports,Machinery,10,1000,1001,10,1001,BIN-A1,Binned &amp; GRA Issued,0,0'.replace('&amp;', '&')
     );
+  });
+
+  it('builds official multi-sheet ICEGATE Form A and Form B .xls workbooks', () => {
+    const retA: MonthlyReturnRecord = {
+      id: 'r1',
+      returnMonth: 6,
+      returnYear: 2026,
+      formType: 'form_a',
+      summaryData: {},
+      warehouseKeeperApproved: true,
+      status: 'approved',
+      createdAt: '2026-06-30T00:00:00Z',
+    };
+    const retB: MonthlyReturnRecord = { ...retA, formType: 'form_b', returnMonth: 10 };
+    const jobs: DashboardJob[] = [];
+
+    expect(getIcegateFilename(retA)).toBe('WhForm-A-JUN-2026.xls');
+    expect(getIcegateFilename(retB)).toBe('WhForm-B-OCT-2026.xls');
+
+    const xmlA = buildIcegateWorkbookXml(retA, jobs);
+    expect(xmlA).toContain('Rcpt_WH_goods_from_CSTM_Station');
+    expect(xmlA).toContain('Sub_Form_for_Be');
+    expect(xmlA).toContain('Removal_of_WH_goods_for_HC');
+
+    const xmlB = buildIcegateWorkbookXml(retB, jobs);
+    expect(xmlB).toContain('BEs_Expiring_following_month');
+    expect(xmlB).toContain('Sub_table_for_BEs_expiring');
   });
 });

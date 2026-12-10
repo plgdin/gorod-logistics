@@ -222,28 +222,28 @@ export const SOPDocumentTemplates: React.FC<SOPDocumentTemplatesProps> = ({
               <div>
                 <div>To,</div>
                 <div><strong>M/S [Importer / Customer Name],</strong></div>
-                <div>Thiruvananthapuram.</div>
+                <div>[City / Address].</div>
               </div>
               <div>
-                <strong>Date:</strong> 30/09/2026
+                <strong>Date:</strong> [DD/MM/YYYY]
               </div>
             </div>
 
             <div className="mb-2">Dear Sir,</div>
             <div className="mb-3">
-              <strong>Ref:</strong> PUB/WH1/26003
+              <strong>Ref:</strong> [Space Certificate Ref]
             </div>
             <div className="mb-4">{tpl.spaceCertIntro}</div>
 
             <table className="mb-4 w-full border-collapse text-[13px]">
               <tbody>
                 {[
-                  ['BOND NO', '2002661506'],
-                  ['BOND DATE', '28-09-26'],
-                  ['ITEM', 'Ball Valve Electric Actuator'],
-                  ['QTY', '2 Pcs / 400 kgs'],
-                  ['BILL OF ENTRY', '3844854'],
-                  ['BOE DATE', '17-09-26'],
+                  ['BOND NO', '[Bond Number]'],
+                  ['BOND DATE', '[Bond Date]'],
+                  ['ITEM', '[Cargo Description]'],
+                  ['QTY', '[Packages] Pcs / [Weight] kgs'],
+                  ['BILL OF ENTRY', '[BOE Number]'],
+                  ['BOE DATE', '[BOE Date]'],
                 ].map(([label, val]) => (
                   <tr key={label}>
                     <td className="w-[34%] border border-[#333] px-2.5 py-1.5 font-medium">{label}</td>
@@ -258,36 +258,15 @@ export const SOPDocumentTemplates: React.FC<SOPDocumentTemplatesProps> = ({
             <div className="mb-6">
               <div>Best Regards,</div>
               <div className="mb-2">For Gorod International Agency Pvt Ltd</div>
-              <div className="flex items-center gap-7">
-                <div>
-                  <svg width="140" height="52" viewBox="0 0 180 70" aria-label="Digital Signature">
-                    <path
-                      d="M14,52 C22,20 34,12 36,48 C38,34 52,22 60,40 C66,28 78,24 84,38 C92,16 106,10 102,46 C112,32 126,30 134,38 C144,36 156,34 166,32"
-                      fill="none"
-                      stroke="#1e293b"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <div className="text-[13px] font-bold">{tpl.signatoryName}</div>
-                  <div className="text-[12px] text-[#444]">{tpl.signatoryTitle}</div>
+              <div className="inline-block rounded-md border border-emerald-600 bg-emerald-50 px-3.5 py-2.5">
+                <div className="text-xs font-bold text-emerald-700">✓ DIGITALLY SIGNED</div>
+                <div className="mt-1 text-[13px] font-bold text-[#191919]">{tpl.signatoryName}</div>
+                <div className="text-[11.5px] text-[#444]">
+                  {tpl.signatoryTitle} · Gorod International Agency Pvt Ltd
                 </div>
-                <svg width="90" height="90" viewBox="0 0 120 120" aria-label="Official Company Seal">
-                  <defs>
-                    <path id="tplSealCircle" d="M 60,60 m -44,0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0" />
-                  </defs>
-                  <circle cx="60" cy="60" r="55" fill="none" stroke="#1e293b" strokeWidth="2.2" />
-                  <circle cx="60" cy="60" r="34" fill="none" stroke="#1e293b" strokeWidth="1.5" />
-                  <text fontSize="8.5" fontWeight="700" fill="#1e293b" letterSpacing="1.1">
-                    <textPath href="#tplSealCircle" startOffset="50%" textAnchor="middle">
-                      GOROD INTERNATIONAL AGENCY PVT LTD · TRIVANDRUM ·
-                    </textPath>
-                  </text>
-                  <text x="60" y="71" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">
-                    G
-                  </text>
-                </svg>
+                <div className="mt-0.5 text-[11px] text-[#555]">
+                  Issued upon Warehouse Keeper approval
+                </div>
               </div>
             </div>
 
@@ -305,7 +284,7 @@ export const SOPDocumentTemplates: React.FC<SOPDocumentTemplatesProps> = ({
           <div className="mx-auto max-w-4xl rounded-[6px] border border-[#191919] bg-white p-6 sm:p-8">
             <div className="flex flex-col items-center justify-between gap-4 border-b border-[#D8D8D8] pb-5 text-center sm:flex-row sm:text-left">
               <div className="flex items-center gap-3">
-                <img src="/logo.png" alt="Gorod Logistics" className="h-10 w-auto" />
+                <img src="/logo-cropped.png" alt="Gorod Logistics" className="h-12 w-auto" />
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-[#191919]">
                     GOROD LOGISTICS
@@ -386,7 +365,7 @@ export const SOPDocumentTemplates: React.FC<SOPDocumentTemplatesProps> = ({
           <div className="mx-auto max-w-4xl rounded-[6px] border border-[#191919] bg-white p-6 sm:p-8">
             <div className="flex flex-col items-center justify-between gap-4 border-b border-[#D8D8D8] pb-5 text-center sm:flex-row sm:text-left">
               <div className="flex items-center gap-3">
-                <img src="/logo.png" alt="Gorod Logistics" className="h-10 w-auto" />
+                <img src="/logo-cropped.png" alt="Gorod Logistics" className="h-12 w-auto" />
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-[#191919]">
                     GOROD LOGISTICS

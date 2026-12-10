@@ -173,36 +173,19 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
               <div style={{ marginBottom: '10px' }}>For Gorod International Agency Pvt Ltd</div>
 
               {isApproved ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '28px', marginTop: '6px' }}>
-                  <div>
-                    <svg width="150" height="58" viewBox="0 0 180 70" aria-label="Digital Signature">
-                      <path
-                        d="M14,52 C22,20 34,12 36,48 C38,34 52,22 60,40 C66,28 78,24 84,38 C92,16 106,10 102,46 C112,32 126,30 134,38 C144,36 156,34 166,32"
-                        fill="none"
-                        stroke="#1e293b"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <div style={{ fontWeight: 700, fontSize: '13px' }}>{tpl.signatoryName}</div>
-                    <div style={{ fontSize: '12px', color: '#444' }}>{tpl.signatoryTitle}</div>
+                <div style={{ marginTop: '8px', display: 'inline-block', border: '1px solid #16a34a', borderRadius: '6px', background: '#f0fdf4', padding: '10px 14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#15803d', fontWeight: 700, fontSize: '12px' }}>
+                    <span>✓ DIGITALLY SIGNED</span>
                   </div>
-                  <svg width="96" height="96" viewBox="0 0 120 120" aria-label="Official Company Seal">
-                    <defs>
-                      <path id="scSealCircle" d="M 60,60 m -44,0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0" />
-                    </defs>
-                    <circle cx="60" cy="60" r="55" fill="none" stroke="#1e293b" strokeWidth="2.2" />
-                    <circle cx="60" cy="60" r="34" fill="none" stroke="#1e293b" strokeWidth="1.5" />
-                    <text fontSize="8.5" fontWeight="700" fill="#1e293b" letterSpacing="1.1">
-                      <textPath href="#scSealCircle" startOffset="50%" textAnchor="middle">
-                        GOROD INTERNATIONAL AGENCY PVT LTD · TRIVANDRUM ·
-                      </textPath>
-                    </text>
-                    <text x="60" y="71" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b" fontFamily="Arial, sans-serif">
-                      G
-                    </text>
-                  </svg>
+                  <div style={{ marginTop: '4px', fontWeight: 700, fontSize: '13px', color: '#191919' }}>
+                    {tpl.signatoryName}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#444' }}>
+                    {tpl.signatoryTitle} · Gorod International Agency Pvt Ltd
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>
+                    Date: {certDate} · Ref: {job.spaceCertificateNumber || job.jobNumber}
+                  </div>
                 </div>
               ) : (
                 <div style={{ marginTop: '12px', padding: '10px 12px', border: '1px dashed #b45309', background: '#fffbeb', color: '#92400e', fontSize: '12px', borderRadius: '6px', display: 'inline-block' }}>

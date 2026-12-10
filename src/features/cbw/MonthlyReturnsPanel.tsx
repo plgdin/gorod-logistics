@@ -10,7 +10,11 @@ import {
 } from '../../lib/jobsApi';
 import { formatDateTime } from '../../lib/format';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
-import { buildMonthlyReturnCsv } from './monthlyReturnCsv';
+import {
+  buildIcegateWorkbookXml,
+  buildMonthlyReturnCsv,
+  getIcegateFilename,
+} from './monthlyReturnCsv';
 
 interface MonthlyReturnsPanelProps {
   canApprove: boolean;
@@ -117,6 +121,28 @@ export const MonthlyReturnsPanel: React.FC<MonthlyReturnsPanelProps> = ({
       URL.revokeObjectURL(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not export CSV.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadIcegateExcel = async (ret: MonthlyReturnRecord) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const jobs = await fetchDashboardJobs();
+      const xml = buildIcegateWorkbookXml(ret, jobs);
+      const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = getIcegateFilename(ret);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not export ICEGATE Excel.');
     } finally {
       setBusy(false);
     }
@@ -246,6 +272,15 @@ export const MonthlyReturnsPanel: React.FC<MonthlyReturnsPanelProps> = ({
                 </span>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleDownloadIcegateExcel(ret)}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-[#852929] bg-white px-3 text-xs font-semibold text-[#852929] hover:bg-[#FAF9F6]"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5" />
+                    <span>Download ICEGATE (.xls)</span>
+                  </button>
                   <button
                     type="button"
                     disabled={busy}
