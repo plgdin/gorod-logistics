@@ -461,7 +461,7 @@ export const HomePage: React.FC = () => {
             coordination directly with our operations team.
           </p>
         </div>
-        <div className="w-full sm:w-[260px] shrink-0">
+        <div className="w-full sm:w-[300px] shrink-0">
           <DepotOrderButton
             label="Send An Enquiry"
             doneLabel="Opening Desk"

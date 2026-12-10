@@ -82,9 +82,6 @@ class Channel {
   }
 }
 
-const reducedQuery = () =>
-  typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-
 const STYLES = `
 .dp-root{
   --dp-brand:#852929; --dp-brand-deep:#6e2020; --dp-cream:#ffffff; --dp-lamp:#f4e9e9;
@@ -197,12 +194,6 @@ const STYLES = `
 
 @media (max-width:420px){ .dp-cta{ height:54px; } }
 @media (forced-colors:active){ .dp-cta{ border:1px solid ButtonText; } }
-@media (prefers-reduced-motion:reduce){
-  .dp-scene{ display:none; }
-  .dp-cta,.dp-cta:hover,.dp-cta:active{ transform:none; transition:none; }
-  .dp-label,.dp-root[data-phase] .dp-label--go,.dp-root[data-phase] .dp-label--done{ transform:none; transition:opacity 300ms linear, visibility 300ms linear; }
-  .dp-tick{ stroke-dashoffset:0; transition:none; }
-}
 `;
 
 const BODY = "M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z";
@@ -339,13 +330,6 @@ export default function DepotOrderButton({
       }],
     ];
 
-    const runStill = () => {
-      clear();
-      reset();
-      go("done");
-      setSaid(opts.current.doneMessage);
-    };
-
     const run = () => {
       reset();
       go("running");
@@ -359,13 +343,8 @@ export default function DepotOrderButton({
       if (state === "running") return;
       if (state === "done") { clear(); reset(); go("idle"); setSaid(""); return; }
       opts.current.onOrder?.();
-      if (reducedQuery()?.matches) runStill();
-      else run();
+      run();
     };
-
-    const mq = reducedQuery();
-    const onMotion = (e: MediaQueryListEvent) => { if (e.matches && state === "running") runStill(); };
-    mq?.addEventListener("change", onMotion);
 
     api.current = { press };
     reset();
@@ -374,7 +353,6 @@ export default function DepotOrderButton({
       alive = false;
       clear();
       cancelAnimationFrame(raf);
-      mq?.removeEventListener("change", onMotion);
       api.current = null;
     };
   }, []);
