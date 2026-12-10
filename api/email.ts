@@ -280,9 +280,9 @@ export async function handleEmailRequest(input: {
 
       const { data: profile } = await db
         .from('profiles')
-        .select('role, is_active')
+        .select('role, is_active, customer_id')
         .eq('id', userData.user.id)
-        .maybeSingle<{ role: string; is_active: boolean }>();
+        .maybeSingle<{ role: string; is_active: boolean; customer_id?: string | null }>();
 
       if (!profile?.is_active) {
         return { status: 403, payload: { error: 'Active account required.' } };
@@ -299,11 +299,20 @@ export async function handleEmailRequest(input: {
       }
 
       const to = await resolveNotifyRecipient(body, env, db);
-      if (
-        profile.role === 'customer' &&
-        to.toLowerCase() !== (userData.user.email || '').trim().toLowerCase()
-      ) {
-        return { status: 403, payload: { error: 'Customers may only trigger notifications to their own email.' } };
+      if (profile.role === 'customer') {
+        const allowed = new Set<string>();
+        if (userData.user.email) allowed.add(userData.user.email.trim().toLowerCase());
+        if (profile.customer_id) {
+          const { data: cust } = await db
+            .from('customers')
+            .select('contact_email')
+            .eq('id', profile.customer_id)
+            .maybeSingle<{ contact_email: string }>();
+          if (cust?.contact_email) allowed.add(cust.contact_email.trim().toLowerCase());
+        }
+        if (!allowed.has(to.toLowerCase())) {
+          return { status: 403, payload: { error: 'Customers may only trigger notifications to their own email.' } };
+        }
       }
       await sender.sendMail({
         from,
