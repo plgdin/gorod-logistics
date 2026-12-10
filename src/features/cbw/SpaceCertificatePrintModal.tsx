@@ -153,24 +153,12 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>ASSESABLE VALUE</td>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>—</td>
-                </tr>
-                <tr>
                   <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>BILL OF ENTRY</td>
                   <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>{job.boeNumber}</td>
                 </tr>
                 <tr>
                   <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>BOE DATE</td>
                   <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>{formatDdMmYyyy(job.boeDate)}</td>
-                </tr>
-                <tr>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>MAWB NUMBER</td>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>—</td>
-                </tr>
-                <tr>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>HAWB NUMBER</td>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>—</td>
                 </tr>
               </tbody>
             </table>

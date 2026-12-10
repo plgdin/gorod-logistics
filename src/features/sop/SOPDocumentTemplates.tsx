@@ -242,11 +242,8 @@ export const SOPDocumentTemplates: React.FC<SOPDocumentTemplatesProps> = ({
                   ['BOND DATE', '28-09-26'],
                   ['ITEM', 'Ball Valve Electric Actuator'],
                   ['QTY', '2 Pcs / 400 kgs'],
-                  ['ASSESABLE VALUE', '1024529'],
                   ['BILL OF ENTRY', '3844854'],
                   ['BOE DATE', '17-09-26'],
-                  ['MAWB NUMBER', '157 0004 1333'],
-                  ['HAWB NUMBER', '0005375'],
                 ].map(([label, val]) => (
                   <tr key={label}>
                     <td className="w-[34%] border border-[#333] px-2.5 py-1.5 font-medium">{label}</td>
