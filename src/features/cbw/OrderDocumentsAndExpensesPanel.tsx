@@ -29,6 +29,7 @@ import {
 import { getCbwDocumentSignedUrl, uploadCbwDocument } from '../../lib/documentsApi';
 import { formatCurrency, formatDateTime } from '../../lib/format';
 import { calculateOrderExpenses } from './orderExpenses';
+import { SpaceCertificatePrintModal } from './SpaceCertificatePrintModal';
 
 interface OrderDocumentsAndExpensesPanelProps {
   job: DashboardJob;
@@ -56,6 +57,7 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
   const [newExpDesc, setNewExpDesc] = useState('');
   const [newExpAmount, setNewExpAmount] = useState('');
   const [verifyNotes, setVerifyNotes] = useState('');
+  const [showSpaceCertPrint, setShowSpaceCertPrint] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<{
     fileName: string;
     blobUrl: string;
@@ -226,11 +228,11 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => setShowSpaceCertPrint(true)}
             className="mt-2 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#852929] underline"
           >
             <Printer className="h-3 w-3" />
-            <span>Print Space Survey / Summary</span>
+            <span>Print Space Certificate</span>
           </button>
         </div>
 
@@ -470,6 +472,12 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
         <div className="rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3 py-2 text-xs text-[#852929]">
           {error}
         </div>
+      )}
+      {showSpaceCertPrint && (
+        <SpaceCertificatePrintModal
+          job={job}
+          onClose={() => setShowSpaceCertPrint(false)}
+        />
       )}
       {previewDoc && (
         <Modal open onClose={closePreview} title={previewDoc.fileName}>
