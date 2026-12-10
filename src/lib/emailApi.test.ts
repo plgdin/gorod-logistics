@@ -6,6 +6,7 @@ import {
   notifySmtpBestEffort,
   requestEmailOtp,
   sendSmtpEmail,
+  setCustomsBondOfficer,
 } from './emailApi';
 import { supabase } from './supabase';
 
@@ -120,5 +121,36 @@ describe('emailApi client helpers', () => {
       body: 'B',
     });
     expect(failRes).toEqual({ sent: false, error: 'Network down' });
+  });
+
+  it('calls set_bond_officer with bearer token', async () => {
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValueOnce({
+      data: { session: { access_token: 'wk-tok' } as never },
+      error: null,
+    });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ ok: true, email: 'new@customs.gov.in', fullName: 'Officer B' }),
+        { status: 200 }
+      )
+    );
+
+    const res = await setCustomsBondOfficer({
+      email: 'new@customs.gov.in',
+      fullName: 'Officer B',
+    });
+    expect(res).toEqual({ email: 'new@customs.gov.in', fullName: 'Officer B' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer wk-tok',
+      },
+      body: JSON.stringify({
+        action: 'set_bond_officer',
+        email: 'new@customs.gov.in',
+        fullName: 'Officer B',
+      }),
+    });
   });
 });

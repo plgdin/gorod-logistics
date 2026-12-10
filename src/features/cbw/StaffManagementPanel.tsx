@@ -10,6 +10,7 @@ import type { UserRole } from '../auth/AuthContext';
 import { formatDateTime } from '../../lib/format';
 import { Modal } from '../../components/ui/Modal';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
+import { setCustomsBondOfficer } from '../../lib/emailApi';
 
 interface StaffManagementPanelProps {
   currentUserId: string | undefined;
@@ -39,6 +40,9 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
   const [deleteTarget, setDeleteTarget] = useState<StaffAccountRecord | null>(null);
   const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [officerEmail, setOfficerEmail] = useState('');
+  const [officerName, setOfficerName] = useState('');
+  const [savingOfficer, setSavingOfficer] = useState(false);
 
   const [drafts, setDrafts] = useState<
     Record<string, { role: UserRole; isActive: boolean; badge: string; dept: string }>
@@ -63,6 +67,13 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
         };
       }
       setDrafts(nextDrafts);
+      const activeOfficer = rows.find(
+        (r) => r.role === 'customs_bond_officer' && r.isActive
+      );
+      if (activeOfficer) {
+        setOfficerEmail(activeOfficer.email);
+        setOfficerName(activeOfficer.fullName);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load staff accounts.');
     } finally {
@@ -133,6 +144,29 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
     }
   };
 
+  const activeOfficer = staff.find(
+    (s) => s.role === 'customs_bond_officer' && s.isActive
+  );
+
+  const handleSaveBondOfficer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!officerEmail.trim()) return;
+    setSavingOfficer(true);
+    setError(null);
+    try {
+      const updated = await setCustomsBondOfficer({
+        email: officerEmail,
+        fullName: officerName,
+      });
+      await load();
+      onUpdated(`Customs Bond Officer updated to ${updated.fullName} (${updated.email}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update Bond Officer.');
+    } finally {
+      setSavingOfficer(false);
+    }
+  };
+
   const pendingCount = staff.filter((s) => !s.isActive).length;
 
   return (
@@ -178,6 +212,61 @@ export const StaffManagementPanel: React.FC<StaffManagementPanelProps> = ({
         <div className="rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3.5 py-2.5 text-sm text-[#852929]">
           {error}
         </div>
+      )}
+
+      {canManageRoles && (
+        <form
+          onSubmit={handleSaveBondOfficer}
+          className="flex flex-wrap items-end gap-3 rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-4"
+        >
+          <div className="min-w-[220px] flex-1">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#5A5A5A]">
+              Designated Customs Bond Officer (Discrepancy Recipient)
+            </div>
+            <div className="mt-0.5 text-xs text-[#5A5A5A]">
+              Active:{' '}
+              <strong className="text-[#191919]">
+                {activeOfficer
+                  ? `${activeOfficer.fullName} (${activeOfficer.email})`
+                  : 'Default fallback (bond.officer@customs.gov.in)'}
+              </strong>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="bond-officer-name" className="mb-1 block text-xs font-semibold text-[#5A5A5A]">
+              Officer Name
+            </label>
+            <input
+              id="bond-officer-name"
+              type="text"
+              value={officerName}
+              onChange={(e) => setOfficerName(e.target.value)}
+              placeholder="Superintendent Name"
+              className="h-9 w-48 rounded-[4px] border border-[#C1C1C1] bg-white px-3 text-sm text-[#191919] focus:border-[#191919] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="bond-officer-email" className="mb-1 block text-xs font-semibold text-[#5A5A5A]">
+              Officer Email <span className="text-[#852929]">*</span>
+            </label>
+            <input
+              id="bond-officer-email"
+              type="email"
+              required
+              value={officerEmail}
+              onChange={(e) => setOfficerEmail(e.target.value)}
+              placeholder="officer@customs.gov.in"
+              className="h-9 w-64 rounded-[4px] border border-[#C1C1C1] bg-white px-3 text-sm text-[#191919] focus:border-[#191919] focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={savingOfficer}
+            className="h-9 cursor-pointer rounded-[4px] bg-[#852929] px-4 text-xs font-bold text-white hover:bg-[#6E2020] disabled:opacity-55"
+          >
+            {savingOfficer ? 'Saving…' : 'Change Bond Officer'}
+          </button>
+        </form>
       )}
 
       <div className="overflow-x-auto rounded-[6px] border border-[#D8D8D8]">

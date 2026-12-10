@@ -13,7 +13,7 @@ export interface SmtpNotificationInput {
 async function postEmailApi(
   payload: Record<string, unknown>,
   accessToken?: string
-): Promise<{ ok?: boolean; to?: string; error?: string }> {
+): Promise<{ ok?: boolean; to?: string; email?: string; fullName?: string; error?: string }> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
@@ -28,6 +28,8 @@ async function postEmailApi(
   const data = (await res.json().catch(() => ({}))) as {
     ok?: boolean;
     to?: string;
+    email?: string;
+    fullName?: string;
     error?: string;
   };
 
@@ -137,8 +139,32 @@ export async function fetchCustomsOfficerEmail(): Promise<string> {
     .select('email')
     .eq('role', 'customs_bond_officer')
     .eq('is_active', true)
-    .order('created_at', { ascending: true })
+    .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle<{ email: string }>();
   return data?.email?.trim() || 'bond.officer@customs.gov.in';
+}
+
+export async function setCustomsBondOfficer(input: {
+  email: string;
+  fullName?: string;
+}): Promise<{ email: string; fullName: string }> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) {
+    throw new Error('Sign in as Warehouse Keeper before updating the Bond Officer.');
+  }
+
+  const payload = await postEmailApi(
+    {
+      action: 'set_bond_officer',
+      email: input.email.trim(),
+      fullName: input.fullName?.trim() || undefined,
+    },
+    token
+  );
+  return {
+    email: payload.email || input.email.trim().toLowerCase(),
+    fullName: payload.fullName || input.fullName?.trim() || 'Customs Bond Officer',
+  };
 }

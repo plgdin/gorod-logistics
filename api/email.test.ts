@@ -26,6 +26,16 @@ function makeFakeSupabase(options?: {
   customerEmail?: string;
 }) {
   const sentUserId = options?.userId ?? 'user-1';
+  const upsertSpy = vi.fn(async () => ({ error: null }));
+  const updateSpy = vi.fn(() => ({
+    eq: () => ({ neq: async () => ({ error: null }) }),
+  }));
+  const auditSpy = vi.fn(async () => ({ error: null }));
+  const createUserSpy = vi.fn(async () => ({
+    data: { user: { id: 'new-officer-1' } },
+    error: null,
+  }));
+
   const admin = {
     auth: {
       admin: {
@@ -33,6 +43,7 @@ function makeFakeSupabase(options?: {
           data: { properties: { email_otp: options?.otp ?? '482910' } },
           error: null,
         })),
+        createUser: createUserSpy,
       },
       getUser: vi.fn(async (token: string) =>
         token === 'valid-token'
@@ -44,6 +55,9 @@ function makeFakeSupabase(options?: {
       if (table === 'profiles') {
         return {
           select: () => ({
+            ilike: () => ({
+              maybeSingle: async () => ({ data: null }),
+            }),
             eq: (_col: string, val: string) => {
               if (val === sentUserId) {
                 return {
@@ -51,6 +65,8 @@ function makeFakeSupabase(options?: {
                     data: {
                       role: options?.profileRole ?? 'warehouse_keeper',
                       is_active: true,
+                      full_name: 'Ankit Keeper',
+                      badge_number: 'WK-01',
                     },
                   }),
                 };
@@ -68,7 +84,12 @@ function makeFakeSupabase(options?: {
               };
             },
           }),
+          update: updateSpy,
+          upsert: upsertSpy,
         };
+      }
+      if (table === 'audit_logs') {
+        return { insert: auditSpy };
       }
       if (table === 'jobs') {
         return {
@@ -213,5 +234,38 @@ describe('api/email SMTP handler', () => {
 
     expect(customerRes.status).toBe(200);
     expect(customerRes.payload).toEqual({ ok: true, to: 'client@imports.in' });
+  });
+
+  it('allows only warehouse_keeper to change the Customs Bond Officer', async () => {
+    const sender: MailSender = { sendMail: vi.fn() };
+
+    const denied = await handleEmailRequest({
+      method: 'POST',
+      authHeader: 'Bearer valid-token',
+      body: { action: 'set_bond_officer', email: 'new.officer@customs.gov.in' },
+      env: baseEnv,
+      transportFactory: () => ({ sender, from: 'from@gorod.agency' }),
+      supabaseFactory: () => makeFakeSupabase({ profileRole: 'admin_compliance' }),
+    });
+    expect(denied.status).toBe(403);
+
+    const updated = await handleEmailRequest({
+      method: 'POST',
+      authHeader: 'Bearer valid-token',
+      body: {
+        action: 'set_bond_officer',
+        email: 'New.Officer@customs.gov.in',
+        fullName: 'Supt. R. Nair',
+      },
+      env: baseEnv,
+      transportFactory: () => ({ sender, from: 'from@gorod.agency' }),
+      supabaseFactory: () => makeFakeSupabase({ profileRole: 'warehouse_keeper' }),
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.payload).toEqual({
+      ok: true,
+      email: 'new.officer@customs.gov.in',
+      fullName: 'Supt. R. Nair',
+    });
   });
 });

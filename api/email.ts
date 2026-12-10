@@ -16,7 +16,7 @@ interface HttpRes {
 export type EmailRecipientRole = 'customer' | 'customs';
 
 export interface EmailRequestBody {
-  action?: 'otp' | 'notify';
+  action?: 'otp' | 'notify' | 'set_bond_officer';
   email?: string;
   fullName?: string;
   recipientRole?: EmailRecipientRole;
@@ -168,7 +168,7 @@ async function resolveNotifyRecipient(
         .select('email')
         .eq('role', 'customs_bond_officer')
         .eq('is_active', true)
-        .order('created_at', { ascending: true })
+        .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle<{ email: string }>();
       if (isValidEmail(officer?.email)) {
@@ -253,6 +253,123 @@ export async function handleEmailRequest(input: {
       });
 
       return { status: 200, payload: { ok: true } };
+    }
+
+    if (body.action === 'set_bond_officer') {
+      const token = input.authHeader?.replace(/^Bearer\s+/i, '').trim();
+      if (!token) {
+        return { status: 401, payload: { error: 'Authentication required.' } };
+      }
+      if (!admin) {
+        return {
+          status: 500,
+          payload: { error: 'Server is missing SUPABASE_SERVICE_ROLE_KEY.' },
+        };
+      }
+      if (!isValidEmail(body.email)) {
+        return { status: 400, payload: { error: 'Enter a valid Customs Bond Officer email.' } };
+      }
+
+      const { data: userData, error: authErr } = await admin.auth.getUser(token);
+      if (authErr || !userData?.user) {
+        return { status: 401, payload: { error: 'Invalid or expired session.' } };
+      }
+
+      const { data: caller } = await admin
+        .from('profiles')
+        .select('role, is_active, full_name, badge_number')
+        .eq('id', userData.user.id)
+        .maybeSingle<{
+          role: string;
+          is_active: boolean;
+          full_name?: string;
+          badge_number?: string;
+        }>();
+
+      if (!caller?.is_active || caller.role !== 'warehouse_keeper') {
+        return {
+          status: 403,
+          payload: { error: 'Only the Warehouse Keeper can change the Customs Bond Officer.' },
+        };
+      }
+
+      const email = body.email.trim().toLowerCase();
+      const fullName = body.fullName?.trim() || 'Customs Bond Officer';
+
+      const { data: existing } = await admin
+        .from('profiles')
+        .select('id')
+        .ilike('email', email)
+        .maybeSingle<{ id: string }>();
+
+      if (existing?.id === userData.user.id) {
+        return {
+          status: 400,
+          payload: { error: 'You cannot reassign your own Warehouse Keeper account.' },
+        };
+      }
+
+      let targetId = existing?.id;
+      if (!targetId) {
+        const { data: created, error: createErr } = await admin.auth.admin.createUser({
+          email,
+          email_confirm: true,
+          app_metadata: { provisioned_by: 'admin' },
+          user_metadata: {
+            role: 'customs_bond_officer',
+            full_name: fullName,
+            department: 'Indian Customs',
+            badge_number: 'CUSTOMS',
+          },
+        });
+        if (createErr || !created?.user) {
+          return {
+            status: 400,
+            payload: { error: createErr?.message || 'Could not provision Bond Officer account.' },
+          };
+        }
+        targetId = created.user.id;
+      }
+
+      const nowIso = new Date().toISOString();
+      const { error: deactivateErr } = await admin
+        .from('profiles')
+        .update({ is_active: false, updated_at: nowIso })
+        .eq('role', 'customs_bond_officer')
+        .neq('id', targetId);
+      if (deactivateErr) {
+        return { status: 500, payload: { error: deactivateErr.message } };
+      }
+
+      const { error: upsertErr } = await admin.from('profiles').upsert(
+        {
+          id: targetId,
+          email,
+          full_name: fullName,
+          role: 'customs_bond_officer',
+          department: 'Indian Customs',
+          badge_number: 'CUSTOMS',
+          is_active: true,
+          updated_at: nowIso,
+        },
+        { onConflict: 'id' }
+      );
+      if (upsertErr) {
+        return { status: 500, payload: { error: upsertErr.message } };
+      }
+
+      await admin.from('audit_logs').insert({
+        entity_type: 'profile',
+        entity_id: targetId,
+        action: 'CUSTOMS_BOND_OFFICER_UPDATED',
+        performed_by: userData.user.id,
+        performed_by_name: caller.full_name || null,
+        performed_by_role: caller.role,
+        performed_by_badge: caller.badge_number || null,
+        details: { email, full_name: fullName },
+      });
+
+      return { status: 200, payload: { ok: true, email, fullName } };
     }
 
     if (body.action === 'notify') {
