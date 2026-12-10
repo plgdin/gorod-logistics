@@ -1,12 +1,41 @@
 import React, { useState } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Pencil, RotateCcw, Save } from 'lucide-react';
 import { CBW_DETAILS } from './sopData';
 import { CustomsStampBadge } from '../../components/ui/OperationalPrimitives';
+import {
+  getDocumentTemplates,
+  resetDocumentTemplates,
+  saveDocumentTemplates,
+  type DocumentTemplatesConfig,
+} from './documentTemplateStore';
 
 type TemplateTab = 'space_cert' | 'gra' | 'outpass' | 'registers';
 
-export const SOPDocumentTemplates: React.FC = () => {
+interface SOPDocumentTemplatesProps {
+  canEdit?: boolean;
+}
+
+export const SOPDocumentTemplates: React.FC<SOPDocumentTemplatesProps> = ({
+  canEdit = false,
+}) => {
   const [activeTab, setActiveTab] = useState<TemplateTab>('space_cert');
+  const [tpl, setTpl] = useState<DocumentTemplatesConfig>(() => getDocumentTemplates());
+  const [editing, setEditing] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  const handleSave = () => {
+    saveDocumentTemplates(tpl);
+    setEditing(false);
+    setSavedMsg('Format saved — used in real-time certificates.');
+    window.setTimeout(() => setSavedMsg(null), 3000);
+  };
+
+  const handleReset = () => {
+    const def = resetDocumentTemplates();
+    setTpl(def);
+    setSavedMsg('Reset to default official format.');
+    window.setTimeout(() => setSavedMsg(null), 3000);
+  };
 
   const tabs: Array<{ id: TemplateTab; label: string }> = [
     { id: 'space_cert', label: 'Space Certificate' },
@@ -30,7 +59,18 @@ export const SOPDocumentTemplates: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap gap-1 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2] p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setEditing((prev) => !prev)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-[#852929] bg-white px-3 py-1.5 text-xs font-semibold text-[#852929] hover:bg-[#FAF9F6]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>{editing ? 'Close Editor' : 'Edit Format'}</span>
+            </button>
+          )}
+          <div className="inline-flex flex-wrap gap-1 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2] p-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -45,8 +85,120 @@ export const SOPDocumentTemplates: React.FC = () => {
               {tab.label}
             </button>
           ))}
+          </div>
         </div>
       </div>
+
+      {savedMsg && (
+        <div className="mt-3 rounded-[4px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+          {savedMsg}
+        </div>
+      )}
+
+      {canEdit && editing && (
+        <div className="mt-4 rounded-[6px] border border-[#D8D8D8] bg-[#FAF9F6] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#852929]">
+              Warehouse Keeper Template Editor ({tabs.find((t) => t.id === activeTab)?.label})
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#D8D8D8] bg-white px-2.5 py-1 text-xs font-semibold text-[#5A5A5A] hover:text-[#191919]"
+              >
+                <RotateCcw className="h-3 w-3" /> Reset
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#852929] px-3 py-1 text-xs font-semibold text-white hover:bg-[#6E2020]"
+              >
+                <Save className="h-3 w-3" /> Save Format
+              </button>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 text-xs">
+            <label className="block">
+              <span className="font-semibold text-[#5A5A5A]">Warehouse Code</span>
+              <input
+                className="mt-1 w-full rounded border border-[#D8D8D8] bg-white px-2.5 py-1.5"
+                value={tpl.warehouseCode}
+                onChange={(e) => setTpl({ ...tpl, warehouseCode: e.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="font-semibold text-[#5A5A5A]">Bond Number</span>
+              <input
+                className="mt-1 w-full rounded border border-[#D8D8D8] bg-white px-2.5 py-1.5"
+                value={tpl.bondNumber}
+                onChange={(e) => setTpl({ ...tpl, bondNumber: e.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="font-semibold text-[#5A5A5A]">Signatory Name</span>
+              <input
+                className="mt-1 w-full rounded border border-[#D8D8D8] bg-white px-2.5 py-1.5"
+                value={tpl.signatoryName}
+                onChange={(e) => setTpl({ ...tpl, signatoryName: e.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="font-semibold text-[#5A5A5A]">Signatory Title</span>
+              <input
+                className="mt-1 w-full rounded border border-[#D8D8D8] bg-white px-2.5 py-1.5"
+                value={tpl.signatoryTitle}
+                onChange={(e) => setTpl({ ...tpl, signatoryTitle: e.target.value })}
+              />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="font-semibold text-[#5A5A5A]">Document Title</span>
+              <input
+                className="mt-1 w-full rounded border border-[#D8D8D8] bg-white px-2.5 py-1.5"
+                value={
+                  activeTab === 'space_cert'
+                    ? tpl.spaceCertTitle
+                    : activeTab === 'gra'
+                      ? tpl.graTitle
+                      : activeTab === 'outpass'
+                        ? tpl.outpassTitle
+                        : tpl.registerTitle
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (activeTab === 'space_cert') setTpl({ ...tpl, spaceCertTitle: v });
+                  else if (activeTab === 'gra') setTpl({ ...tpl, graTitle: v });
+                  else if (activeTab === 'outpass') setTpl({ ...tpl, outpassTitle: v });
+                  else setTpl({ ...tpl, registerTitle: v });
+                }}
+              />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="font-semibold text-[#5A5A5A]">Opening Statement</span>
+              <textarea
+                rows={2}
+                className="mt-1 w-full rounded border border-[#D8D8D8] bg-white px-2.5 py-1.5"
+                value={
+                  activeTab === 'space_cert'
+                    ? tpl.spaceCertIntro
+                    : activeTab === 'gra'
+                      ? tpl.graIntro
+                      : activeTab === 'outpass'
+                        ? tpl.outpassIntro
+                        : tpl.registerIntro
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (activeTab === 'space_cert') setTpl({ ...tpl, spaceCertIntro: v });
+                  else if (activeTab === 'gra') setTpl({ ...tpl, graIntro: v });
+                  else if (activeTab === 'outpass') setTpl({ ...tpl, outpassIntro: v });
+                  else setTpl({ ...tpl, registerIntro: v });
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      )}
 
       <div className="mt-6">
         {/* 1. SPACE CERTIFICATE */}

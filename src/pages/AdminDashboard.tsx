@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
 import { CBW_DETAILS, SOP_ROLES, type SOPRole } from '../features/sop/sopData';
+import { SOPDocumentTemplates } from '../features/sop/SOPDocumentTemplates';
 import { SEO } from '../components/ui/SEO';
 import { StationHeader } from '../components/layout/StationHeader';
 import { SelectDropdown, type SelectOption } from '../components/ui/SelectDropdown';
@@ -65,7 +66,8 @@ type WorkspaceTab =
   | 'activity_logs'
   | 'accounts_ledger'
   | 'staff_roles'
-  | 'roles';
+  | 'roles'
+  | 'forms_registers';
 
 type QueueScope = 'my_queue' | 'assigned_to_me' | 'all' | SopPipelineBucket;
 
@@ -291,6 +293,9 @@ export const AdminDashboard: React.FC = () => {
         ]
       : []),
     { id: 'roles', label: 'Roles & Permissions' },
+    ...(canViewActivityLogs
+      ? [{ id: 'forms_registers' as const, label: 'Forms & Registers' }]
+      : []),
   ];
 
   const resolvedActiveTab: WorkspaceTab = tabs.some((t) => t.id === activeTab)
@@ -754,6 +759,9 @@ export const AdminDashboard: React.FC = () => {
               })}
             </div>
           </div>
+        )}
+        {resolvedActiveTab === 'forms_registers' && canViewActivityLogs && (
+          <SOPDocumentTemplates canEdit={currentRole === 'warehouse_keeper'} />
         )}
       </main>
 

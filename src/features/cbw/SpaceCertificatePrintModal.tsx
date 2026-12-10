@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Printer } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import type { DashboardJob } from '../../lib/jobsApi';
+import { getDocumentTemplates } from '../sop/documentTemplateStore';
 
 interface SpaceCertificatePrintModalProps {
   job: DashboardJob;
@@ -23,6 +24,7 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
   onClose,
 }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const tpl = getDocumentTemplates();
   const isApproved =
     job.spaceCertificateStatus === 'approved' ||
     job.spaceCertificateStatus === 'issued';
@@ -94,25 +96,27 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
             {/* Top Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #852929', paddingBottom: '12px', marginBottom: '20px' }}>
               <div>
-                <div style={{ fontSize: '28px', fontWeight: 900, letterSpacing: '0.04em', color: '#852929', lineHeight: 1 }}>
-                  GOROD
-                </div>
-                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.26em', color: '#852929', marginTop: '4px' }}>
-                  LOGISTICS
-                </div>
+                <svg width="168" height="62" viewBox="0 0 220 82" aria-label="Gorod Logistics Logo">
+                  <ellipse cx="110" cy="30" rx="102" ry="26" fill="#992323" />
+                  <text x="110" y="39" textAnchor="middle" fontSize="30" fontWeight="900" letterSpacing="2" fill="#ffffff" fontFamily="Arial, sans-serif">
+                    GOROD
+                  </text>
+                  <text x="110" y="74" textAnchor="middle" fontSize="13" fontWeight="700" letterSpacing="5" fill="#992323" fontFamily="Arial, sans-serif">
+                    LOGISTICS
+                  </text>
+                </svg>
               </div>
               <div style={{ textAlign: 'right', fontSize: '11px', lineHeight: 1.45, color: '#222' }}>
-                <div><strong>BONDED WAREHOUSE CODE: TRV1U001</strong></div>
-                <div><strong>BOND NO: 2002591018</strong></div>
-                <div>Address: <strong>Directorate of Port, Valiyathura,</strong></div>
-                <div><strong>Thiruvananthapuram, 695008</strong></div>
-                <div style={{ color: '#0369a1' }}>business@gorod.agency, 0471-3191914</div>
+                <div><strong>BONDED WAREHOUSE CODE: {tpl.warehouseCode}</strong></div>
+                <div><strong>BOND NO: {tpl.bondNumber}</strong></div>
+                <div>Address: <strong>{tpl.warehouseAddress}</strong></div>
+                <div style={{ color: '#0369a1' }}>{tpl.contactLine}</div>
               </div>
             </div>
 
             {/* Title */}
             <h2 style={{ textAlign: 'center', fontSize: '18px', fontWeight: 700, margin: '18px 0 20px' }}>
-              Space Availability Certificate
+              {tpl.spaceCertTitle}
             </h2>
 
             {/* Recipient & Date */}
@@ -130,8 +134,7 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
               <strong>Ref:</strong> {job.spaceCertificateNumber || 'DRAFT'}
             </div>
             <div style={{ marginBottom: '14px' }}>
-              This is to confirm that space is available at our Public Bonded Warehouse for the storage of the
-              below-mentioned import cargo:
+              {tpl.spaceCertIntro}
             </div>
 
             {/* Cargo Details Table */}
@@ -167,8 +170,7 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
             </table>
 
             <div style={{ marginBottom: '18px' }}>
-              We Gorod International Agency Pvt Ltd concur to store the above cargo at our Public Bonded
-              Warehouse under the applicable customs regulations and warehouse procedures.
+              {tpl.spaceCertClosing}
             </div>
 
             {/* Signature & Official Stamp */}
@@ -189,8 +191,8 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
                         strokeLinejoin="round"
                       />
                     </svg>
-                    <div style={{ fontWeight: 700, fontSize: '13px' }}>Ankit Praveen Pattom</div>
-                    <div style={{ fontSize: '12px', color: '#444' }}>CEO · Warehouse Keeper</div>
+                    <div style={{ fontWeight: 700, fontSize: '13px' }}>{tpl.signatoryName}</div>
+                    <div style={{ fontSize: '12px', color: '#444' }}>{tpl.signatoryTitle}</div>
                   </div>
                   <svg width="94" height="94" viewBox="0 0 120 120" aria-label="Official Company Seal">
                     <circle cx="60" cy="60" r="54" fill="none" stroke="#1e3a8a" strokeWidth="2.5" />
@@ -215,14 +217,11 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
 
             {/* Footer */}
             <div style={{ borderTop: '1px solid #d4d2cc', paddingTop: '10px', textAlign: 'center', fontSize: '10.5px', color: '#444', lineHeight: 1.45 }}>
-              <div><strong>GOROD LOGISTICS</strong></div>
-              <div style={{ fontStyle: 'italic' }}>(A Division of Gorod International Agency Pvt Ltd)</div>
-              <div>
-                Tc 95/238 Poonthi Road, Anamugham, Trivandrum, Kerala, 695029 -{' '}
-                <span style={{ color: '#0369a1' }}>info@gorod.agency</span>, 0471-3191914
-              </div>
+              <div><strong>{tpl.companyHeader}</strong></div>
+              <div style={{ fontStyle: 'italic' }}>{tpl.divisionLine}</div>
+              <div>{tpl.footerAddress}</div>
               <div style={{ marginTop: '4px', fontStyle: 'italic', fontWeight: 700, color: '#191919' }}>
-                &ldquo;This document has been digitally generated to support environmental sustainability.&rdquo;
+                {tpl.footerNote}
               </div>
             </div>
           </div>

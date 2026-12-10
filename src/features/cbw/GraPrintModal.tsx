@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Printer } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import type { DashboardJob } from '../../lib/jobsApi';
+import { getDocumentTemplates } from '../sop/documentTemplateStore';
 
 interface GraPrintModalProps {
   job: DashboardJob;
@@ -20,6 +21,7 @@ const formatDdMmYyyy = (value?: string | null): string => {
 
 export const GraPrintModal: React.FC<GraPrintModalProps> = ({ job, onClose }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const tpl = getDocumentTemplates();
 
   const handlePrint = () => {
     const content = sheetRef.current?.innerHTML;
@@ -82,25 +84,27 @@ export const GraPrintModal: React.FC<GraPrintModalProps> = ({ job, onClose }) =>
             {/* Top Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #852929', paddingBottom: '12px', marginBottom: '20px' }}>
               <div>
-                <div style={{ fontSize: '28px', fontWeight: 900, letterSpacing: '0.04em', color: '#852929', lineHeight: 1 }}>
-                  GOROD
-                </div>
-                <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.26em', color: '#852929', marginTop: '4px' }}>
-                  LOGISTICS
-                </div>
+                <svg width="168" height="62" viewBox="0 0 220 82" aria-label="Gorod Logistics Logo">
+                  <ellipse cx="110" cy="30" rx="102" ry="26" fill="#992323" />
+                  <text x="110" y="39" textAnchor="middle" fontSize="30" fontWeight="900" letterSpacing="2" fill="#ffffff" fontFamily="Arial, sans-serif">
+                    GOROD
+                  </text>
+                  <text x="110" y="74" textAnchor="middle" fontSize="13" fontWeight="700" letterSpacing="5" fill="#992323" fontFamily="Arial, sans-serif">
+                    LOGISTICS
+                  </text>
+                </svg>
               </div>
               <div style={{ textAlign: 'right', fontSize: '11px', lineHeight: 1.45, color: '#222' }}>
-                <div><strong>BONDED WAREHOUSE CODE: TRV1U001</strong></div>
-                <div><strong>BOND NO: 2002591018</strong></div>
-                <div>Address: <strong>Directorate of Port, Valiyathura,</strong></div>
-                <div><strong>Thiruvananthapuram, 695008</strong></div>
-                <div style={{ color: '#0369a1' }}>business@gorod.agency, 0471-3191914</div>
+                <div><strong>BONDED WAREHOUSE CODE: {tpl.warehouseCode}</strong></div>
+                <div><strong>BOND NO: {tpl.bondNumber}</strong></div>
+                <div>Address: <strong>{tpl.warehouseAddress}</strong></div>
+                <div style={{ color: '#0369a1' }}>{tpl.contactLine}</div>
               </div>
             </div>
 
             {/* Title */}
             <h2 style={{ textAlign: 'center', fontSize: '18px', fontWeight: 700, margin: '18px 0 20px' }}>
-              Goods Received Acknowledgement (GRA)
+              {tpl.graTitle}
             </h2>
 
             {/* Recipient & Date */}
@@ -117,8 +121,7 @@ export const GraPrintModal: React.FC<GraPrintModalProps> = ({ job, onClose }) =>
             </div>
 
             <div style={{ marginBottom: '14px' }}>
-              This is to acknowledge that the below-mentioned import cargo has been physically received,
-              inspected, weighed, and stored in our Public Bonded Warehouse under Customs custody:
+              {tpl.graIntro}
             </div>
 
             {/* Cargo Details Table */}
@@ -162,8 +165,7 @@ export const GraPrintModal: React.FC<GraPrintModalProps> = ({ job, onClose }) =>
             </table>
 
             <div style={{ marginBottom: '18px' }}>
-              The above goods are held in bonded custody subject to the provisions of the Customs Act, 1962
-              and applicable Public Bonded Warehouse procedures.
+              {tpl.graClosing}
             </div>
 
             {/* Signature & Official Stamp */}
@@ -202,14 +204,11 @@ export const GraPrintModal: React.FC<GraPrintModalProps> = ({ job, onClose }) =>
 
             {/* Footer */}
             <div style={{ borderTop: '1px solid #d4d2cc', paddingTop: '10px', textAlign: 'center', fontSize: '10.5px', color: '#444', lineHeight: 1.45 }}>
-              <div><strong>GOROD LOGISTICS</strong></div>
-              <div style={{ fontStyle: 'italic' }}>(A Division of Gorod International Agency Pvt Ltd)</div>
-              <div>
-                Tc 95/238 Poonthi Road, Anamugham, Trivandrum, Kerala, 695029 -{' '}
-                <span style={{ color: '#0369a1' }}>info@gorod.agency</span>, 0471-3191914
-              </div>
+              <div><strong>{tpl.companyHeader}</strong></div>
+              <div style={{ fontStyle: 'italic' }}>{tpl.divisionLine}</div>
+              <div>{tpl.footerAddress}</div>
               <div style={{ marginTop: '4px', fontStyle: 'italic', fontWeight: 700, color: '#191919' }}>
-                &ldquo;This document has been digitally generated to support environmental sustainability.&rdquo;
+                {tpl.footerNote}
               </div>
             </div>
           </div>
