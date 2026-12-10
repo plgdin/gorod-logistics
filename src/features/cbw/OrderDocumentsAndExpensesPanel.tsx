@@ -28,6 +28,11 @@ import {
 } from '../../lib/jobsApi';
 import { getCbwDocumentSignedUrl, uploadCbwDocument } from '../../lib/documentsApi';
 import { formatCurrency, formatDateTime } from '../../lib/format';
+import {
+  emailNoticeSuffix,
+  notifyCustomerStep,
+  notifyCustomsDiscrepancy,
+} from '../../lib/emailApi';
 import { calculateOrderExpenses } from './orderExpenses';
 import { SpaceCertificatePrintModal } from './SpaceCertificatePrintModal';
 
@@ -199,11 +204,33 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
     setError(null);
     try {
       await verifyOrderExpenses(job.id, status, verifyNotes);
-      onSaved(
-        status === 'verified'
-          ? `Accounts verified expenses for ${job.jobNumber}.`
-          : `Accounts flagged expense discrepancy on ${job.jobNumber}.`
-      );
+      if (status === 'discrepancy') {
+        const emailRes = await notifyCustomsDiscrepancy({
+          jobId: job.id,
+          jobNumber: job.jobNumber,
+          boeNumber: job.boeNumber,
+          customerName: job.customerName,
+          title: 'Accounts / Document Discrepancy',
+          details: [
+            `Flagged By: Accounts Verification`,
+            `Notes: ${verifyNotes.trim() || 'Expense/document discrepancy flagged in ERP.'}`,
+          ],
+        });
+        onSaved(
+          `Accounts flagged expense discrepancy on ${job.jobNumber}.` +
+            emailNoticeSuffix(emailRes, 'Customs officer')
+        );
+      } else {
+        const emailRes = await notifyCustomerStep(
+          job,
+          'Accounts Expense Verification Approved',
+          `Accounts verified order expenses for ${job.jobNumber}.${verifyNotes.trim() ? ` Notes: ${verifyNotes.trim()}` : ''}`
+        );
+        onSaved(
+          `Accounts verified expenses for ${job.jobNumber}.` +
+            emailNoticeSuffix(emailRes, 'Customer')
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification failed.');
     } finally {

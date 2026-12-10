@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileUp, Lock } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { DatePicker } from '../../components/ui/DatePicker';
@@ -39,6 +39,14 @@ import {
   validateOperationDocumentation,
   type StandardOperationDocsState,
 } from './orderExpenses';
+import {
+  emailNoticeSuffix,
+  fetchCustomsOfficerEmail,
+  notifyCustomerStep,
+  notifyCustomsDiscrepancy,
+  notifySmtpBestEffort,
+  sendSmtpEmail,
+} from '../../lib/emailApi';
 
 const inputClass =
   'h-10 w-full rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-3.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#852929] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#852929]/25 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
@@ -206,7 +214,7 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
 
     setBusy(true);
     try {
-      await createInwardJob({
+      const jobId = await createInwardJob({
         customerName: form.customerName,
         iecCode: form.iecCode,
         contactPerson: form.contactPerson,
@@ -223,7 +231,23 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
         declaredWeightKg: weight,
         boeFile: boeFile || undefined,
       });
-      onSaved('Inward job registered. The 1:1 BOE-to-job record is now open.');
+      const emailRes = await notifySmtpBestEffort({
+        recipientRole: 'customer',
+        to: form.contactEmail,
+        jobId,
+        subject: `Inward Bonded Shipment Registered: BOE ${form.boeNumber}`,
+        body: [
+          `Hello ${form.contactPerson || form.customerName},`,
+          '',
+          `Your inward consignment for BOE ${form.boeNumber} has been registered at Gorod Logistics (TRV1U001).`,
+          `Cargo: ${form.cargoDesc}`,
+          `Packages: ${packages} | Declared Weight: ${weight} kg`,
+        ].join('\n'),
+      });
+      onSaved(
+        'Inward job registered. The 1:1 BOE-to-job record is now open.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not create the job.'));
     } finally {
@@ -718,7 +742,44 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
         scaleReading: entryMode === 'manual' ? null : capturedScaleReading,
       });
       await persistOperationDocsAndExpenses(job.id, 'unloading', opDocs, opExpenses);
-      onSaved('Weighment, mandatory photos, receipts & expenses recorded.');
+      const variance = Number((weight - job.declaredWeightKg).toFixed(3));
+      const hasWeightBreach = Math.abs(variance) > thresholdKg;
+      const hasSealIssue = !opDocs.isSealed || Boolean(opDocs.sealExceptionPath);
+      const customerRes = await notifyCustomerStep(
+        job,
+        hasWeightBreach || hasSealIssue
+          ? 'Inward Weighment — Discrepancy Hold'
+          : 'Inward Weighment Completed',
+        hasWeightBreach || hasSealIssue
+          ? `Weighed ${formatKg(weight)} vs declared ${formatKg(job.declaredWeightKg)} (${packages} pkgs). Placed on hold pending Customs review.`
+          : `Cargo weighed ${formatKg(weight)} (${packages} pkgs) within tolerance and cleared for bin allocation.`
+      );
+      if (hasWeightBreach || hasSealIssue) {
+        const customsRes = await notifyCustomsDiscrepancy({
+          jobId: job.id,
+          jobNumber: job.jobNumber,
+          boeNumber: job.boeNumber,
+          customerName: job.customerName,
+          title: hasWeightBreach ? 'Inward Weight Discrepancy' : 'Inward Seal Discrepancy',
+          details: [
+            `Declared Weight: ${formatKg(job.declaredWeightKg)} | Actual Weight: ${formatKg(weight)} (Variance: ${variance >= 0 ? '+' : ''}${variance} kg, limit ±${thresholdKg} kg)`,
+            `Packages: ${packages} (Declared ${job.packages})`,
+            `Vehicle: ${vehicleRegistration}`,
+            ...(hasSealIssue ? ['Seal Status: Unsealed / Seal exception report attached.'] : []),
+            ...(conditionNotes.trim() ? [`Condition Notes: ${conditionNotes.trim()}`] : []),
+          ],
+        });
+        onSaved(
+          'Weighment, mandatory photos, receipts & expenses recorded.' +
+            emailNoticeSuffix(customsRes, 'Discrepancy alert') +
+            emailNoticeSuffix(customerRes, 'Customer')
+        );
+      } else {
+        onSaved(
+          'Weighment, mandatory photos, receipts & expenses recorded.' +
+            emailNoticeSuffix(customerRes, 'Customer')
+        );
+      }
     } catch (submitError) {
       setError(errorText(submitError, 'Could not record the weighment.'));
     } finally {
@@ -1121,7 +1182,15 @@ export const RemovalDialog: React.FC<JobDialogProps> = ({
             ? outwardOtl
             : undefined,
       });
-      onSaved('Removal request recorded with the statutory documents.');
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Outward Removal Request Submitted',
+        `Removal Type: ${selectedSopMeta.title} | Packages: ${packageCount} | Weight: ${formatKg(weightKg)}. Proceeding to delivery-zone verification and NDC.`
+      );
+      onSaved(
+        'Removal request recorded with the statutory documents.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not request the removal.'));
     } finally {
@@ -1457,7 +1526,15 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
         invoiceNumber,
         invoiceAmount: amount,
       });
-      onSaved('No-Due Certificate issued. The outpass can now be released.');
+      const emailRes = await notifyCustomerStep(
+        job,
+        'No-Due Certificate (NDC) Issued',
+        `Invoice ${invoiceNumber.trim()} (${formatCurrency(amount)}) cleared. Ready for Gate Outpass release.`
+      );
+      onSaved(
+        'No-Due Certificate issued. The outpass can now be released.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not issue the NDC.'));
     } finally {
@@ -1550,7 +1627,21 @@ export const OutpassDialog: React.FC<JobDialogProps> = ({
     setBusy(true);
     try {
       await issueOutpass(job.removalId);
-      onSaved('Outpass issued. Security can now record the gate-out.');
+      const emailRes = await notifySmtpBestEffort({
+        recipientRole: 'customer',
+        jobId: job.id,
+        subject: `Gate Outpass Issued: ${job.jobNumber} (BOE ${job.boeNumber})`,
+        body: [
+          `Outpass has been issued for ${job.jobNumber} (BOE ${job.boeNumber}).`,
+          `Removal Ref: ${job.removalNumber || '—'} | Weight: ${formatKg(job.requestedWeightKg)}`,
+          '',
+          'Your consignment is cleared for Security Gate-Out.',
+        ].join('\n'),
+      });
+      onSaved(
+        'Outpass issued. Security can now record the gate-out.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not issue the outpass.'));
     } finally {
@@ -1671,7 +1762,15 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
         driverSignature,
         customsInspectorSignature: customsSignature,
       });
-      onSaved('Gate-out recorded. The removal is now closed.');
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Gate-Out Completed — Consignment Closed',
+        `Vehicle ${vehicleNumber.trim().toUpperCase()} exited warehouse gate under Customs Ref ${customsAuthReference.trim()}. Workflow closed.`
+      );
+      onSaved(
+        'Gate-out recorded. The removal is now closed.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not record the gate-out.'));
     } finally {
@@ -1802,11 +1901,27 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
   onClose,
   onSaved,
 }) => {
-  const [notifiedTo, setNotifiedTo] = useState('');
-  const [reference, setReference] = useState('');
-  const [sentConfirmed, setSentConfirmed] = useState(false);
+  const [notifiedTo, setNotifiedTo] = useState('bond.officer@customs.gov.in');
+  const [reference, setReference] = useState(
+    `Weight Escalation Notice: ${job.jobNumber} (BOE ${job.boeNumber})`
+  );
+  const [messageBody, setMessageBody] = useState(
+    [
+      `Weight discrepancy hold triggered for ${job.jobNumber} (BOE ${job.boeNumber}).`,
+      `Customer: ${job.customerName}`,
+      `Declared Weight: ${formatKg(job.declaredWeightKg)} | Actual Weight: ${formatKg(job.actualWeightKg)}`,
+      `Variance: ${formatKg(job.weightVarianceKg)}`,
+      '',
+      'Please inspect and provide Customs instructions to resolve this hold.',
+    ].join('\n')
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    void fetchCustomsOfficerEmail().then(setNotifiedTo).catch(() => undefined);
+  }, [open]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -1816,24 +1931,27 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
       return;
     }
     if (!notifiedTo.trim() || !reference.trim()) {
-      setError('Recipient and notification reference are required.');
-      return;
-    }
-    if (!sentConfirmed) {
-      setError('Confirm that the official notification has been sent.');
+      setError('Recipient and email subject are required.');
       return;
     }
 
     setBusy(true);
     try {
+      await sendSmtpEmail({
+        recipientRole: 'customs',
+        to: notifiedTo,
+        jobId: job.id,
+        subject: reference,
+        body: messageBody.trim() || reference,
+      });
       await logCustomsNotification({
         receiptId: job.receiptId,
         reference,
         notifiedTo,
       });
-      onSaved('Customs notification recorded against the escalation.');
+      onSaved(`Customs discrepancy email sent to ${notifiedTo.trim()} and logged.`);
     } catch (submitError) {
-      setError(errorText(submitError, 'Could not record the notification.'));
+      setError(errorText(submitError, 'Could not send or record the notification.'));
     } finally {
       setBusy(false);
     }
@@ -1843,7 +1961,7 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
     <Modal
       open={open}
       onClose={onClose}
-      title="Log Customs notice"
+      title="Email & log Customs notice"
       sopTag="SOP 4.1.8"
       description={`${job.jobNumber} is on hold (${formatKg(job.weightVarianceKg)} weight difference).`}
       width="lg"
@@ -1852,7 +1970,7 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
         <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3.5 py-2.5 text-sm leading-relaxed text-[#852929]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Email the Customs officer first, then enter the email details here to record it.
+            Sends the discrepancy email via SMTP directly to the Customs Bond Officer and records it in the audit trail.
           </span>
         </div>
         <div>
@@ -1861,6 +1979,7 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
           </label>
           <input
             id="notice-to"
+            type="email"
             className={inputClass}
             required
             value={notifiedTo}
@@ -1870,7 +1989,7 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
         </div>
         <div>
           <label className={labelClass} htmlFor="notice-ref">
-            Email subject or reference <span className="text-[#852929]">*</span>
+            Email subject <span className="text-[#852929]">*</span>
           </label>
           <input
             id="notice-ref"
@@ -1878,24 +1997,26 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
             required
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            placeholder="e.g. Email sent 14 May"
           />
         </div>
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 px-3.5 py-3 text-sm text-[#191919]">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 rounded-[2px] border-[#C1C1C1] accent-[#852929]"
-            checked={sentConfirmed}
-            onChange={(e) => setSentConfirmed(e.target.checked)}
+        <div>
+          <label className={labelClass} htmlFor="notice-body">
+            Message to Customs officer
+          </label>
+          <textarea
+            id="notice-body"
+            className={textareaClass}
+            rows={4}
+            value={messageBody}
+            onChange={(e) => setMessageBody(e.target.value)}
           />
-          <span>I have already sent this email to Customs.</span>
-        </label>
+        </div>
 
         <DialogError message={error} />
         <FormActions
           busy={busy}
-          busyLabel="Recording…"
-          submitLabel="Record notification"
+          busyLabel="Sending email…"
+          submitLabel="Send & record notice"
           onCancel={onClose}
         />
       </form>
@@ -1937,7 +2058,15 @@ export const ResolveHoldDialog: React.FC<JobDialogProps> = ({
         resolutionReference: reference,
         notes,
       });
-      onSaved('Weight hold resolved and the job returned to normal custody.');
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Weight Hold Cleared by Customs',
+        `Approval Ref: ${reference.trim()}.${notes.trim() ? ` Notes: ${notes.trim()}` : ''} Cargo cleared to proceed to bin allocation.`
+      );
+      onSaved(
+        'Weight hold resolved and the job returned to normal custody.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not resolve the hold.'));
     } finally {
@@ -2076,7 +2205,35 @@ export const ReweighDialog: React.FC<JobDialogProps & { thresholdKg?: number }> 
         reason,
         scaleReading: entryMode === 'manual' ? null : capturedReading,
       });
-      onSaved('Additional measurement recorded in immutable audit history.');
+      const variance = Number((weight - job.declaredWeightKg).toFixed(3));
+      const customerRes = await notifyCustomerStep(
+        job,
+        'Reweighment Recorded',
+        `Reweighed ${formatKg(weight)} (Purpose: ${purpose}).`
+      );
+      if (Math.abs(variance) > thresholdKg) {
+        const customsRes = await notifyCustomsDiscrepancy({
+          jobId: job.id,
+          jobNumber: job.jobNumber,
+          boeNumber: job.boeNumber,
+          customerName: job.customerName,
+          title: 'Reweigh Weight Discrepancy',
+          details: [
+            `Declared Weight: ${formatKg(job.declaredWeightKg)} | Reweighed: ${formatKg(weight)} (Variance: ${variance >= 0 ? '+' : ''}${variance} kg, limit ±${thresholdKg} kg)`,
+            `Purpose: ${purpose}${reason.trim() ? ` | Reason: ${reason.trim()}` : ''}`,
+          ],
+        });
+        onSaved(
+          'Additional measurement recorded in immutable audit history.' +
+            emailNoticeSuffix(customsRes, 'Discrepancy alert') +
+            emailNoticeSuffix(customerRes, 'Customer')
+        );
+      } else {
+        onSaved(
+          'Additional measurement recorded in immutable audit history.' +
+            emailNoticeSuffix(customerRes, 'Customer')
+        );
+      }
     } catch (submitError) {
       setError(errorText(submitError, 'Could not record the reweighment.'));
     } finally {
@@ -2269,9 +2426,39 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
         scaleReading: entryMode === 'manual' ? null : capturedReading,
       });
       await persistOperationDocsAndExpenses(job.id, 'loading', opDocs, opExpenses);
-      onSaved(
-        'Delivery-zone verification, photos & expenses recorded. Continue NDC, Outpass, and Gate-Out checks.'
+      const variance = Number((weight - referenceWeight).toFixed(3));
+      const hasWeightBreach = Math.abs(variance) > thresholdKg;
+      const hasSealIssue = !opDocs.isSealed || Boolean(opDocs.sealExceptionPath);
+      const customerRes = await notifyCustomerStep(
+        job,
+        'Delivery-Zone Verification Completed',
+        `Picked ${pkgCount} packages (${formatKg(weight)}) verified for dispatch.`
       );
+      if (hasWeightBreach || hasSealIssue) {
+        const customsRes = await notifyCustomsDiscrepancy({
+          jobId: job.id,
+          jobNumber: job.jobNumber,
+          boeNumber: job.boeNumber,
+          customerName: job.customerName,
+          title: hasWeightBreach ? 'Outward Delivery Weight Discrepancy' : 'Outward Seal Discrepancy',
+          details: [
+            `Reference Weight: ${formatKg(referenceWeight)} | Picked Weight: ${formatKg(weight)} (Variance: ${variance >= 0 ? '+' : ''}${variance} kg, limit ±${thresholdKg} kg)`,
+            `Picked Packages: ${pkgCount}`,
+            ...(hasSealIssue ? ['Seal Status: Unsealed / Seal exception report attached.'] : []),
+            ...(conditionNotes.trim() ? [`Notes: ${conditionNotes.trim()}`] : []),
+          ],
+        });
+        onSaved(
+          'Delivery-zone verification, photos & expenses recorded. Continue NDC, Outpass, and Gate-Out checks.' +
+            emailNoticeSuffix(customsRes, 'Discrepancy alert') +
+            emailNoticeSuffix(customerRes, 'Customer')
+        );
+      } else {
+        onSaved(
+          'Delivery-zone verification, photos & expenses recorded. Continue NDC, Outpass, and Gate-Out checks.' +
+            emailNoticeSuffix(customerRes, 'Customer')
+        );
+      }
     } catch (submitError) {
       setError(errorText(submitError, 'Could not record outward delivery weighing.'));
     } finally {

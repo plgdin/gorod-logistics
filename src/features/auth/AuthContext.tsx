@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { requestEmailOtp } from '../../lib/emailApi';
 
 export type UserRole =
   | 'warehouse_keeper'
@@ -72,6 +73,8 @@ interface AuthContextType {
   isSupabaseConnected: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  sendEmailOtp: (email: string, fullName?: string) => Promise<void>;
+  verifyEmailOtp: (email: string, token: string) => Promise<void>;
   register: (input: RegisterStaffInput) => Promise<{ needsEmailConfirmation: boolean }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -281,6 +284,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     []
   );
 
+  const sendEmailOtp = useCallback(async (email: string, fullName?: string) => {
+    setError(null);
+    if (!isSupabaseConfigured) {
+      throw new Error('Authentication is not configured. Contact the system administrator.');
+    }
+    try {
+      await requestEmailOtp(email, fullName);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not send 6-digit OTP.';
+      setError(message);
+      throw new Error(message);
+    }
+  }, []);
+
+  const verifyEmailOtp = useCallback(
+    async (email: string, token: string) => {
+      setError(null);
+      if (!isSupabaseConfigured) {
+        throw new Error('Authentication is not configured. Contact the system administrator.');
+      }
+      const code = token.trim();
+      if (!/^\d{6,8}$/.test(code)) {
+        const message = 'Enter the 6-digit or 8-digit OTP sent to your email.';
+        setError(message);
+        throw new Error(message);
+      }
+
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: code,
+        type: 'email',
+      });
+
+      if (verifyError) {
+        setError(verifyError.message);
+        throw new Error(verifyError.message);
+      }
+
+      setSession(data.session ?? null);
+      setAuthMode('supabase');
+      if (data.user) {
+        await hydrateProfile(data.user);
+      }
+    },
+    [hydrateProfile]
+  );
+
   const logout = useCallback(async () => {
     if (isSupabaseConfigured) {
       try {
@@ -318,6 +368,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isSupabaseConnected: isSupabaseConfigured,
         isAuthenticated: authMode === 'supabase' && Boolean(session) && Boolean(currentUser),
         login,
+        sendEmailOtp,
+        verifyEmailOtp,
         register,
         logout,
         refreshProfile,

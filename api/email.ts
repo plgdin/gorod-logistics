@@ -1,0 +1,361 @@
+import nodemailer from 'nodemailer';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+interface HttpReq extends AsyncIterable<Uint8Array | string> {
+  method?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
+
+interface HttpRes {
+  statusCode: number;
+  setHeader: (name: string, value: string) => void;
+  end: (chunk?: string) => void;
+}
+
+export type EmailRecipientRole = 'customer' | 'customs';
+
+export interface EmailRequestBody {
+  action?: 'otp' | 'notify';
+  email?: string;
+  fullName?: string;
+  recipientRole?: EmailRecipientRole;
+  to?: string;
+  jobId?: string;
+  subject?: string;
+  body?: string;
+}
+
+export interface EmailEnv {
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
+  SMTP_SECURE?: string;
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  SMTP_FROM?: string;
+  SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  CUSTOMS_OFFICER_EMAIL?: string;
+}
+
+export interface MailSender {
+  sendMail: (mail: {
+    from: string;
+    to: string;
+    subject: string;
+    text: string;
+    html: string;
+  }) => Promise<unknown>;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function isValidEmail(value: unknown): value is string {
+  return typeof value === 'string' && EMAIL_RE.test(value.trim());
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function formatEmailHtml(subject: string, body: string): string {
+  const paragraphs = body
+    .trim()
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 12px;line-height:1.55;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`)
+    .join('');
+
+  return `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#191919;">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #d8d8d8;border-top:3px solid #852929;padding:24px;">
+      <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#852929;margin-bottom:8px;">
+        Gorod Logistics &middot; TRV1U001
+      </div>
+      <h2 style="margin:0 0 16px;font-size:18px;line-height:1.3;color:#191919;">${escapeHtml(subject)}</h2>
+      <div style="font-size:14px;color:#2b2b2b;">${paragraphs}</div>
+      <hr style="border:none;border-top:1px solid #e5e5e5;margin:20px 0 12px;" />
+      <div style="font-size:11px;color:#666666;">
+        Customs Bonded Warehouse TRV1U001 &middot; Bond No. 2002591018 &middot; Directorate of Port, Valiyathura, Thiruvananthapuram
+      </div>
+    </div>
+  </body>
+</html>`;
+}
+
+export function createSmtpTransport(env: EmailEnv): { sender: MailSender; from: string } {
+  const host = env.SMTP_HOST?.trim();
+  const user = env.SMTP_USER?.trim();
+  const pass = env.SMTP_PASS;
+  if (!host || !user || !pass) {
+    throw new Error('SMTP is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASS.');
+  }
+
+  const port = Number(env.SMTP_PORT || 587);
+  const secure = env.SMTP_SECURE ? env.SMTP_SECURE === 'true' : port === 465;
+  const from = env.SMTP_FROM?.trim() || `Gorod Logistics <${user}>`;
+
+  return {
+    sender: nodemailer.createTransport({
+      host,
+      port: Number.isFinite(port) ? port : 587,
+      secure,
+      auth: { user, pass },
+    }),
+    from,
+  };
+}
+
+function getSupabaseClients(env: EmailEnv): {
+  url: string;
+  anonKey: string;
+  admin: SupabaseClient | null;
+} {
+  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const anonKey = (env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+
+  if (!url) {
+    throw new Error('Supabase URL is not configured on the server.');
+  }
+
+  return {
+    url,
+    anonKey,
+    admin: serviceKey ? createClient(url, serviceKey, { auth: { persistSession: false } }) : null,
+  };
+}
+
+async function resolveNotifyRecipient(
+  body: EmailRequestBody,
+  env: EmailEnv,
+  db: SupabaseClient | null
+): Promise<string> {
+  if (isValidEmail(body.to)) {
+    return body.to.trim();
+  }
+
+  if (body.recipientRole === 'customer' && body.jobId && db) {
+    const { data: job } = await db
+      .from('jobs')
+      .select('customer_id')
+      .eq('id', body.jobId)
+      .maybeSingle<{ customer_id: string }>();
+
+    if (job?.customer_id) {
+      const { data: customer } = await db
+        .from('customers')
+        .select('contact_email')
+        .eq('id', job.customer_id)
+        .maybeSingle<{ contact_email: string }>();
+      if (isValidEmail(customer?.contact_email)) {
+        return customer.contact_email.trim();
+      }
+    }
+  }
+
+  if (body.recipientRole === 'customs') {
+    if (db) {
+      const { data: officer } = await db
+        .from('profiles')
+        .select('email')
+        .eq('role', 'customs_bond_officer')
+        .eq('is_active', true)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle<{ email: string }>();
+      if (isValidEmail(officer?.email)) {
+        return officer.email.trim();
+      }
+    }
+    if (isValidEmail(env.CUSTOMS_OFFICER_EMAIL)) {
+      return env.CUSTOMS_OFFICER_EMAIL.trim();
+    }
+    return 'bond.officer@customs.gov.in';
+  }
+
+  throw new Error('Could not determine a valid recipient email address.');
+}
+
+export async function handleEmailRequest(input: {
+  method?: string;
+  authHeader?: string;
+  body: EmailRequestBody;
+  env: EmailEnv;
+  transportFactory?: (env: EmailEnv) => { sender: MailSender; from: string };
+  supabaseFactory?: (env: EmailEnv) => {
+    url: string;
+    anonKey: string;
+    admin: SupabaseClient | null;
+  };
+}): Promise<{ status: number; payload: Record<string, unknown> }> {
+  if (input.method !== 'POST') {
+    return { status: 405, payload: { error: 'Method not allowed' } };
+  }
+
+  const { body, env } = input;
+  const makeTransport = input.transportFactory || createSmtpTransport;
+  const makeSupabase = input.supabaseFactory || getSupabaseClients;
+
+  try {
+    const { sender, from } = makeTransport(env);
+    const { url, anonKey, admin } = makeSupabase(env);
+
+    if (body.action === 'otp') {
+      if (!isValidEmail(body.email)) {
+        return { status: 400, payload: { error: 'Enter a valid email address.' } };
+      }
+      if (!admin) {
+        return {
+          status: 500,
+          payload: {
+            error: 'Server is missing SUPABASE_SERVICE_ROLE_KEY required to issue 6-digit OTPs.',
+          },
+        };
+      }
+
+      const email = body.email.trim().toLowerCase();
+      const fullName = body.fullName?.trim();
+      const { data, error } = await admin.auth.admin.generateLink({
+        type: 'magiclink',
+        email,
+        options: fullName ? { data: { full_name: fullName } } : undefined,
+      });
+
+      const otp = data?.properties?.email_otp;
+      if (error || !otp) {
+        return {
+          status: 400,
+          payload: { error: error?.message || 'Could not generate a 6-digit OTP.' },
+        };
+      }
+
+      const subject = `Your Gorod Logistics verification code: ${otp}`;
+      const text = [
+        `Your ${otp.length}-digit sign-in code for Gorod Logistics is: ${otp}`,
+        '',
+        'Enter this code on the sign-in page to access your portal. If you did not request this code, ignore this email.',
+      ].join('\n');
+
+      await sender.sendMail({
+        from,
+        to: email,
+        subject,
+        text,
+        html: formatEmailHtml(subject, text),
+      });
+
+      return { status: 200, payload: { ok: true } };
+    }
+
+    if (body.action === 'notify') {
+      const token = input.authHeader?.replace(/^Bearer\s+/i, '').trim();
+      if (!token) {
+        return { status: 401, payload: { error: 'Authentication required.' } };
+      }
+
+      const verifier = admin || (anonKey ? createClient(url, anonKey, { auth: { persistSession: false } }) : null);
+      if (!verifier) {
+        return { status: 500, payload: { error: 'Supabase verification client not configured.' } };
+      }
+
+      const { data: userData, error: authErr } = await verifier.auth.getUser(token);
+      if (authErr || !userData?.user) {
+        return { status: 401, payload: { error: 'Invalid or expired session.' } };
+      }
+
+      const db =
+        admin ||
+        createClient(url, anonKey, {
+          global: { headers: { Authorization: `Bearer ${token}` } },
+          auth: { persistSession: false },
+        });
+
+      const { data: profile } = await db
+        .from('profiles')
+        .select('role, is_active')
+        .eq('id', userData.user.id)
+        .maybeSingle<{ role: string; is_active: boolean }>();
+
+      if (!profile?.is_active) {
+        return { status: 403, payload: { error: 'Active account required.' } };
+      }
+
+      if (body.recipientRole === 'customs' && profile.role === 'customer') {
+        return { status: 403, payload: { error: 'Only internal warehouse staff can email Customs.' } };
+      }
+
+      const subject = body.subject?.trim();
+      const text = body.body?.trim();
+      if (!subject || !text) {
+        return { status: 400, payload: { error: 'Email subject and body are required.' } };
+      }
+
+      const to = await resolveNotifyRecipient(body, env, db);
+      if (
+        profile.role === 'customer' &&
+        to.toLowerCase() !== (userData.user.email || '').trim().toLowerCase()
+      ) {
+        return { status: 403, payload: { error: 'Customers may only trigger notifications to their own email.' } };
+      }
+      await sender.sendMail({
+        from,
+        to,
+        subject,
+        text,
+        html: formatEmailHtml(subject, text),
+      });
+
+      return { status: 200, payload: { ok: true, to } };
+    }
+
+    return { status: 400, payload: { error: 'Invalid email action.' } };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to send email.';
+    return { status: 500, payload: { error: message } };
+  }
+}
+
+async function readJsonBody(req: HttpReq): Promise<EmailRequestBody> {
+  if (req.body && typeof req.body === 'object') {
+    return req.body as EmailRequestBody;
+  }
+  const decoder = new TextDecoder();
+  let raw = '';
+  for await (const chunk of req) {
+    raw += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
+  }
+  raw = (raw + decoder.decode()).trim();
+  return raw ? (JSON.parse(raw) as EmailRequestBody) : {};
+}
+
+export default async function handler(req: HttpReq, res: HttpRes): Promise<void> {
+  let body: EmailRequestBody = {};
+  try {
+    body = await readJsonBody(req);
+  } catch {
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Invalid JSON request body.' }));
+    return;
+  }
+
+  const env = (globalThis as { process?: { env?: EmailEnv } }).process?.env || {};
+  const result = await handleEmailRequest({
+    method: req.method,
+    authHeader: typeof req.headers.authorization === 'string' ? req.headers.authorization : undefined,
+    body,
+    env,
+  });
+
+  res.statusCode = result.status;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(result.payload));
+}

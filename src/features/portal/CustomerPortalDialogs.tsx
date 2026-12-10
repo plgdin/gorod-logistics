@@ -14,6 +14,7 @@ import {
   type RemovalType,
 } from '../../lib/jobsApi';
 import { extractPdfDocumentDetails, uploadCbwDocument } from '../../lib/documentsApi';
+import { emailNoticeSuffix, notifySmtpBestEffort } from '../../lib/emailApi';
 
 const inputClass =
   'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 py-2 text-sm text-[#191919] focus:border-[#191919] focus:outline-none';
@@ -124,7 +125,7 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
     }
     setBusy(true);
     try {
-      await submitCustomerBooking({
+      const jobId = await submitCustomerBooking({
         customerName: form.customerName,
         iecCode: form.iecCode,
         contactPerson: form.contactPerson,
@@ -142,7 +143,25 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
         portCode: form.portCode,
         boeFile: boeFile || undefined,
       });
-      onSaved('Storage booking submitted. Admin will review and issue your Space Certificate.');
+      const emailRes = await notifySmtpBestEffort({
+        recipientRole: 'customer',
+        to: form.contactEmail,
+        jobId,
+        subject: `Storage Booking Received: BOE ${form.boeNumber}`,
+        body: [
+          `Hello ${form.contactPerson || form.customerName},`,
+          '',
+          `Your bonded storage booking for Bill of Entry ${form.boeNumber} has been received.`,
+          `Cargo: ${form.cargoDesc}`,
+          `Packages: ${form.packages} | Declared Weight: ${form.declaredWeightKg} kg`,
+          '',
+          'Our warehouse team will review your booking and issue the Space Certificate.',
+        ].join('\n'),
+      });
+      onSaved(
+        'Storage booking submitted. Admin will review and issue your Space Certificate.' +
+          emailNoticeSuffix(emailRes, 'Confirmation')
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not submit booking.');
     } finally {
