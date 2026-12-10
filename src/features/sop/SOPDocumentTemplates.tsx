@@ -203,83 +203,102 @@ export const SOPDocumentTemplates: React.FC<SOPDocumentTemplatesProps> = ({
       <div className="mt-6">
         {/* 1. SPACE CERTIFICATE */}
         {activeTab === 'space_cert' && (
-          <div className="mx-auto max-w-4xl rounded-[6px] border border-[#191919] bg-white p-6 sm:p-8">
-            <div className="flex flex-col items-center justify-between gap-4 border-b border-[#D8D8D8] pb-5 text-center sm:flex-row sm:text-left">
-              <div className="flex items-center gap-3">
-                <img src="/logo.png" alt="Gorod Logistics" className="h-10 w-auto" />
-                <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#191919]">
-                    GOROD LOGISTICS
-                  </h3>
-                  <p className="text-xs text-[#5A5A5A]">{CBW_DETAILS.parentCompany}</p>
-                </div>
-              </div>
-              <div className="space-y-0.5 font-mono text-xs text-[#5A5A5A] sm:text-right">
-                <div>
-                  <strong className="text-[#191919]">Warehouse:</strong> {CBW_DETAILS.warehouseCode}
-                </div>
-                <div>
-                  <strong className="text-[#191919]">Bond No:</strong> {CBW_DETAILS.bondNumber}
-                </div>
-                <div className="text-[10px]">{CBW_DETAILS.location}</div>
+          <div className="mx-auto max-w-3xl rounded-[6px] border border-[#D4D2CC] bg-white p-8 text-[13px] leading-relaxed text-[#191919]">
+            <div className="flex items-start justify-between border-t-2 border-[#7f2929] pt-4 pb-6">
+              <img src="/logo-cropped.png" alt="Gorod Logistics" className="h-14 w-auto" />
+              <div className="max-w-[300px] text-left text-[11.5px] leading-snug text-[#222]">
+                <div>BONDED WAREHOUSE CODE: <strong>{tpl.warehouseCode}</strong></div>
+                <div>BOND NO: <strong>{tpl.bondNumber}</strong></div>
+                <div>Address: <strong>{tpl.warehouseAddress}</strong></div>
+                <div className="text-[#0284c7]">{tpl.contactLine}</div>
               </div>
             </div>
 
-            <div className="py-6 text-center">
-              <h4 className="inline-block border-b-2 border-[#852929] pb-1.5 text-base font-bold uppercase tracking-wider text-[#191919]">
-                SPACE AVAILABILITY CERTIFICATE
-              </h4>
-              <div className="mt-2 font-mono text-xs text-[#5A5A5A]">
-                Ref: GL-SC/2026/0492 &middot; Date: {new Date().toLocaleDateString('en-GB')}
-              </div>
-            </div>
+            <h3 className="my-4 text-center text-lg font-bold text-[#191919]">
+              {tpl.spaceCertTitle}
+            </h3>
 
-            <div className="space-y-4 text-xs leading-relaxed text-[#191919]">
-              <p>
-                This is to certify that M/s. <strong>[Importer / Customer Name]</strong> has
-                requested bonded storage space for the under-mentioned consignment at our Public
-                Customs-Bonded Warehouse located at Directorate of Port, Valiyathura,
-                Thiruvananthapuram.
-              </p>
-
-              <div className="grid grid-cols-2 gap-3 rounded-[4px] border border-[#D8D8D8] bg-[#F2F2F2]/60 p-4 font-mono text-xs sm:grid-cols-4">
-                <div>
-                  <span className="block text-[10px] uppercase text-[#5A5A5A]">BOE / Job Ref</span>
-                  <span className="font-bold text-[#191919]">JOB-2026-TRV-089</span>
-                </div>
-                <div>
-                  <span className="block text-[10px] uppercase text-[#5A5A5A]">Volume</span>
-                  <span className="font-bold text-[#191919]">40 Sq. Meters (FEU)</span>
-                </div>
-                <div>
-                  <span className="block text-[10px] uppercase text-[#5A5A5A]">Commodity</span>
-                  <span className="font-bold text-[#191919]">Industrial Machinery</span>
-                </div>
-                <div>
-                  <span className="block text-[10px] uppercase text-[#5A5A5A]">Validity</span>
-                  <span className="font-bold text-[#852929]">30 Days from Issue</span>
-                </div>
-              </div>
-
-              <p className="text-xs italic text-[#5A5A5A]">
-                *Statutory Caveat (SOP 4.1.3): Confirms physical warehouse capacity only. Does not
-                substitute or waive any statutory Customs clearance, transit bond, or permission
-                under the Customs Act 1962.
-              </p>
-            </div>
-
-            <div className="mt-6 flex items-end justify-between border-t border-[#D8D8D8] pt-6 text-xs">
+            <div className="mb-3 flex items-start justify-between">
               <div>
-                <div className="text-xs text-[#5A5A5A]">Prepared By: Admin Team</div>
-                <div className="font-mono text-[10px] text-[#5A5A5A]">Gorod Logistics ERP</div>
+                <div>To,</div>
+                <div><strong>M/S [Importer / Customer Name],</strong></div>
+                <div>Thiruvananthapuram.</div>
               </div>
-              <div className="text-right">
-                <div className="flex h-11 w-36 items-center justify-center border-b border-[#C1C1C1] text-xs italic text-[#5A5A5A]">
-                  [Official Seal &amp; Sign]
+              <div>
+                <strong>Date:</strong> 30/09/2026
+              </div>
+            </div>
+
+            <div className="mb-2">Dear Sir,</div>
+            <div className="mb-3">
+              <strong>Ref:</strong> PUB/WH1/26003
+            </div>
+            <div className="mb-4">{tpl.spaceCertIntro}</div>
+
+            <table className="mb-4 w-full border-collapse text-[13px]">
+              <tbody>
+                {[
+                  ['BOND NO', '2002661506'],
+                  ['BOND DATE', '28-09-26'],
+                  ['ITEM', 'Ball Valve Electric Actuator'],
+                  ['QTY', '2 Pcs / 400 kgs'],
+                  ['ASSESABLE VALUE', '1024529'],
+                  ['BILL OF ENTRY', '3844854'],
+                  ['BOE DATE', '17-09-26'],
+                  ['MAWB NUMBER', '157 0004 1333'],
+                  ['HAWB NUMBER', '0005375'],
+                ].map(([label, val]) => (
+                  <tr key={label}>
+                    <td className="w-[34%] border border-[#333] px-2.5 py-1.5 font-medium">{label}</td>
+                    <td className="border border-[#333] px-2.5 py-1.5 italic">{val}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="mb-5">{tpl.spaceCertClosing}</div>
+
+            <div className="mb-6">
+              <div>Best Regards,</div>
+              <div className="mb-2">For Gorod International Agency Pvt Ltd</div>
+              <div className="flex items-center gap-7">
+                <div>
+                  <svg width="140" height="52" viewBox="0 0 180 70" aria-label="Digital Signature">
+                    <path
+                      d="M14,52 C22,20 34,12 36,48 C38,34 52,22 60,40 C66,28 78,24 84,38 C92,16 106,10 102,46 C112,32 126,30 134,38 C144,36 156,34 166,32"
+                      fill="none"
+                      stroke="#1e293b"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <div className="text-[13px] font-bold">{tpl.signatoryName}</div>
+                  <div className="text-[12px] text-[#444]">{tpl.signatoryTitle}</div>
                 </div>
-                <div className="mt-1 font-bold text-[#191919]">Warehouse Keeper</div>
-                <div className="font-mono text-[10px] text-[#5A5A5A]">TRV1U001</div>
+                <svg width="90" height="90" viewBox="0 0 120 120" aria-label="Official Company Seal">
+                  <defs>
+                    <path id="tplSealCircle" d="M 60,60 m -44,0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0" />
+                  </defs>
+                  <circle cx="60" cy="60" r="55" fill="none" stroke="#1e293b" strokeWidth="2.2" />
+                  <circle cx="60" cy="60" r="34" fill="none" stroke="#1e293b" strokeWidth="1.5" />
+                  <text fontSize="8.5" fontWeight="700" fill="#1e293b" letterSpacing="1.1">
+                    <textPath href="#tplSealCircle" startOffset="50%" textAnchor="middle">
+                      GOROD INTERNATIONAL AGENCY PVT LTD · TRIVANDRUM ·
+                    </textPath>
+                  </text>
+                  <text x="60" y="71" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b">
+                    G
+                  </text>
+                </svg>
               </div>
+            </div>
+
+            <div className="border-t border-[#d4d2cc] pt-3 text-center text-[11px] leading-snug text-[#444]">
+              <div><strong>{tpl.companyHeader}</strong></div>
+              <div className="italic">{tpl.divisionLine}</div>
+              <div>{tpl.footerAddress}</div>
+              <div className="mt-1 font-bold italic text-[#191919]">{tpl.footerNote}</div>
             </div>
           </div>
         )}
