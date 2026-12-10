@@ -1,0 +1,48 @@
+/* Hover-capable pointer interactions. */
+@media (hover: hover) and (pointer: fine) {
+  .btn--dark:hover {
+    background: #262626;
+  }
+  .btn--orange:hover {
+    background: #6e2020;
+  }
+  .btn:hover .btn__arrow {
+    transform: scaleX(-1) translate(calc(-6 * var(--n)));
+  }
+  .roll:hover .roll__track {
+    transform: translateY(-50%);
+  }
+  .nav:not(.is-menu-open) .nav__burger:hover i:nth-child(1) {
+    transform: translate(calc(6 * var(--n)));
+  }
+  .nav:not(.is-menu-open) .nav__burger:hover i:nth-child(3) {
+    transform: translate(calc(-6 * var(--n)));
+  }
+  .menu__links:hover a:not(:hover) {
+    color: #ffffff5c;
+  }
+  .menu__info a:hover {
+    color: var(--white);
+  }
+  .menu__cta:hover {
+    background: #6e2020;
+  }
+  .showreel:hover .showreel__play {
+    transform: scale(1.25);
+  }
+  .prow:hover {
+    opacity: 1;
+  }
+  .prow:hover .prow__title {
+    transform: translate(calc(24 * var(--u)));
+  }
+  .prow:hover .prow__arrow {
+    transform: scaleX(-1) rotate(45deg);
+  }
+  .talk:hover .talk__bg:nth-child(3) {
+    opacity: 0.4;
+  }
+  .talk:hover .talk__label img {
+    transform: scaleX(-1) translate(calc(-6 * var(--w)));
+  }
+}

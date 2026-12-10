@@ -1,0 +1,9 @@
+/* Reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .roll__track,
+  .btn__arrow,
+  .prow__title,
+  .prow__arrow {
+    transition: none;
+  }
+}

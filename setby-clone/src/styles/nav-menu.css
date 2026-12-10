@@ -1,0 +1,209 @@
+/* Fixed navigation and menu overlay. */
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  pointer-events: none;
+}
+.nav__bar {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(38 * var(--u));
+  left: calc(93 * var(--u));
+  right: calc(79 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+}
+.nav__logo {
+  position: relative;
+  flex: none;
+  width: calc(230 * var(--n));
+  height: calc(92 * var(--n));
+  align-self: center;
+}
+.nav__logo img {
+  position: absolute;
+  top: calc(0.75 * var(--n));
+  width: calc(54.152 * var(--n));
+  height: calc(80.093 * var(--n));
+}
+.nav__logo-a {
+  left: 0;
+}
+.nav__logo-b {
+  left: calc(51.27 * var(--n));
+}
+.nav__logo .nav__logo-c {
+  left: calc(102.53 * var(--n));
+  top: 0;
+  width: calc(97.473 * var(--n));
+  height: calc(81.588 * var(--n));
+}
+.nav__logo .nav__logo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+.nav__logo span {
+  position: absolute;
+  left: calc(117 * var(--n));
+  top: calc(40.84 * var(--n));
+  font: 700 calc(30 * var(--n)) / 1 var(--font-ui);
+  letter-spacing: calc(-1.8 * var(--n));
+  color: var(--white);
+  white-space: nowrap;
+}
+.nav__links {
+  display: flex;
+  align-items: center;
+  gap: calc(106 * var(--n));
+  margin: 0 auto calc(23.79 * var(--n)) calc(212 * var(--n));
+  font: 400 calc(28 * var(--n)) / 1.2 var(--font-ui);
+  letter-spacing: calc(-0.56 * var(--n));
+  white-space: nowrap;
+}
+.nav__burger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(9 * var(--n));
+  width: calc(44 * var(--n));
+  height: calc(79 * var(--n));
+  align-self: center;
+}
+.nav__burger i {
+  display: block;
+  height: calc(2.5 * var(--n));
+  background: var(--ink);
+  transition: transform 0.5s var(--ease-out);
+}
+.nav__cta {
+  padding: calc(24 * var(--n)) calc(63 * var(--n));
+  background: var(--ink);
+}
+.nav.is-compact .nav__bar {
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin-inline: auto;
+  align-items: center;
+  gap: calc(96 * var(--n));
+  padding: calc(10 * var(--n)) calc(10 * var(--n)) calc(10 * var(--n))
+    calc(22 * var(--n));
+  background: #ffffff38;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.nav.is-compact .nav__links {
+  display: none;
+}
+.nav.is-compact .nav__burger {
+  display: flex;
+}
+.nav.is-menu-open .nav__burger i:nth-child(1) {
+  transform: translateY(calc(11.5 * var(--n))) rotate(45deg);
+}
+.nav.is-menu-open .nav__burger i:nth-child(2) {
+  transform: scaleX(0);
+}
+.nav.is-menu-open .nav__burger i:nth-child(3) {
+  transform: translateY(calc(-11.5 * var(--n))) rotate(-45deg);
+}
+.menu {
+  --menu-w: max(340px, calc(660 * var(--u)));
+  --menu-top: 120px;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45;
+  visibility: hidden;
+}
+.menu__dim {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(25, 25, 25, 0.55);
+  opacity: 0;
+}
+.menu__panel {
+  position: absolute;
+  left: 50%;
+  top: var(--menu-top);
+  width: var(--menu-w);
+  max-height: calc(100vh - var(--menu-top) - 16px);
+  overflow: hidden auto;
+  transform: translate(-50%);
+  background: #191919;
+  color: var(--white);
+  font-size: calc(var(--menu-w) * 0.0405);
+  will-change: clip-path;
+}
+.menu__inner {
+  display: flex;
+  flex-direction: column;
+  padding: 15% 15% 13%;
+}
+.menu__label {
+  font: 500 0.72em / 1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffffff8c;
+}
+.menu__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 1.9em;
+  font: 500 1.95em / 1.06 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.menu__links {
+  --roll-h: 1.1em;
+}
+.menu__links a {
+  display: block;
+  overflow: hidden;
+  color: var(--white);
+  transition: color 0.45s var(--ease-out);
+}
+.menu__info {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 0 8%;
+  margin-top: 3em;
+  font: 400 1em / 1.5 var(--font-display);
+  color: #fff9;
+}
+.menu__info a {
+  transition: color 0.3s;
+}
+.menu__underline {
+  border-bottom: 1px solid currentColor;
+}
+.menu__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9em;
+  height: 2.6em;
+  margin-top: 2.8em;
+  background: var(--orange);
+  color: var(--white);
+  font: 500 0.8em / 1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background-color 0.4s var(--ease-out);
+}
+.menu__cta span {
+  font-size: 1.3em;
+  letter-spacing: 0;
+}

@@ -1,0 +1,16 @@
+<svg width="1987.87" height="1150.8" viewBox="0 0 1987.87 1150.8" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- Crisper version of Figma "Vector 273892": same polygon + gradient, less blur, darker -->
+<g opacity="0.34" filter="url(#f)">
+<path d="M90.9362 730.673L408.758 90.9362L1694.6 333.736L1896.93 707.029L646.557 1059.86H90.9362V730.673Z" fill="url(#g)"/>
+</g>
+<defs>
+<filter id="f" x="0" y="0" width="1987.87" height="1150.8" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feGaussianBlur stdDeviation="15"/>
+</filter>
+<linearGradient id="g" x1="872.988" y1="90.9362" x2="372.838" y2="1035.31" gradientUnits="userSpaceOnUse">
+<stop/>
+<stop offset="0.55" stop-opacity="0.45"/>
+<stop offset="1" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

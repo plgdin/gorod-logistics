@@ -1,0 +1,335 @@
+/* Journey scene: mission head, features, cards, rail, slashes. */
+.journey {
+  position: relative;
+  height: 820vh;
+}
+.journey__anchor {
+  position: absolute;
+  left: 0;
+  top: 340vh;
+  width: 1px;
+  height: 1px;
+}
+.journey__pin {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.mission-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: max(calc(140 * var(--u)), calc(var(--frame-top) + 78 * var(--f)));
+}
+.mission-head .label {
+  position: absolute;
+  left: calc(113 * var(--u));
+  top: 0;
+  color: #191919;
+}
+.mission-head__what {
+  position: absolute;
+  left: calc(113 * var(--u));
+  top: calc(92 * var(--u));
+  width: calc(220 * var(--u));
+  font: 400 max(calc(24 * var(--u)), 11px) / 1.09 var(--font-display);
+  letter-spacing: calc(-0.48 * var(--u));
+  color: rgba(25, 25, 25, 0.55);
+}
+.mission-head__text {
+  position: absolute;
+  left: calc(113 * var(--u));
+  top: calc(150 * var(--u));
+  width: calc(620 * var(--u));
+  text-indent: 0;
+  font: 400 max(calc(36 * var(--u)), 14px) / 1.2 var(--font-display);
+  letter-spacing: calc(-0.72 * var(--u));
+  color: rgba(25, 25, 25, 0.55);
+}
+.mission-head__text em {
+  font-weight: 500;
+  font-style: italic;
+  color: #191919;
+}
+.mission-head__text .w,
+.mission-head__text .w-mask {
+  text-indent: 0;
+}
+.features {
+  transform: translate(-50%) translate(var(--cargo-x, 0px), var(--cargo-y, 0px))
+    scale(var(--cargo-scale, 1));
+  transform-origin: calc(1290 * var(--f)) calc(782.4 * var(--f));
+}
+.feature__label {
+  position: absolute;
+  font: 400 max(calc(33 * var(--f)), 12px) / 1.09 var(--font-display);
+  letter-spacing: calc(-0.66 * var(--f));
+  color: #191919;
+}
+.feature__label--security {
+  right: calc(2003 * var(--f));
+  top: calc(403 * var(--f));
+  width: calc(165 * var(--f));
+  text-align: right;
+}
+.feature__label--ontime {
+  left: calc(2163 * var(--f));
+  top: calc(520 * var(--f));
+  width: calc(120 * var(--f));
+}
+.feature__label--tracking {
+  right: calc(2150 * var(--f));
+  top: calc(1146 * var(--f));
+  width: calc(157 * var(--f));
+  text-align: right;
+}
+.feature__label--support {
+  left: calc(1736 * var(--f));
+  top: calc(1400.5 * var(--f));
+  width: calc(165 * var(--f));
+}
+.feature__line,
+.feature__line img {
+  position: absolute;
+}
+.feature__line--ontime,
+.feature__line--support,
+.feature__line--security {
+  width: calc(114.5 * var(--f));
+  height: calc(135 * var(--f));
+}
+.feature__line--ontime {
+  left: calc(2034 * var(--f));
+  top: calc(553.5 * var(--f));
+}
+.feature__line--support {
+  left: calc(1599 * var(--f));
+  top: calc(1292.5 * var(--f));
+  transform: scaleY(-1);
+}
+.feature__line--security {
+  left: calc(581 * var(--f));
+  top: calc(439 * var(--f));
+  transform: scaleX(-1);
+}
+.feature__line--tracking {
+  left: calc(437 * var(--f));
+  top: calc(1180 * var(--f));
+  width: calc(109 * var(--f));
+  height: calc(128 * var(--f));
+  transform: scaleX(-1);
+}
+.feature__line--ontime img,
+.feature__line--support img {
+  left: -0.85%;
+  top: -4.28%;
+  width: 105.89%;
+  height: 104.46%;
+}
+.feature__line--security img {
+  left: -4.89%;
+  top: -4.28%;
+  width: 109.93%;
+  height: 108.42%;
+}
+.feature__line--tracking img {
+  left: -0.89%;
+  top: -4.51%;
+  width: 106.19%;
+  height: 104.7%;
+}
+.feature__glass {
+  position: absolute;
+  width: calc(108 * var(--f));
+  height: calc(108 * var(--f));
+  border: 1px solid #191919;
+  background: rgba(25, 25, 25, 0.08);
+  backdrop-filter: blur(calc(9.25 * var(--f)));
+  -webkit-backdrop-filter: blur(calc(9.25 * var(--f)));
+}
+.feature__glass--ontime {
+  left: calc(1996 * var(--f));
+  top: calc(634 * var(--f));
+}
+.feature__glass--support {
+  left: calc(1561 * var(--f));
+  top: calc(1265 * var(--f));
+}
+.feature__glass--tracking {
+  left: calc(494 * var(--f));
+  top: calc(1257 * var(--f));
+  width: calc(102 * var(--f));
+  height: calc(103 * var(--f));
+}
+.feature__glass--security {
+  left: calc(641 * var(--f));
+  top: calc(520.5 * var(--f));
+}
+.card {
+  position: absolute;
+  width: calc(670 * var(--c));
+  height: calc(888 * var(--c));
+  border: 2px solid var(--white);
+  background: var(--orange);
+  color: var(--white);
+  overflow: hidden;
+  will-change: transform;
+}
+.card--glass {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(calc(34.3 * var(--c)));
+  -webkit-backdrop-filter: blur(calc(34.3 * var(--c)));
+}
+.card--4 {
+  border-width: 1px;
+}
+.card--1 {
+  left: calc(288 * var(--f));
+  top: calc(154.25 * var(--f));
+}
+.card--2 {
+  left: calc(261.23 * var(--f));
+  top: calc(294.5 * var(--f));
+}
+.card--3 {
+  left: calc(247.53 * var(--f));
+  top: calc(474.26 * var(--f));
+}
+.card--4 {
+  left: calc(247.66 * var(--f));
+  top: calc(617.36 * var(--f));
+}
+.card__num {
+  position: absolute;
+  left: calc(39 * var(--c));
+  top: calc(48 * var(--c));
+  font: 500 calc(59 * var(--c)) / 1.096 var(--font-display);
+  letter-spacing: calc(-1.18 * var(--c));
+}
+.card__title {
+  position: absolute;
+  left: calc(39 * var(--c));
+  top: calc(139.7 * var(--c));
+  width: calc(413 * var(--c));
+  font: 500 calc(94 * var(--c)) / 1.006 var(--font-display);
+  letter-spacing: calc(-1.88 * var(--c));
+}
+.card--4 .card__title {
+  width: calc(511 * var(--c));
+}
+.card__icon {
+  position: absolute;
+  left: calc(162 * var(--c));
+  top: calc(377 * var(--c));
+  width: calc(318 * var(--c));
+  height: calc(318 * var(--c));
+}
+.card--2 .card__icon {
+  left: calc(171.71 * var(--c));
+  top: calc(386.72 * var(--c));
+  width: calc(298.567 * var(--c));
+  height: calc(298.567 * var(--c));
+}
+.card--3 .card__icon {
+  left: calc(156.25 * var(--c));
+  top: calc(390.25 * var(--c));
+  width: calc(291.5 * var(--c));
+  height: calc(291.5 * var(--c));
+}
+.card--4 .card__icon {
+  left: calc(173 * var(--c));
+  top: calc(378.5 * var(--c));
+  width: calc(322 * var(--c));
+  height: calc(322 * var(--c));
+}
+.card__text {
+  position: absolute;
+  left: calc(39 * var(--c));
+  top: calc(740 * var(--c));
+  width: calc(564 * var(--c));
+  font: 500 calc(42 * var(--c)) / 1.096 var(--font-display);
+  letter-spacing: calc(-0.84 * var(--c));
+}
+.rail {
+  position: absolute;
+  left: calc(2049 * var(--f));
+  top: calc(328 * var(--f));
+  width: calc(70 * var(--f));
+  height: calc(872 * var(--f));
+}
+.rail__line {
+  position: absolute;
+  left: calc(35 * var(--f));
+  top: calc(70 * var(--f));
+  width: 0;
+  height: calc(769 * var(--f));
+}
+.rail__line img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(769 * var(--f));
+  height: calc(2.486 * var(--f));
+  transform-origin: 0 0;
+  transform: rotate(90deg) translateY(-50%);
+}
+.rail__line i {
+  position: absolute;
+  left: calc(-1.5 * var(--f));
+  top: 0;
+  width: calc(3 * var(--f));
+  height: 100%;
+  background: var(--orange);
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+}
+.rail__dot {
+  position: absolute;
+  left: calc(0.19 * var(--f));
+  width: calc(69.618 * var(--f));
+  height: calc(69.618 * var(--f));
+  border: calc(1.243 * var(--f)) solid var(--white);
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(calc(18.4 * var(--f)));
+  -webkit-backdrop-filter: blur(calc(18.4 * var(--f)));
+  transition: background-color 0.5s var(--ease-out);
+}
+.rail__dot:after {
+  content: "";
+  position: absolute;
+  left: calc(22.38 * var(--f));
+  top: calc(22.38 * var(--f));
+  width: calc(22.377 * var(--f));
+  height: calc(22.377 * var(--f));
+  background: var(--white);
+  transition: transform 0.6s var(--ease-out);
+}
+.rail__dot:nth-of-type(1) {
+  top: 0;
+}
+.rail__dot:nth-of-type(2) {
+  top: calc(268 * var(--f));
+}
+.rail__dot:nth-of-type(3) {
+  top: calc(536 * var(--f));
+}
+.rail__dot:nth-of-type(4) {
+  top: calc(804 * var(--f));
+}
+.rail__dot.is-active {
+  background: var(--orange);
+}
+.rail__dot.is-active:after {
+  transform: rotate(45deg);
+}
+.slashes {
+  position: absolute;
+  right: 0;
+  bottom: calc(-5 * var(--f));
+  width: calc(646 * var(--f));
+  height: calc(500 * var(--f));
+  opacity: 0;
+}

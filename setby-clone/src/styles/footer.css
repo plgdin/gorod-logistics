@@ -1,0 +1,93 @@
+/* Footer, sky, wordmark and talk button. */
+.footer {
+  --crop: max(0px, calc(1661 * var(--w) - 100vh));
+  position: relative;
+  z-index: 6;
+  height: min(calc(1661 * var(--w)), 100vh);
+  overflow: hidden;
+  background: #f4e9e9;
+}
+.footer__sky {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  will-change: transform;
+}
+.footer__sky img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(1709.542 * var(--w));
+  object-fit: cover;
+}
+.footer__sky:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(180deg, #fff3, #fff0);
+}
+.footer__word {
+  position: absolute;
+  left: calc(1 * var(--w));
+  top: calc(-270 * var(--w) - var(--crop) * 0.3);
+  font: 500 calc(1049.078 * var(--w)) / 1.092 var(--font-display);
+  letter-spacing: calc(-52.454 * var(--w));
+  color: var(--white);
+  white-space: nowrap;
+  will-change: transform;
+}
+.footer__front {
+  position: absolute;
+  left: 0;
+  top: calc(-47 * var(--w) - var(--crop) * 0.3);
+  width: 100%;
+  height: calc(1709.542 * var(--w));
+  will-change: transform;
+}
+.footer__front > img {
+  width: 100%;
+  height: 100%;
+}
+.talk {
+  position: absolute;
+  left: calc(1304.84 * var(--w));
+  top: calc(865 * var(--w));
+  width: calc(283.164 * var(--w));
+  height: calc(124 * var(--w));
+}
+.talk__bg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: soft-light;
+  transition: opacity 0.4s;
+}
+.talk__label {
+  position: absolute;
+  left: calc(50% + 5.33 * var(--w));
+  top: calc(50% + 0.24 * var(--w));
+  display: flex;
+  align-items: center;
+  gap: calc(14.806 * var(--w));
+  transform: translate(-50%, -50%) rotate(-3.86deg);
+  font: 400 calc(30.285 * var(--w)) / 1.2 var(--font-ui);
+  letter-spacing: calc(-0.606 * var(--w));
+  color: #852929;
+  white-space: nowrap;
+}
+.talk__label img {
+  width: calc(25.959 * var(--w));
+  height: calc(25.959 * var(--w));
+  transform: scaleX(-1);
+  transition: transform 0.6s var(--ease-out);
+}

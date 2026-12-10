@@ -1,0 +1,89 @@
+/* Fixed stage: cargo container and worker silhouette. */
+.stage {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.frame {
+  position: absolute;
+  left: 50%;
+  top: var(--frame-top);
+  width: calc(2564 * var(--f));
+  height: calc(1661 * var(--f));
+  transform: translate(-50%);
+}
+.cards-frame {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.cargo {
+  position: absolute;
+  left: calc(-91 * var(--f));
+  top: calc(-138.4 * var(--f));
+  width: calc(2762 * var(--f));
+  height: calc(1841.6 * var(--f));
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.cargo__drop,
+.cargo__sway {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.cargo__sway {
+  transform-origin: 50% 0;
+}
+.cargo__img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.cargo__img--orange {
+  opacity: 0;
+}
+.cargo__img--reveal {
+  clip-path: circle(0px at 50% 50%);
+}
+.cargo__shadow {
+  position: absolute;
+}
+.cargo__shadow--hero {
+  left: calc(159.1 * var(--f));
+  top: calc(708.2 * var(--f));
+  width: calc(2095 * var(--f));
+  height: calc(1162 * var(--f));
+}
+.cargo__shadow--mission {
+  left: calc(246 * var(--f));
+  top: calc(709.4 * var(--f));
+  width: calc(1987.87 * var(--f));
+  height: calc(1150.8 * var(--f));
+  opacity: 0;
+}
+.worker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  visibility: hidden;
+  opacity: 0;
+}
+.worker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 38%;
+}
