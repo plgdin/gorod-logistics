@@ -22,6 +22,8 @@ const formatDdMmYyyy = (value?: string | null): string => {
 export const GraPrintModal: React.FC<GraPrintModalProps> = ({ job, onClose }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const tpl = getDocumentTemplates();
+  const logoUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/logo-cropped.png` : '/logo-cropped.png';
 
   const handlePrint = () => {
     const content = sheetRef.current?.innerHTML;
@@ -82,23 +84,15 @@ export const GraPrintModal: React.FC<GraPrintModalProps> = ({ job, onClose }) =>
         <div className="max-h-[72vh] overflow-auto rounded-xl border border-[#D4D2CC] bg-white p-6 shadow-inner">
           <div ref={sheetRef} className="mx-auto max-w-[720px] text-[13px] leading-relaxed text-[#191919]">
             {/* Top Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #852929', paddingBottom: '12px', marginBottom: '20px' }}>
+            <div style={{ borderTop: '2px solid #7f2929', paddingTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
               <div>
-                <svg width="168" height="62" viewBox="0 0 220 82" aria-label="Gorod Logistics Logo">
-                  <ellipse cx="110" cy="30" rx="102" ry="26" fill="#992323" />
-                  <text x="110" y="39" textAnchor="middle" fontSize="30" fontWeight="900" letterSpacing="2" fill="#ffffff" fontFamily="Arial, sans-serif">
-                    GOROD
-                  </text>
-                  <text x="110" y="74" textAnchor="middle" fontSize="13" fontWeight="700" letterSpacing="5" fill="#992323" fontFamily="Arial, sans-serif">
-                    LOGISTICS
-                  </text>
-                </svg>
+                <img src={logoUrl} alt="Gorod Logistics" style={{ height: '62px', width: 'auto', display: 'block' }} />
               </div>
-              <div style={{ textAlign: 'right', fontSize: '11px', lineHeight: 1.45, color: '#222' }}>
-                <div><strong>BONDED WAREHOUSE CODE: {tpl.warehouseCode}</strong></div>
-                <div><strong>BOND NO: {tpl.bondNumber}</strong></div>
+              <div style={{ textAlign: 'left', fontSize: '11.5px', lineHeight: 1.45, color: '#222', maxWidth: '300px' }}>
+                <div>BONDED WAREHOUSE CODE: <strong>{tpl.warehouseCode}</strong></div>
+                <div>BOND NO: <strong>{tpl.bondNumber}</strong></div>
                 <div>Address: <strong>{tpl.warehouseAddress}</strong></div>
-                <div style={{ color: '#0369a1' }}>{tpl.contactLine}</div>
+                <div style={{ color: '#0284c7' }}>{tpl.contactLine}</div>
               </div>
             </div>
 

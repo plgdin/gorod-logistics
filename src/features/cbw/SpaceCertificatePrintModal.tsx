@@ -25,6 +25,8 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
 }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const tpl = getDocumentTemplates();
+  const logoUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/logo-cropped.png` : '/logo-cropped.png';
   const isApproved =
     job.spaceCertificateStatus === 'approved' ||
     job.spaceCertificateStatus === 'issued';
@@ -93,29 +95,21 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
 
         <div className="max-h-[72vh] overflow-auto rounded-xl border border-[#D4D2CC] bg-white p-6 shadow-inner">
           <div ref={sheetRef} className="mx-auto max-w-[720px] text-[13px] leading-relaxed text-[#191919]">
-            {/* Top Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #852929', paddingBottom: '12px', marginBottom: '20px' }}>
+            {/* Top Maroon Rule + Header */}
+            <div style={{ borderTop: '2px solid #7f2929', paddingTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '26px' }}>
               <div>
-                <svg width="168" height="62" viewBox="0 0 220 82" aria-label="Gorod Logistics Logo">
-                  <ellipse cx="110" cy="30" rx="102" ry="26" fill="#992323" />
-                  <text x="110" y="39" textAnchor="middle" fontSize="30" fontWeight="900" letterSpacing="2" fill="#ffffff" fontFamily="Arial, sans-serif">
-                    GOROD
-                  </text>
-                  <text x="110" y="74" textAnchor="middle" fontSize="13" fontWeight="700" letterSpacing="5" fill="#992323" fontFamily="Arial, sans-serif">
-                    LOGISTICS
-                  </text>
-                </svg>
+                <img src={logoUrl} alt="Gorod Logistics" style={{ height: '62px', width: 'auto', display: 'block' }} />
               </div>
-              <div style={{ textAlign: 'right', fontSize: '11px', lineHeight: 1.45, color: '#222' }}>
-                <div><strong>BONDED WAREHOUSE CODE: {tpl.warehouseCode}</strong></div>
-                <div><strong>BOND NO: {tpl.bondNumber}</strong></div>
+              <div style={{ textAlign: 'left', fontSize: '11.5px', lineHeight: 1.45, color: '#222', maxWidth: '300px' }}>
+                <div>BONDED WAREHOUSE CODE: <strong>{tpl.warehouseCode}</strong></div>
+                <div>BOND NO: <strong>{tpl.bondNumber}</strong></div>
                 <div>Address: <strong>{tpl.warehouseAddress}</strong></div>
-                <div style={{ color: '#0369a1' }}>{tpl.contactLine}</div>
+                <div style={{ color: '#0284c7' }}>{tpl.contactLine}</div>
               </div>
             </div>
 
             {/* Title */}
-            <h2 style={{ textAlign: 'center', fontSize: '18px', fontWeight: 700, margin: '18px 0 20px' }}>
+            <h2 style={{ textAlign: 'center', fontSize: '20px', fontWeight: 700, margin: '10px 0 22px' }}>
               {tpl.spaceCertTitle}
             </h2>
 
@@ -153,18 +147,30 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
                   <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>{job.cargoDesc}</td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 600 }}>QTY</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>QTY</td>
                   <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>
                     {job.packages} Pcs / {job.declaredWeightKg} kgs
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 600 }}>BILL OF ENTRY</td>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px' }}>{job.boeNumber}</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>ASSESABLE VALUE</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>—</td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 600 }}>BOE DATE</td>
-                  <td style={{ border: '1px solid #333', padding: '6px 10px' }}>{formatDdMmYyyy(job.boeDate)}</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>BILL OF ENTRY</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>{job.boeNumber}</td>
+                </tr>
+                <tr>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>BOE DATE</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>{formatDdMmYyyy(job.boeDate)}</td>
+                </tr>
+                <tr>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>MAWB NUMBER</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>—</td>
+                </tr>
+                <tr>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontWeight: 500 }}>HAWB NUMBER</td>
+                  <td style={{ border: '1px solid #333', padding: '6px 10px', fontStyle: 'italic' }}>—</td>
                 </tr>
               </tbody>
             </table>
@@ -194,17 +200,19 @@ export const SpaceCertificatePrintModal: React.FC<SpaceCertificatePrintModalProp
                     <div style={{ fontWeight: 700, fontSize: '13px' }}>{tpl.signatoryName}</div>
                     <div style={{ fontSize: '12px', color: '#444' }}>{tpl.signatoryTitle}</div>
                   </div>
-                  <svg width="94" height="94" viewBox="0 0 120 120" aria-label="Official Company Seal">
-                    <circle cx="60" cy="60" r="54" fill="none" stroke="#1e3a8a" strokeWidth="2.5" />
-                    <circle cx="60" cy="60" r="36" fill="none" stroke="#1e3a8a" strokeWidth="1.5" />
-                    <text x="60" y="21" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="#1e3a8a">
-                      GOROD INTERNATIONAL
+                  <svg width="96" height="96" viewBox="0 0 120 120" aria-label="Official Company Seal">
+                    <defs>
+                      <path id="scSealCircle" d="M 60,60 m -44,0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0" />
+                    </defs>
+                    <circle cx="60" cy="60" r="55" fill="none" stroke="#1e293b" strokeWidth="2.2" />
+                    <circle cx="60" cy="60" r="34" fill="none" stroke="#1e293b" strokeWidth="1.5" />
+                    <text fontSize="8.5" fontWeight="700" fill="#1e293b" letterSpacing="1.1">
+                      <textPath href="#scSealCircle" startOffset="50%" textAnchor="middle">
+                        GOROD INTERNATIONAL AGENCY PVT LTD · TRIVANDRUM ·
+                      </textPath>
                     </text>
-                    <text x="60" y="68" textAnchor="middle" fontSize="28" fontWeight="900" fill="#1e3a8a">
+                    <text x="60" y="71" textAnchor="middle" fontSize="34" fontWeight="900" fill="#1e293b" fontFamily="Arial, sans-serif">
                       G
-                    </text>
-                    <text x="60" y="106" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="#1e3a8a">
-                      AGENCY PVT LTD · TVM
                     </text>
                   </svg>
                 </div>
