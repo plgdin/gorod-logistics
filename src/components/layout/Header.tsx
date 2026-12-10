@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { motion, useMotionTemplate, useScroll, useSpring, useTransform } from 'motion/react';
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -147,48 +148,51 @@ export const Header: React.FC = () => {
       ? Math.max(940, Math.min(1040, Math.round(vw * 0.72)))
       : Math.max(280, Math.round((vw - pad) * 0.9));
 
-  const scaleRatio = scrolled ? contractedPx / expandedPx : 1;
-  const edgeShiftPx = scrolled ? (expandedPx - contractedPx) / 2 : 0;
-  const glideCurve = '680ms cubic-bezier(0.25, 1, 0.35, 1)';
+  const { scrollY } = useScroll();
+  const rawProgress = useTransform(scrollY, [0, 120], [0, 1]);
+  const smoothProgress = useSpring(rawProgress, {
+    stiffness: 140,
+    damping: 24,
+    mass: 0.7,
+  });
+
+  const barWidth = useTransform(smoothProgress, [0, 1], [expandedPx, contractedPx]);
+  const headerPaddingTop = useTransform(smoothProgress, [0, 1], [14, 12]);
+  const darkBgAlpha = useTransform(smoothProgress, [0, 1], [0.3, 0.68]);
+  const darkBg = useMotionTemplate`rgba(25, 25, 25, ${darkBgAlpha})`;
 
   return (
-    <header
-      style={{
-        paddingTop: scrolled ? '12px' : '14px',
-        transition: `padding-top ${glideCurve}`,
-      }}
+    <motion.header
+      style={{ paddingTop: headerPaddingTop }}
       className="fixed inset-x-0 top-0 z-50 px-2.5 sm:px-4"
     >
-      <div
-        style={{ width: `${expandedPx}px` }}
-        className="relative mx-auto flex h-[66px] md:h-[72px] items-center justify-between px-5 sm:px-7"
+      <motion.div
+        style={{ width: barWidth }}
+        className="relative mx-auto flex h-[66px] md:h-[72px] items-center justify-between px-5 sm:px-7 will-change-[width]"
       >
-        {/* Pure GPU-composited Liquid Glass Pill Layer */}
-        <div
+        {/* Continuous Liquid Glass Pill Layer (dark/hero scroll interpolation) */}
+        <motion.div
           aria-hidden="true"
           data-testid="navbar-pill"
-          style={{
-            transform: `scaleX(${scaleRatio.toFixed(4)})`,
-            transition: `transform ${glideCurve}, background-color 320ms ease, border-color 320ms ease, box-shadow 320ms ease`,
-          }}
+          style={{ backgroundColor: darkBg }}
           className={cn(
-            'squircle pointer-events-none absolute inset-0 -z-10 origin-center rounded-[24px] border backdrop-blur-md will-change-transform',
-            isLight
-              ? 'border-black/10 bg-white/75 shadow-[0_12px_36px_rgba(25,25,25,0.12),inset_0_1px_1px_rgba(255,255,255,0.85)]'
-              : scrolled
-                ? 'border-white/20 bg-[#191919]/65 shadow-[0_14px_40px_rgba(25,25,25,0.38),inset_0_1px_1px_rgba(255,255,255,0.22)]'
-                : 'border-white/20 bg-[#191919]/30 shadow-[0_12px_36px_rgba(25,25,25,0.28),inset_0_1px_1px_rgba(255,255,255,0.22)]',
+            'squircle pointer-events-none absolute inset-0 -z-10 rounded-[24px] border border-white/20 backdrop-blur-md transition-shadow duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            scrolled
+              ? 'shadow-[0_14px_40px_rgba(25,25,25,0.38),inset_0_1px_1px_rgba(255,255,255,0.22)]'
+              : 'shadow-[0_12px_36px_rgba(25,25,25,0.28),inset_0_1px_1px_rgba(255,255,255,0.22)]',
+          )}
+        />
+        {/* Light-Surface Cross-Fade Overlay */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'squircle pointer-events-none absolute inset-0 -z-10 rounded-[24px] border border-black/10 bg-white/75 shadow-[0_12px_36px_rgba(25,25,25,0.12),inset_0_1px_1px_rgba(255,255,255,0.85)] backdrop-blur-md transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            isLight ? 'opacity-100' : 'opacity-0',
           )}
         />
 
-        {/* Left: GPU-gliding Logo + Mobile Trigger */}
-        <div
-          style={{
-            transform: `translateX(${edgeShiftPx.toFixed(1)}px)`,
-            transition: `transform ${glideCurve}`,
-          }}
-          className="flex items-center gap-3 shrink-0 will-change-transform"
-        >
+        {/* Left: Logo + Mobile Trigger */}
+        <div className="flex items-center gap-3 shrink-0">
           <MobileNav nav={mobileCategories} />
           <Link
             to="/"
@@ -256,14 +260,8 @@ export const Header: React.FC = () => {
           </NavigationMenuList>
         </NavigationMenu>
 
-        {/* Right: GPU-gliding Liquid Glass Squircle CTA */}
-        <div
-          style={{
-            transform: `translateX(${(-edgeShiftPx).toFixed(1)}px)`,
-            transition: `transform ${glideCurve}`,
-          }}
-          className="flex items-center shrink-0 will-change-transform"
-        >
+        {/* Right: Liquid Glass Squircle CTA */}
+        <div className="flex items-center shrink-0">
           <Link
             to="/contact"
             className={cn(
@@ -277,7 +275,7 @@ export const Header: React.FC = () => {
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-      </div>
-    </header>
+      </motion.div>
+    </motion.header>
   );
 };

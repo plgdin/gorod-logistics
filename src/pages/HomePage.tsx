@@ -474,31 +474,6 @@ export const HomePage: React.FC = () => {
       </div>
     </section>
 
-    {/* Progressive Disclosure Tariff Modal (Grows to screen + directional slide) */}
-    <ExpandToScreenModal
-      open={tariffModalOpen}
-      onClose={() => setTariffModalOpen(false)}
-      title="Public Customs-Bonded Warehouse Tariff"
-      subtitle={`Effective ${TARIFFS.airCargo.effectiveDate} · Licence TRV1U001`}
-    >
-      <div className="space-y-4 text-sm">
-        <div className="flex gap-2 border-b border-[#D8D8D8] pb-3">
-          <button
-            type="button"
-            onClick={() => {
-              setSlideDir('prev');
-              setModalTab('sea');
-            }}
-            className={`tactile-press px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] ${
-              modalTab === 'sea' ? 'bg-[#852929] text-white' : 'bg-[#F2F2F2] text-[#191919]'
-            }`}
-          >
-            <span>Send An Enquiry</span>
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
       {/* Progressive Disclosure Tariff Modal (Grows to screen + directional slide) */}
       <ExpandToScreenModal
         open={tariffModalOpen}

@@ -99,14 +99,15 @@ const STYLES = `
 }
 .dp-cta{
   position:relative; display:grid; place-items:center;
-  width:100%; height:56px; padding:0; border:1px solid rgb(255 255 255 / .18); border-radius:14px;
+  width:100%; height:56px; padding:0; border:0; border-radius:14px;
   corner-shape:squircle;
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .18);
   overflow:hidden; isolation:isolate;
   font:inherit; color:var(--dp-cream); cursor:pointer;
   -webkit-tap-highlight-color:transparent;
   transition:transform 220ms var(--dp-ease-out);
 }
-.dp-cta::before,.dp-cta::after{ content:""; position:absolute; inset:0; z-index:0; border-radius:inherit; }
+.dp-cta::before,.dp-cta::after{ content:""; position:absolute; inset:0; z-index:0; border-radius:inherit; corner-shape:inherit; }
 .dp-cta::before{
   background:linear-gradient(180deg,rgb(255 255 255 / .08),rgb(255 255 255 / 0) 42%),
     linear-gradient(180deg,var(--dp-asphalt-1),var(--dp-asphalt-2));
