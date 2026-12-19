@@ -248,6 +248,34 @@ export const ServicesPage: React.FC = () => {
           </div>
         </div>
 
+        {/* 03 / GOROD LOGISTICS SERVICES */}
+        <div className="space-y-8">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#852929] mb-2 block">
+              03 / GOROD LOGISTICS SERVICES
+            </span>
+            <h2 className="font-headline text-[clamp(28px,3.4vw,42px)] font-extrabold text-[#191919] tracking-[-0.025em]">
+              Core Logistics Service Lines
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              'Contract Logistics',
+              'Freight Services',
+              'Project Logistics',
+              'Cross Border Ecommerce fulfillment Services',
+              'Customs Bonded Services (Warehousing and Trucking)',
+              'Supply Chain Management',
+            ].map((service, idx) => (
+              <div key={service} className="bg-white rounded-[14px] border border-[#D8D8D8] p-6 space-y-2">
+                <span className="font-mono text-xs font-bold text-[#852929]">0{idx + 1}</span>
+                <h3 className="font-headline text-lg font-extrabold text-[#191919]">{service}</h3>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* CTA */}
         <div className="bg-[#191919] text-white rounded-[14px] border border-white/15 p-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>

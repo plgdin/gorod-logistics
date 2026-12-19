@@ -24,6 +24,7 @@ export const LoginPage: React.FC = () => {
   const [emailInput, setEmailInput] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -74,8 +75,10 @@ export const LoginPage: React.FC = () => {
         fullName,
         email: emailInput,
         password,
+        phone: mobileNumber,
       });
       setPassword('');
+      setMobileNumber('');
       setNotice(
         res.needsEmailConfirmation
           ? 'Account created. Check your email to confirm your address, then sign in.'
@@ -311,6 +314,21 @@ export const LoginPage: React.FC = () => {
                     if (error) clearError();
                   }}
                   placeholder="name@company.com"
+                  className="mt-1.5 w-full rounded border border-white/15 bg-[#161616] px-3 py-2 text-sm text-white placeholder:text-[#6f6f6f] focus:border-white/50 focus:outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="reg-phone" className="block text-xs font-medium text-[#c1c1c1]">
+                  Mobile Number <span className="text-red-400">*</span>
+                </label>
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  value={mobileNumber}
+                  onChange={(e) => setMobileNumber(e.target.value)}
+                  placeholder="e.g. +91 98765 43210"
                   className="mt-1.5 w-full rounded border border-white/15 bg-[#161616] px-3 py-2 text-sm text-white placeholder:text-[#6f6f6f] focus:border-white/50 focus:outline-none"
                   required
                 />

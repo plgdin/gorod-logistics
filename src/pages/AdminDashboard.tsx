@@ -58,6 +58,9 @@ import { StaffManagementPanel } from '../features/cbw/StaffManagementPanel';
 import { WeighingReportsTab } from '../features/weighing/WeighingReportsTab';
 import { ConsignmentStepPipeline } from '../features/cbw/ConsignmentStepPipeline';
 import { AccountsLedgerPanel } from '../features/cbw/AccountsLedgerPanel';
+import { SecurityPortalPanel } from '../features/cbw/SecurityPortalPanel';
+import { OfflineSyncBar } from '../components/ui/OfflineSyncBar';
+import { computeExpiringAlerts } from '../lib/v2Api';
 
 type WorkspaceTab =
   | 'pipeline'
@@ -65,6 +68,7 @@ type WorkspaceTab =
   | 'monthly_returns'
   | 'activity_logs'
   | 'accounts_ledger'
+  | 'security_gate'
   | 'staff_roles'
   | 'roles'
   | 'forms_registers';
@@ -270,6 +274,10 @@ export const AdminDashboard: React.FC = () => {
     currentRole === 'accounts_team' ||
     currentRole === 'warehouse_keeper' ||
     currentRole === 'admin_compliance';
+  const canViewSecurityGate =
+    currentRole === 'security_team' ||
+    currentRole === 'warehouse_keeper' ||
+    currentRole === 'admin_compliance';
 
   const tabs: Array<{
     id: WorkspaceTab;
@@ -282,6 +290,9 @@ export const AdminDashboard: React.FC = () => {
     ...(canViewActivityLogs ? [{ id: 'activity_logs' as const, label: 'Activity Logs' }] : []),
     ...(canViewAccountsLedger
       ? [{ id: 'accounts_ledger' as const, label: 'Accounts Ledger' }]
+      : []),
+    ...(canViewSecurityGate
+      ? [{ id: 'security_gate' as const, label: 'Security Gate & Visitors' }]
       : []),
     ...(canManageStaffRoles
       ? [
@@ -310,6 +321,18 @@ export const AdminDashboard: React.FC = () => {
       />
 
       <StationHeader dbHealth={dbHealth} />
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-6">
+        <OfflineSyncBar />
+        {computeExpiringAlerts(jobs).length > 0 && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900">
+            <strong>Expiry Alert:</strong>{' '}
+            {computeExpiringAlerts(jobs)
+              .slice(0, 3)
+              .map((a) => `BOE ${a.boeNumber} (${a.daysLeft}d left)`)
+              .join(' · ')}
+          </div>
+        )}
+      </div>
 
       {/* Clean Desk Header */}
       <div className="border-b border-[#D8D8D8] bg-white">
@@ -695,7 +718,7 @@ export const AdminDashboard: React.FC = () => {
         {resolvedActiveTab === 'monthly_returns' && canViewActivityLogs && (
           <div className="overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
             <MonthlyReturnsPanel
-              canApprove={currentRole === 'warehouse_keeper'}
+              canApprove={currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance'}
               onUpdated={(message) => {
                 void handleSaved(message);
               }}
@@ -760,6 +783,10 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
         )}
+        {resolvedActiveTab === 'security_gate' && canViewSecurityGate && (
+          <SecurityPortalPanel onMutated={() => void loadLiveJobs()} />
+        )}
+
         {resolvedActiveTab === 'forms_registers' && canViewActivityLogs && (
           <SOPDocumentTemplates canEdit={currentRole === 'warehouse_keeper'} />
         )}
@@ -775,7 +802,7 @@ export const AdminDashboard: React.FC = () => {
         <SpaceCertDialog
           open
           job={dialog.job}
-          canApprove={currentRole === 'warehouse_keeper'}
+          canApprove={currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance'}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
         />
@@ -816,7 +843,7 @@ export const AdminDashboard: React.FC = () => {
         <HandlingDialog
           open
           job={dialog.job}
-          canApprove={currentRole === 'warehouse_keeper'}
+          canApprove={currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance'}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
         />

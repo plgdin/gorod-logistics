@@ -49,8 +49,7 @@ describe('SOP workflow engine', () => {
     const customs = analyzeJobWorkflow(holdUnnotified, 'customs_bond_officer');
 
     expect(admin.isHold).toBe(true);
-    expect(admin.needsMyAction).toBe(true);
-    expect(admin.availableActions.map((a) => a.kind)).toContain('customs_notice');
+    expect(admin.availableActions.map((a) => a.kind)).not.toContain('customs_notice');
     expect(customs.needsMyAction).toBe(true);
     expect(customs.availableActions.map((a) => a.kind)).toContain('resolve_hold');
 

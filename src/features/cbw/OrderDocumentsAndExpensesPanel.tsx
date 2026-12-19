@@ -31,6 +31,10 @@ import { formatCurrency, formatDateTime } from '../../lib/format';
 import { calculateOrderExpenses } from './orderExpenses';
 import { SpaceCertificatePrintModal } from './SpaceCertificatePrintModal';
 import { GraPrintModal } from './GraPrintModal';
+import { NdcPrintModal } from './NdcPrintModal';
+import { OpsPackageAndBarcodePanel } from './OpsPackageAndBarcodePanel';
+import { JobCommunicationPanel } from './JobCommunicationPanel';
+import { approveAndGenerateSpaceCertificateV2 } from '../../lib/v2Api';
 
 interface OrderDocumentsAndExpensesPanelProps {
   job: DashboardJob;
@@ -60,6 +64,7 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
   const [verifyNotes, setVerifyNotes] = useState('');
   const [showSpaceCertPrint, setShowSpaceCertPrint] = useState(false);
   const [showGraPrint, setShowGraPrint] = useState(false);
+  const [showNdcPrint, setShowNdcPrint] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<{
     fileName: string;
     blobUrl: string;
@@ -229,14 +234,43 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
             {job.spaceAllocatedSqm ? `${job.spaceAllocatedSqm} sqm` : 'Survey ready'}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowSpaceCertPrint(true)}
-              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#852929] underline"
-            >
-              <Printer className="h-3 w-3" />
-              <span>Print Space Certificate</span>
-            </button>
+            {canAssign &&
+              job.spaceCertificateStatus !== 'approved' &&
+              job.spaceCertificateStatus !== 'issued' && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await approveAndGenerateSpaceCertificateV2(
+                        job.id,
+                        job.spaceAllocatedSqm || 40
+                      );
+                      onSaved('Space Certificate approved and generated.');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Approval failed.');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#852929] px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-50"
+                >
+                  Approve &amp; Generate Space Cert
+                </button>
+              )}
+            {(job.spaceCertificateStatus === 'approved' ||
+              job.spaceCertificateStatus === 'issued' ||
+              job.spaceCertificateNumber) && (
+              <button
+                type="button"
+                onClick={() => setShowSpaceCertPrint(true)}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#852929] underline"
+              >
+                <Printer className="h-3 w-3" />
+                <span>Print Space Certificate</span>
+              </button>
+            )}
             {job.graNumber && (
               <button
                 type="button"
@@ -245,6 +279,16 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
               >
                 <Printer className="h-3 w-3" />
                 <span>Print GRA</span>
+              </button>
+            )}
+            {(job.ndcNumber || job.removalId) && (
+              <button
+                type="button"
+                onClick={() => setShowNdcPrint(true)}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#191919] underline"
+              >
+                <Printer className="h-3 w-3" />
+                <span>Print Tariff NDC</span>
               </button>
             )}
           </div>
@@ -300,23 +344,9 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold text-[#191919]">
             <FileText className="h-3.5 w-3.5 text-[#852929]" />
-            <span>BOE, Receipts, Union Bills &amp; Photo Documentation ({docs.length})</span>
+            <span>BOE, Union Bills &amp; Photo Documentation ({docs.length})</span>
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border border-[#C1C1C1] bg-white px-2.5 text-[11px] font-semibold hover:bg-[#F2F2F2]">
-              <FileUp className="h-3 w-3" />
-              <span>+ Upload Receipt</span>
-              <input
-                type="file"
-                accept="image/*,.pdf"
-                className="hidden"
-                disabled={busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void handleQuickUpload('receipt', 'unloading', f);
-                }}
-              />
-            </label>
             <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-2.5 text-[11px] font-semibold text-[#852929] hover:bg-[#852929] hover:text-white">
               <FileUp className="h-3 w-3" />
               <span>+ Upload Union Bill</span>
@@ -487,6 +517,16 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
           {error}
         </div>
       )}
+      {/* 4. Operations Package Dimensions, Barcodes & Vehicle Verification */}
+      <OpsPackageAndBarcodePanel
+        job={job}
+        currentRole={currentRole}
+        onMutated={() => onSaved('Package details & barcodes saved.')}
+      />
+
+      {/* 5. Customer & Admin Communication */}
+      <JobCommunicationPanel jobId={job.id} jobNumber={job.jobNumber} />
+
       {showSpaceCertPrint && (
         <SpaceCertificatePrintModal
           job={job}
@@ -495,6 +535,9 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
       )}
       {showGraPrint && (
         <GraPrintModal job={job} onClose={() => setShowGraPrint(false)} />
+      )}
+      {showNdcPrint && (
+        <NdcPrintModal job={job} onClose={() => setShowNdcPrint(false)} />
       )}
       {previewDoc && (
         <Modal open onClose={closePreview} title={previewDoc.fileName}>

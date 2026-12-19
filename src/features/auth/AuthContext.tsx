@@ -56,6 +56,7 @@ export interface RegisterStaffInput {
   fullName: string;
   email: string;
   password: string;
+  phone?: string;
   department?: string;
   badgeNumber?: string;
 }
@@ -256,6 +257,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         options: {
           data: {
             full_name: input.fullName.trim(),
+            phone: input.phone?.trim() || '',
             department: input.department?.trim() || 'Pending Assignment',
             badge_number: input.badgeNumber?.trim() || 'PENDING',
           },

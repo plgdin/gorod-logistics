@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import type { PackageDimensionInput } from './referenceSystem';
 import { uploadCbwDocument } from './documentsApi';
 import { CBW_DETAILS } from '../features/sop/sopData';
 import type { UserRole } from '../features/auth/AuthContext';
@@ -1628,6 +1629,7 @@ export async function fetchCustomerJobs(): Promise<DashboardJob[]> {
 
 export interface CustomerBookingInput {
   customerName: string;
+  importerName?: string;
   iecCode: string;
   contactPerson: string;
   contactEmail: string;
@@ -1641,14 +1643,29 @@ export interface CustomerBookingInput {
   declaredWeightKg: number;
   inwardEta?: string;
   bondNumber?: string;
+  bondDate?: string;
   portCode?: string;
+  originType?: 'customs_station' | 'another_warehouse';
+  originLocation?: string;
+  customsBroker?: string;
+  customsAuthRef?: string;
+  vehicleNumber?: string;
+  driverName?: string;
+  otlNumber?: string;
+  specialInstructions?: string;
   boeFile?: File;
+  packageBreakdown?: {
+    boxesCount: number;
+    piecesCount: number;
+    sacksCount: number;
+    dimensions: PackageDimensionInput[];
+  };
 }
 
 export async function submitCustomerBooking(
   input: CustomerBookingInput
 ): Promise<string> {
-  const { data, error } = await supabase.rpc('customer_create_booking', {
+  const baseParams = {
     p_customer_name: input.customerName.trim(),
     p_iec_code: input.iecCode.trim().toUpperCase(),
     p_contact_person: input.contactPerson.trim(),
@@ -1664,10 +1681,52 @@ export async function submitCustomerBooking(
     p_inward_eta: input.inwardEta || null,
     p_bond_number: input.bondNumber?.trim() || null,
     p_port_code: input.portCode?.trim().toUpperCase() || null,
+  };
+  let { data, error } = await supabase.rpc('customer_create_booking', {
+    ...baseParams,
+    p_importer_name: input.importerName?.trim() || null,
   });
+  if (error?.code === 'PGRST202') {
+    ({ data, error } = await supabase.rpc('customer_create_booking', baseParams));
+  }
   const mappedError = errorFrom(error, 'Could not submit storage booking.');
   if (mappedError) throw mappedError;
   const jobId = data as string;
+  const hasSopExtras = Boolean(
+    input.bondDate ||
+      input.originType ||
+      input.originLocation?.trim() ||
+      input.customsBroker?.trim() ||
+      input.customsAuthRef?.trim() ||
+      input.vehicleNumber?.trim() ||
+      input.driverName?.trim() ||
+      input.otlNumber?.trim() ||
+      input.specialInstructions?.trim()
+  );
+  if (hasSopExtras) {
+    await supabase
+      .rpc('customer_save_boe_sop_details', {
+        p_job_id: jobId,
+        p_bond_date: input.bondDate || null,
+        p_origin_type: input.originType || 'customs_station',
+        p_origin_location: input.originLocation?.trim() || null,
+        p_customs_broker: input.customsBroker?.trim() || null,
+        p_customs_auth_ref: input.customsAuthRef?.trim() || null,
+        p_vehicle_number: input.vehicleNumber?.trim().toUpperCase() || null,
+        p_driver_name: input.driverName?.trim() || null,
+        p_otl_number: input.otlNumber?.trim().toUpperCase() || null,
+        p_special_instructions: input.specialInstructions?.trim() || null,
+      })
+      .then(() => undefined, () => undefined);
+  }
+  if (input.packageBreakdown) {
+    await supabase
+      .rpc('customer_save_package_breakdown', {
+        p_job_id: jobId,
+        p_breakdown: input.packageBreakdown,
+      })
+      .then(() => undefined, () => undefined);
+  }
   if (input.boeFile) {
     const uploaded = await uploadCbwDocument(input.boeFile, `jobs/${jobId}`, 'boe');
     await recordJobDocument({

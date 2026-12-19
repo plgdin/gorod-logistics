@@ -20,7 +20,6 @@ import { useAuth } from '../features/auth/AuthContext';
 import {
   fetchCustomerJobs,
   fetchCustomerProfile,
-  fetchJobDocuments,
   type CustomerProfileData,
   type DashboardJob,
 } from '../lib/jobsApi';
@@ -38,6 +37,14 @@ import {
 } from '../features/portal/CustomerPortalDialogs';
 import { SpaceCertificatePrintModal } from '../features/cbw/SpaceCertificatePrintModal';
 import { GraPrintModal } from '../features/cbw/GraPrintModal';
+import { OfflineSyncBar } from '../components/ui/OfflineSyncBar';
+import { JobCommunicationPanel } from '../features/cbw/JobCommunicationPanel';
+import {
+  computeExpiringAlerts,
+  fetchAssignedTeamContacts,
+  fetchMyCustomerCode,
+  type AssignedContactInfo,
+} from '../lib/v2Api';
 
 type PortalDialog =
   | { kind: 'booking' }
@@ -63,17 +70,8 @@ const CustomerBoeLink: React.FC<{ jobId: string }> = ({ jobId }) => {
   } | null>(null);
 
   useEffect(() => {
-    let active = true;
-    void fetchJobDocuments(jobId)
-      .then((rows) => {
-        if (active) setDocuments(rows);
-      })
-      .catch(() => {
-        if (active) setDocuments([]);
-      });
-    return () => {
-      active = false;
-    };
+    // Customer Portal restricts document visibility strictly to Space Certificate and GRA.
+    setDocuments([]);
   }, [jobId]);
 
   const closePreview = () => {
@@ -179,6 +177,10 @@ export const CustomerPortalPage: React.FC = () => {
   const { currentUser, logout } = useAuth();
   const [jobs, setJobs] = useState<DashboardJob[]>([]);
   const [profile, setProfile] = useState<CustomerProfileData | null>(null);
+  const [customerCode, setCustomerCode] = useState<string>('0000');
+  const [contacts, setContacts] = useState<{ ops: AssignedContactInfo; admin: AssignedContactInfo } | null>(null);
+  const [portalTab, setPortalTab] = useState<'consignments' | 'inventory_services'>('consignments');
+  const [openChatJobId, setOpenChatJobId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -189,12 +191,16 @@ export const CustomerPortalPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [rows, prof] = await Promise.all([
+      const [rows, prof, code, teamContacts] = await Promise.all([
         fetchCustomerJobs(),
         fetchCustomerProfile().catch(() => null),
+        fetchMyCustomerCode().catch(() => '0000'),
+        fetchAssignedTeamContacts().catch(() => null),
       ]);
       setJobs(rows);
       if (prof) setProfile(prof);
+      setCustomerCode(code);
+      if (teamContacts) setContacts(teamContacts);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load your consignments.');
     } finally {
@@ -242,6 +248,10 @@ export const CustomerPortalPage: React.FC = () => {
             <span className="rounded-[3px] border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-[#F2F2F2]">
               Customer Portal
             </span>
+            <span className="rounded-[3px] border border-[#852929] bg-[#852929]/30 px-2.5 py-0.5 font-mono text-xs font-bold text-white">
+              ID: {customerCode}
+            </span>
+            <OfflineSyncBar />
           </div>
 
           <div className="flex items-center gap-4 text-xs">
@@ -334,6 +344,100 @@ export const CustomerPortalPage: React.FC = () => {
         {error && (
           <div className="rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-4 py-2.5 text-xs text-[#852929]">
             {error}
+          </div>
+        )}
+
+        {/* Expiry Alerts */}
+        {computeExpiringAlerts(jobs).length > 0 && (
+          <div className="rounded-[4px] border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+            <strong>Expiry Alert:</strong>{' '}
+            {computeExpiringAlerts(jobs)
+              .map((a) => `BOE ${a.boeNumber} expires ${a.expiryDate} (${a.daysLeft}d left)`)
+              .join(' · ')}
+          </div>
+        )}
+
+        {/* Portal Tabs */}
+        <div className="flex gap-2 border-b border-[#D8D8D8]">
+          <button
+            type="button"
+            onClick={() => setPortalTab('consignments')}
+            className={`cursor-pointer px-4 py-2 text-xs font-bold ${
+              portalTab === 'consignments'
+                ? 'border-b-2 border-[#852929] text-[#852929]'
+                : 'text-[#5A5A5A]'
+            }`}
+          >
+            Consignments ({jobs.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setPortalTab('inventory_services')}
+            className={`cursor-pointer px-4 py-2 text-xs font-bold ${
+              portalTab === 'inventory_services'
+                ? 'border-b-2 border-[#852929] text-[#852929]'
+                : 'text-[#5A5A5A]'
+            }`}
+          >
+            Logistics Services &amp; Inventory
+          </button>
+        </div>
+
+        {portalTab === 'inventory_services' && (
+          <div className="space-y-4">
+            <div className="rounded-[6px] border border-[#D8D8D8] bg-white p-5">
+              <h2 className="text-sm font-bold text-[#191919]">Customer Bonded Inventory Management</h2>
+              <p className="mt-1 text-xs text-[#5A5A5A]">
+                Live stock balance by Master Ref, BOE, Bin Location, and available packages/weight.
+              </p>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#D8D8D8] bg-[#FAF9F6] text-[11px] uppercase text-[#5A5A5A]">
+                      <th className="px-3 py-2">Master Ref</th>
+                      <th className="px-3 py-2">BOE #</th>
+                      <th className="px-3 py-2">Cargo</th>
+                      <th className="px-3 py-2">Bin</th>
+                      <th className="px-3 py-2">Available Stock</th>
+                      <th className="px-3 py-2">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {jobs.map((j) => (
+                      <tr key={j.id} className="border-b border-[#EFEFEF]">
+                        <td className="px-3 py-2 font-mono font-bold">{j.jobNumber}</td>
+                        <td className="px-3 py-2 font-mono">{j.boeNumber}</td>
+                        <td className="px-3 py-2">{j.cargoDesc}</td>
+                        <td className="px-3 py-2 font-mono">{j.assignedBin || 'Pending'}</td>
+                        <td className="px-3 py-2 font-semibold">
+                          {j.availablePackageCount ?? j.packages} pkgs · {formatKg(j.availableWeightKg ?? j.declaredWeightKg)}
+                        </td>
+                        <td className="px-3 py-2">{j.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="rounded-[6px] border border-[#D8D8D8] bg-white p-5">
+              <h2 className="text-sm font-bold text-[#191919]">Gorod Logistics Services</h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3 text-xs">
+                {[
+                  'Contract Logistics',
+                  'Freight Services',
+                  'Project Logistics',
+                  'Cross Border Ecommerce fulfillment Services',
+                  'Customs Bonded Services (Warehousing and Trucking)',
+                  'Supply Chain Management',
+                ].map((srv, idx) => (
+                  <div key={srv} className="rounded border border-[#E5E3DD] bg-[#FAF9F6] p-3">
+                    <span className="font-mono text-[10px] font-bold text-[#852929]">0{idx + 1}</span>
+                    <div className="mt-0.5 font-bold text-[#191919]">{srv}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
@@ -481,6 +585,36 @@ export const CustomerPortalPage: React.FC = () => {
                       </span>
                     </div>
                   </div>
+
+                  {/* Assigned Operations & Admin Contact Details + Communication */}
+                  {contacts && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5E3DD] bg-[#FAF9F6] px-3 py-2 text-[11px]">
+                      <div className="flex flex-wrap gap-4">
+                        <span>
+                          <strong className="text-[#191919]">Ops:</strong> {contacts.ops.name} ·{' '}
+                          {contacts.ops.phone} · {contacts.ops.email}
+                        </span>
+                        <span>
+                          <strong className="text-[#191919]">Admin:</strong> {contacts.admin.name} ·{' '}
+                          {contacts.admin.phone} · {contacts.admin.email}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenChatJobId((prev) => (prev === job.id ? null : job.id))
+                        }
+                        className="cursor-pointer font-semibold text-[#852929] underline"
+                      >
+                        {openChatJobId === job.id ? 'Hide Messages' : 'Message Admin'}
+                      </button>
+                    </div>
+                  )}
+                  {openChatJobId === job.id && (
+                    <div className="mt-3">
+                      <JobCommunicationPanel jobId={job.id} jobNumber={job.jobNumber} />
+                    </div>
+                  )}
                 </div>
               );
             })}

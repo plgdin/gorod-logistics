@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileUp, Plus, X } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
 import {
@@ -14,6 +14,7 @@ import {
   type RemovalType,
 } from '../../lib/jobsApi';
 import { extractPdfDocumentDetails, uploadCbwDocument } from '../../lib/documentsApi';
+import type { PackageDimensionInput } from '../../lib/referenceSystem';
 
 const inputClass =
   'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 py-2 text-sm text-[#191919] focus:border-[#191919] focus:outline-none';
@@ -58,6 +59,7 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
 }) => {
   const [form, setForm] = useState({
     customerName: defaultCompany,
+    importerName: '',
     iecCode: defaultIec,
     contactPerson: defaultName,
     contactEmail: defaultEmail,
@@ -67,14 +69,30 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
     boeNumber: '',
     boeDate: todayIso(),
     bondNumber: '',
+    bondDate: todayIso(),
     portCode: 'INTRV4',
+    originType: 'customs_station',
+    originLocation: 'Customs Station',
+    customsBroker: '',
+    customsAuthRef: '',
+    vehicleNumber: '',
+    driverName: '',
+    driverPhone: '',
+    otlNumber: '',
     cargoDesc: '',
     packages: '1',
     declaredWeightKg: '',
     inwardEta: '',
+    specialInstructions: '',
   });
   const [extracting, setExtracting] = useState(false);
   const [boeFile, setBoeFile] = useState<File | null>(null);
+  const [supportingPdf, setSupportingPdf] = useState<File | null>(null);
+  const [showBreakdown, setShowBreakdown] = useState(false);
+  const [boxesCount, setBoxesCount] = useState('');
+  const [piecesCount, setPiecesCount] = useState('');
+  const [sacksCount, setSacksCount] = useState('');
+  const [dimensions, setDimensions] = useState<PackageDimensionInput[]>([]);
   const [extractedNote, setExtractedNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,8 +100,45 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
   const update = (key: keyof typeof form, val: string) =>
     setForm((prev) => ({ ...prev, [key]: val }));
 
+  const syncBreakdownRows = (b: number, p: number, s: number) => {
+    const total = Math.min(b + p + s, 50);
+    if (total === 0) {
+      setDimensions([]);
+      return;
+    }
+    setDimensions((prev) => {
+      const next: PackageDimensionInput[] = [];
+      for (let i = 0; i < total; i++) {
+        const type: PackageDimensionInput['type'] =
+          i < b ? 'box' : i < b + p ? 'piece' : 'sack';
+        const existing = prev[i];
+        next.push({
+          index: i + 1,
+          type,
+          lengthCm: existing?.lengthCm,
+          widthCm: existing?.widthCm,
+          heightCm: existing?.heightCm,
+          weightKg: existing?.weightKg,
+        });
+      }
+      return next;
+    });
+  };
+
+  const updateDimension = (
+    idx: number,
+    field: 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg',
+    val: string
+  ) => {
+    const num = val === '' ? undefined : Number(val);
+    setDimensions((prev) =>
+      prev.map((row, i) => (i === idx ? { ...row, [field]: num } : row))
+    );
+  };
+
   const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setError(null);
     setExtractedNote(null);
@@ -93,7 +148,7 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
       setBoeFile(file);
       setForm((prev) => ({
         ...prev,
-        customerName: extracted.customerName || prev.customerName,
+        importerName: extracted.customerName || prev.importerName,
         iecCode: extracted.iecCode || prev.iecCode,
         addressLine: extracted.addressLine || prev.addressLine,
         city: extracted.city || prev.city,
@@ -124,8 +179,14 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
     }
     setBusy(true);
     try {
+      const b = Number(boxesCount) || 0;
+      const p = Number(piecesCount) || 0;
+      const s = Number(sacksCount) || 0;
+      const hasBreakdown = b > 0 || p > 0 || s > 0 || dimensions.length > 0;
+
       await submitCustomerBooking({
         customerName: form.customerName,
+        importerName: form.importerName,
         iecCode: form.iecCode,
         contactPerson: form.contactPerson,
         contactEmail: form.contactEmail,
@@ -139,10 +200,27 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
         declaredWeightKg: Number(form.declaredWeightKg),
         inwardEta: form.inwardEta ? new Date(form.inwardEta).toISOString() : undefined,
         bondNumber: form.bondNumber,
+        bondDate: form.bondDate,
         portCode: form.portCode,
+        originType: form.originType as 'customs_station' | 'another_warehouse',
+        originLocation: form.originLocation,
+        customsBroker: form.customsBroker,
+        customsAuthRef: form.customsAuthRef,
+        vehicleNumber: form.vehicleNumber,
+        driverName: form.driverName,
+        otlNumber: form.otlNumber,
+        specialInstructions: form.specialInstructions,
         boeFile: boeFile || undefined,
+        packageBreakdown: hasBreakdown
+          ? { boxesCount: b, piecesCount: p, sacksCount: s, dimensions }
+          : undefined,
       });
-      onSaved('Storage booking submitted. Admin will review and issue your Space Certificate.');
+      if (supportingPdf) {
+        await uploadCbwDocument(supportingPdf, `customer/${form.boeNumber || 'boe'}`, 'supporting-pdf').catch(
+          () => undefined
+        );
+      }
+      onSaved('Storage booking submitted. Admin / Warehouse Keeper will approve and generate your Space Certificate.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not submit booking.');
     } finally {
@@ -161,13 +239,56 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-dashed border-[#C1C1C1] bg-white px-4 py-2.5">
           <span className="text-xs text-[#5A5A5A]">
-            <strong className="text-[#191919]">PDF Pre-Fill:</strong> Upload Into-Bond BOE / Invoice PDF
+            <strong className="text-[#191919]">PDF Uploads (up to 2):</strong> Upload BOE PDF &amp; optional Supporting PDF
           </span>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] bg-[#191919] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333333]">
-            <FileUp className="h-3.5 w-3.5" />
-            <span>{extracting ? 'Extracting…' : 'Upload BOE PDF'}</span>
-            <input type="file" accept=".pdf" className="hidden" disabled={extracting} onChange={handlePdfUpload} />
-          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-[4px] bg-[#191919] text-xs font-bold text-white">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 hover:bg-[#333333]">
+                <FileUp className="h-3.5 w-3.5" />
+                <span>{extracting ? 'Extracting…' : boeFile ? boeFile.name.slice(0, 18) : '1. Upload BOE PDF'}</span>
+                <input type="file" accept=".pdf" className="hidden" disabled={extracting} onChange={handlePdfUpload} />
+              </label>
+              {boeFile && !extracting && (
+                <button
+                  type="button"
+                  aria-label="Remove BOE PDF"
+                  onClick={() => {
+                    setBoeFile(null);
+                    setExtractedNote(null);
+                  }}
+                  className="cursor-pointer border-l border-white/20 px-2 py-1.5 hover:bg-[#333333]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="inline-flex items-center rounded-[4px] border border-[#191919] bg-white text-xs font-bold text-[#191919]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 hover:bg-[#FAF9F6]">
+                <FileUp className="h-3.5 w-3.5" />
+                <span>{supportingPdf ? supportingPdf.name.slice(0, 18) : '2. Supporting PDF'}</span>
+                <input
+                  type="file"
+                  accept=".pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    e.target.value = '';
+                    setSupportingPdf(file);
+                  }}
+                />
+              </label>
+              {supportingPdf && (
+                <button
+                  type="button"
+                  aria-label="Remove Supporting PDF"
+                  onClick={() => setSupportingPdf(null)}
+                  className="cursor-pointer border-l border-[#D8D8D8] px-2 py-1.5 text-[#5A5A5A] hover:bg-[#F2F2F2] hover:text-[#191919]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         {extractedNote && (
@@ -178,8 +299,24 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>Company / Importer Name *</label>
+            <label className={labelClass}>Customer Company Name *</label>
             <input className={inputClass} required value={form.customerName} onChange={(e) => update('customerName', e.target.value)} />
+            <span className="mt-0.5 block text-[10px] text-[#7A7A7A]">
+              Your company (editable in My Profile settings)
+            </span>
+          </div>
+          <div>
+            <label className={labelClass}>BOE Importer Name *</label>
+            <input
+              className={inputClass}
+              required
+              placeholder="Extracted from BOE PDF"
+              value={form.importerName}
+              onChange={(e) => update('importerName', e.target.value)}
+            />
+            <span className="mt-0.5 block text-[10px] text-[#7A7A7A]">
+              Importer on the uploaded Bill of Entry
+            </span>
           </div>
           <div>
             <label className={labelClass}>IEC Code (10 chars) *</label>
@@ -210,6 +347,61 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
             <input className={`${inputClass} font-mono`} value={form.bondNumber} onChange={(e) => update('bondNumber', e.target.value)} />
           </div>
           <div>
+            <label className={labelClass}>Bond Date</label>
+            <input type="date" className={`${inputClass} font-mono`} value={form.bondDate} onChange={(e) => update('bondDate', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Port Code / Warehouse Code</label>
+            <input className={`${inputClass} font-mono uppercase`} placeholder="e.g. INTRV4 / TRV1U001" value={form.portCode} onChange={(e) => update('portCode', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Origin of Cargo</label>
+            <SelectDropdown
+              value={form.originType}
+              onChange={(val) => {
+                update('originType', val);
+                if (val === 'customs_station' && (!form.originLocation || form.originLocation === 'Bonded Warehouse')) {
+                  update('originLocation', 'Customs Station');
+                } else if (val === 'another_warehouse' && (!form.originLocation || form.originLocation === 'Customs Station')) {
+                  update('originLocation', '');
+                }
+              }}
+              options={[
+                { value: 'customs_station', label: 'Customs Station (Port / Airport)' },
+                { value: 'another_warehouse', label: 'Another Bonded Warehouse' },
+              ]}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Origin Location / Station</label>
+            <input
+              className={inputClass}
+              placeholder={form.originType === 'another_warehouse' ? 'Source warehouse name / code' : 'e.g. Trivandrum Air Cargo / Port'}
+              value={form.originLocation}
+              onChange={(e) => update('originLocation', e.target.value)}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Customs Broker / CHA (Optional)</label>
+            <input className={inputClass} placeholder="Broker / CHA name & licence" value={form.customsBroker} onChange={(e) => update('customsBroker', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Customs Auth / Permission Ref (Optional)</label>
+            <input className={inputClass} placeholder="Warehousing / transfer order ref" value={form.customsAuthRef} onChange={(e) => update('customsAuthRef', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Vehicle Number (Optional)</label>
+            <input className={`${inputClass} font-mono uppercase`} placeholder="e.g. KL-07-CX-4821" value={form.vehicleNumber} onChange={(e) => update('vehicleNumber', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Driver Name (Optional)</label>
+            <input className={inputClass} value={form.driverName} onChange={(e) => update('driverName', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>OTL / Seal Number (Optional)</label>
+            <input className={`${inputClass} font-mono uppercase`} placeholder="One-Time Lock / Seal no." value={form.otlNumber} onChange={(e) => update('otlNumber', e.target.value)} />
+          </div>
+          <div>
             <label className={labelClass}>Expected Arrival (ETA)</label>
             <input type="datetime-local" className={`${inputClass} font-mono`} value={form.inwardEta} onChange={(e) => update('inwardEta', e.target.value)} />
           </div>
@@ -225,6 +417,172 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
             <label className={labelClass}>Declared Gross Weight (kg) *</label>
             <input type="number" min={0.01} step="0.01" className={`${inputClass} font-mono`} required value={form.declaredWeightKg} onChange={(e) => update('declaredWeightKg', e.target.value)} />
           </div>
+          <div className="sm:col-span-2">
+            <label className={labelClass}>Special Handling Requirements / Instructions (Optional)</label>
+            <input
+              className={inputClass}
+              placeholder="e.g. Temperature sensitive, fragile, forklift required, customs escort notes"
+              value={form.specialInstructions}
+              onChange={(e) => update('specialInstructions', e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="rounded-[6px] border border-[#D8D8D8] bg-[#FAF9F6]">
+          <button
+            type="button"
+            onClick={() => setShowBreakdown((v) => !v)}
+            className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-left"
+          >
+            <div>
+              <div className="text-xs font-bold text-[#191919]">
+                Package Breakdown &amp; Dimensions (Optional)
+              </div>
+              <div className="text-[11px] text-[#5A5A5A]">
+                Specify inner boxes, individual pieces, sacks &amp; per-package weights if known (e.g. 10 boxes in 1 pallet)
+              </div>
+            </div>
+            {showBreakdown ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-[#5A5A5A]" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#5A5A5A]" />
+            )}
+          </button>
+
+          {showBreakdown && (
+            <div className="space-y-3 border-t border-[#D8D8D8] px-3.5 py-3">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className={labelClass}>Number of Boxes</label>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    className={`${inputClass} font-mono`}
+                    value={boxesCount}
+                    onChange={(e) => {
+                      setBoxesCount(e.target.value);
+                      syncBreakdownRows(Number(e.target.value) || 0, Number(piecesCount) || 0, Number(sacksCount) || 0);
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Individual Pieces</label>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    className={`${inputClass} font-mono`}
+                    value={piecesCount}
+                    onChange={(e) => {
+                      setPiecesCount(e.target.value);
+                      syncBreakdownRows(Number(boxesCount) || 0, Number(e.target.value) || 0, Number(sacksCount) || 0);
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Number of Sacks</label>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    className={`${inputClass} font-mono`}
+                    value={sacksCount}
+                    onChange={(e) => {
+                      setSacksCount(e.target.value);
+                      syncBreakdownRows(Number(boxesCount) || 0, Number(piecesCount) || 0, Number(e.target.value) || 0);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-[#5A5A5A]">
+                    Per-Box / Package Dimensions &amp; Weight (Optional)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDimensions((prev) => [
+                        ...prev,
+                        { index: prev.length + 1, type: 'box' },
+                      ])
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[#C1C1C1] bg-white px-2 py-1 text-[11px] font-semibold text-[#191919] hover:bg-[#F2F2F2]"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Add Package
+                  </button>
+                </div>
+
+                {dimensions.length > 0 && (
+                  <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                    {dimensions.map((row, idx) => (
+                      <div
+                        key={idx}
+                        className="grid grid-cols-12 items-center gap-1.5 rounded-[4px] border border-[#E5E5E5] bg-white px-2 py-1.5 text-xs"
+                      >
+                        <span className="col-span-3 font-mono text-[11px] font-semibold capitalize text-[#191919]">
+                          {row.type} #{row.index}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.1"
+                          placeholder="L (cm)"
+                          className="col-span-2 rounded border border-[#D8D8D8] px-1.5 py-1 font-mono text-[11px]"
+                          value={row.lengthCm ?? ''}
+                          onChange={(e) => updateDimension(idx, 'lengthCm', e.target.value)}
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.1"
+                          placeholder="W (cm)"
+                          className="col-span-2 rounded border border-[#D8D8D8] px-1.5 py-1 font-mono text-[11px]"
+                          value={row.widthCm ?? ''}
+                          onChange={(e) => updateDimension(idx, 'widthCm', e.target.value)}
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.1"
+                          placeholder="H (cm)"
+                          className="col-span-2 rounded border border-[#D8D8D8] px-1.5 py-1 font-mono text-[11px]"
+                          value={row.heightCm ?? ''}
+                          onChange={(e) => updateDimension(idx, 'heightCm', e.target.value)}
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          placeholder="Wt (kg)"
+                          className="col-span-2 rounded border border-[#D8D8D8] px-1.5 py-1 font-mono text-[11px]"
+                          value={row.weightKg ?? ''}
+                          onChange={(e) => updateDimension(idx, 'weightKg', e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Remove ${row.type} ${row.index}`}
+                          onClick={() =>
+                            setDimensions((prev) =>
+                              prev
+                                .filter((_, i) => i !== idx)
+                                .map((item, i) => ({ ...item, index: i + 1 }))
+                            )
+                          }
+                          className="col-span-1 flex cursor-pointer justify-center text-[#7A7A7A] hover:text-[#852929]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {error && (
@@ -517,7 +875,19 @@ export const CustomerProfileDialog: React.FC<{
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className={labelClass}>Mobile Number *</label>
-            <input className={inputClass} required placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input
+              className={`${inputClass} ${profile.phone ? 'cursor-not-allowed bg-[#F2F2F2] text-[#5A5A5A]' : ''}`}
+              required
+              disabled={Boolean(profile.phone)}
+              placeholder="+91 98765 43210"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            {profile.phone && (
+              <span className="mt-0.5 block text-[10px] text-[#7A7A7A]">
+                Registered mobile number (locked)
+              </span>
+            )}
           </div>
           <div>
             <label className={labelClass}>Contact Email *</label>
@@ -526,7 +896,7 @@ export const CustomerProfileDialog: React.FC<{
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>Company / Importer Name</label>
+            <label className={labelClass}>Company Name</label>
             <input className={inputClass} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
           </div>
           <div>

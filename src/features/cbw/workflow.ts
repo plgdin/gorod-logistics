@@ -174,19 +174,11 @@ export function analyzeJobWorkflow(
       sopRef: 'SOP 4.1.8',
     });
   }
-  if (perms.canNotify && isHold && !job.escalationNotifiedAt) {
-    actions.push({
-      kind: 'customs_notice',
-      label: 'Log Customs Notice',
-      primary: true,
-      sopRef: 'SOP 4.1.8',
-    });
-  }
   if (perms.canResolve && isHold) {
     actions.push({
       kind: 'resolve_hold',
       label: 'Resolve Hold',
-      primary: Boolean(job.escalationNotifiedAt) || !perms.canNotify,
+      primary: true,
       sopRef: 'SOP 4.1.8',
     });
   }
@@ -626,17 +618,7 @@ export function buildSopProcessSteps(
         evidence: noticeSent
           ? [{ label: 'Sent', value: formatDateTime(job.escalationNotifiedAt) }]
           : [],
-        actions:
-          perms.canNotify && isHold && !noticeSent
-            ? [
-                {
-                  kind: 'customs_notice',
-                  label: 'Log Customs Notice',
-                  primary: true,
-                  sopRef: 'SOP 4.1.8',
-                },
-              ]
-            : [],
+        actions: [],
       },
       {
         id: 'hold_reweigh',

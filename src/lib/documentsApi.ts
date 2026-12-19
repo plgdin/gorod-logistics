@@ -91,7 +91,7 @@ export function parseExtractedCustomsText(text: string): ExtractedPdfFields {
   // 1. BOE Number & Date — try ICEGATE header row first (e.g. "INTRV4 9364425 19/05/2026 W"),
   //    then generic "BOE No: ..." / "Bill of Entry No: ..." labels.
   const icegateBeHeader =
-    /\b([A-Z0-9]{4,8})\s+(\d{6,10})\s+(\d{2}[\/\-]\d{2}[\/\-]\d{4})\s+[WHI]\b/i.exec(
+    /\b([A-Z0-9]{4,8})\s+(\d{6,10})\s+(\d{2}[\/\-]\d{2}[\/\-]\d{4})\s+[WHIX]\b/i.exec(
       normalized
     );
   const icegateBareBe =
