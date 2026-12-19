@@ -1,13 +1,22 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ShieldCheck, MapPin, ArrowUpRight } from 'lucide-react';
 import { TARIFFS } from '../../data/tariffs';
 
 export const Footer: React.FC = () => {
+  const { pathname } = useLocation();
+  const isHome = pathname === '/';
   return (
-    <footer className="bg-slate-950 text-slate-400 border-t border-slate-800 text-sm">
+    <footer className={`relative z-10 overflow-hidden border-t border-white/15 text-sm text-slate-300 ${isHome ? 'bg-transparent' : 'bg-[#0c0c0c]'}`}>
+      {!isHome && (
+        <div
+          className="pointer-events-none absolute inset-0 bg-cover bg-bottom bg-no-repeat"
+          style={{ backgroundImage: "url('/Gemini_Generated_Image_942a6268d69e0ebe.png')" }}
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b0b0c]/85 via-[#0b0b0c]/60 to-[#0b0b0c]/30" />
       {/* Main Footer Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="relative mx-auto max-w-7xl px-4 pb-28 pt-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand & Mission */}
           <div className="lg:col-span-2 space-y-4">

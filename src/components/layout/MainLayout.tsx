@@ -10,8 +10,14 @@ export const MainLayout: React.FC = () => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  const isHome = pathname === '/';
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white">
+    <div
+      className={`min-h-screen flex flex-col selection:bg-[#852929] selection:text-white ${
+        isHome ? 'bg-[#0b0b0c] text-white' : 'bg-slate-50 text-slate-900'
+      }`}
+    >
       <Header />
       <main className="flex-1">
         <Outlet />

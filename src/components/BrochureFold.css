@@ -1,0 +1,145 @@
+/* =========================================================
+   INTERACTIVE THREE-FOLD BROCHURE (GOROD LOGISTICS)
+   ========================================================= */
+.fold-brochure-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 12px 0 24px;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.fold-brochure {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 1360px;
+  min-height: 640px;
+  perspective: 2400px;
+  transform-style: preserve-3d;
+  box-sizing: border-box;
+}
+
+.fold-brochure__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  min-height: 640px;
+  transform-style: preserve-3d;
+}
+
+.fold-brochure__panel {
+  position: relative;
+  min-height: 640px;
+  transform-style: preserve-3d;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.fold-brochure__panel--left {
+  transform-origin: right center;
+  background: #faf8f6;
+  color: #191919;
+  border-radius: 10px 0 0 10px;
+  border: 1px solid rgba(25, 25, 25, 0.12);
+  border-right: 1px solid rgba(25, 25, 25, 0.1);
+  box-shadow: -8px 16px 36px rgba(0, 0, 0, 0.25);
+}
+
+.fold-brochure__panel--middle {
+  background: #141416;
+  color: #ffffff;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+  z-index: 2;
+}
+
+.fold-brochure__panel--right {
+  transform-origin: left center;
+  background: #ffffff;
+  color: #191919;
+  border-radius: 0 10px 10px 0;
+  border: 1px solid rgba(25, 25, 25, 0.12);
+  border-left: 1px solid rgba(25, 25, 25, 0.1);
+  box-shadow: 8px 16px 36px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.fold-brochure[data-folded='true'] .fold-brochure__panel--left {
+  transform: rotateY(72deg);
+  opacity: 0.7;
+}
+
+.fold-brochure[data-folded='true'] .fold-brochure__panel--right {
+  transform: rotateY(-72deg);
+  opacity: 0.7;
+}
+
+/* Mobile Tabs (< 1024px) */
+.fold-brochure__mobile-tabs {
+  display: none;
+  width: 100%;
+  max-width: 640px;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.mobile-tab-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(20, 20, 22, 0.75);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.2s ease;
+}
+
+.mobile-tab-btn.--active {
+  background: #852929;
+  border-color: #852929;
+  color: #ffffff;
+}
+
+.details-fade-wrap {
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.details-fade-wrap[data-fade='fading-out'] {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.details-fade-wrap[data-fade='fading-in'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 1023px) {
+  .fold-brochure__mobile-tabs {
+    display: flex;
+  }
+
+  .fold-brochure__grid {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .fold-brochure__panel {
+    display: none;
+    min-height: auto;
+    border-radius: 10px !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .fold-brochure__panel--active-mobile {
+    display: block;
+  }
+}
+
