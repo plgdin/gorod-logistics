@@ -28,11 +28,11 @@ export const Footer: React.FC = () => {
 
             <div className="pt-2 text-xs text-slate-400 space-y-1.5">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-blue-500 shrink-0" />
+                <MapPin className="w-4 h-4 text-[#e6b8a2] shrink-0" />
                 <span>Thiruvananthapuram, Kerala, India</span>
               </div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[#e6b8a2] shrink-0" />
                 <span>Customs-Bonded Facility Under Indian Customs Act 1962</span>
               </div>
             </div>
@@ -122,9 +122,9 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li className="pt-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-xs text-slate-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                  Phase 1: Public Web Portal
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#141416] border border-white/15 text-xs text-slate-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#852929]"></span>
+                  CBW Licence TRV1U001
                 </span>
               </li>
             </ul>
