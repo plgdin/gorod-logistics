@@ -4,6 +4,7 @@ import { LogOut, User } from 'lucide-react';
 import { useOptionalAuth } from '../../features/auth/AuthContext';
 import { CBW_DETAILS, SOP_ROLES } from '../../features/sop/sopData';
 import type { DbHealth } from '../../lib/supabase';
+import { OfflineSyncBar } from '../ui/OfflineSyncBar';
 
 interface StationHeaderProps {
   dbHealth?: DbHealth | null;
@@ -86,6 +87,7 @@ export const StationHeader: React.FC<StationHeaderProps> = ({ dbHealth }) => {
         </div>
 
         <div className="flex items-center gap-3">
+          <OfflineSyncBar />
           {dbHealth !== undefined && (
             <div
               className="hidden items-center gap-2 rounded-[4px] border border-white/15 bg-white/5 px-3 py-1 text-xs text-[#C1C1C1] md:flex"

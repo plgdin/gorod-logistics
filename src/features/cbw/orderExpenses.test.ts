@@ -38,10 +38,10 @@ describe('validateOperationDocumentation', () => {
     expect(validateOperationDocumentation(baseDocs)).toBeNull();
   });
 
-  it('requires receipt and label for unloading, but makes them optional for loading', () => {
+  it('requires label (not receipt) for unloading, and makes label optional for loading', () => {
     expect(
       validateOperationDocumentation({ ...baseDocs, operation: 'unloading', receiptPath: '' })
-    ).toContain('Receipt upload is mandatory');
+    ).toBeNull();
     expect(
       validateOperationDocumentation({ ...baseDocs, operation: 'unloading', labelPath: '' })
     ).toContain('Label upload is mandatory');

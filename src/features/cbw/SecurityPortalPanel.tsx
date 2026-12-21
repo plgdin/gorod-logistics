@@ -3,13 +3,15 @@ import { QrCode, ShieldCheck, UserPlus } from 'lucide-react';
 import {
   fetchVisitorLogs,
   lookupBarcodeDetails,
+  lookupOutpassDetails,
   runVisitorActionV2,
   scanOutpassBarcodeExitV2,
   type PackageBarcodeRecord,
   type VisitorLogRecord,
 } from '../../lib/v2Api';
-import { parsePackageBarcode } from '../../lib/referenceSystem';
 import { formatDateTime } from '../../lib/format';
+import { useAutosaveDraft } from '../../lib/offlineSync';
+import { BarcodeSvg } from '../../components/ui/BarcodeSvg';
 
 interface SecurityPortalPanelProps {
   onMutated?: () => void;
@@ -23,12 +25,20 @@ export const SecurityPortalPanel: React.FC<SecurityPortalPanelProps> = ({ onMuta
   const [scanError, setScanError] = useState<string | null>(null);
 
   const [visitors, setVisitors] = useState<VisitorLogRecord[]>([]);
-  const [vName, setVName] = useState('');
-  const [vPhone, setVPhone] = useState('');
-  const [vCompany, setVCompany] = useState('');
-  const [vIdProof, setVIdProof] = useState('');
-  const [vPurpose, setVPurpose] = useState('');
-  const [vVehicle, setVVehicle] = useState('');
+  const {
+    value: visitorDraft,
+    setValue: setVisitorDraft,
+    savedAt: visitorSavedAt,
+    clearDraft: clearVisitorDraft,
+  } = useAutosaveDraft('security-visitor-form-v2', {
+    vName: '',
+    vPhone: '',
+    vCompany: '',
+    vIdProof: '',
+    vPurpose: '',
+    vVehicle: '',
+  });
+  const [visitorNotice, setVisitorNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadVisitors = useCallback(async () => {
@@ -42,16 +52,23 @@ export const SecurityPortalPanel: React.FC<SecurityPortalPanelProps> = ({ onMuta
   const handleLookup = async () => {
     setScanError(null);
     setScanResult(null);
-    if (!barcodeInput.trim()) return;
-    const parsed = parsePackageBarcode(barcodeInput);
-    const pkg = await lookupBarcodeDetails(barcodeInput);
+    const clean = barcodeInput.trim();
+    if (!clean) return;
+    const [pkg, outpass] = await Promise.all([
+      lookupBarcodeDetails(clean),
+      lookupOutpassDetails(clean),
+    ]);
     setScannedPkg(pkg);
-    if (pkg) {
+    if (outpass) {
       setScanResult(
-        `Matched ${pkg.barcode} (Master Ref: ${pkg.masterRef}, Bin: ${pkg.binLocation || '—'}, Status: ${pkg.status})`
+        `Matched Outpass ${outpass.outpassBarcode || outpass.outpassNumber} (Removal: ${outpass.removalNumber}, Status: ${outpass.status})`
+      );
+    } else if (pkg) {
+      setScanResult(
+        `Matched Package ${pkg.barcode} (Master Ref: ${pkg.masterRef}, Bin: ${pkg.binLocation || '—'}, Status: ${pkg.status})`
       );
     } else {
-      setScanResult(`Parsed Master Ref: ${parsed.masterRef}. Ready for Outpass exit scan.`);
+      setScanError(`Barcode "${clean}" was not found in package barcodes or issued outpasses.`);
     }
   };
 
@@ -77,25 +94,36 @@ export const SecurityPortalPanel: React.FC<SecurityPortalPanelProps> = ({ onMuta
 
   const handleIssueVisitor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!vName.trim()) return;
+    if (!visitorDraft.vName.trim()) return;
     setBusy(true);
+    setVisitorNotice(null);
     try {
-      await runVisitorActionV2({
+      const res = await runVisitorActionV2({
         action: 'issue_pass',
-        visitorName: vName,
-        visitorPhone: vPhone,
-        companyName: vCompany,
-        idProof: vIdProof,
-        purpose: vPurpose || 'Warehouse Visit',
-        vehicleNumber: vVehicle,
+        visitorName: visitorDraft.vName,
+        visitorPhone: visitorDraft.vPhone,
+        companyName: visitorDraft.vCompany,
+        idProof: visitorDraft.vIdProof,
+        purpose: visitorDraft.vPurpose || 'Warehouse Visit',
+        vehicleNumber: visitorDraft.vVehicle,
       });
-      setVName('');
-      setVPhone('');
-      setVCompany('');
-      setVIdProof('');
-      setVPurpose('');
-      setVVehicle('');
-      await loadVisitors();
+      clearVisitorDraft();
+      setVisitorDraft({
+        vName: '',
+        vPhone: '',
+        vCompany: '',
+        vIdProof: '',
+        vPurpose: '',
+        vVehicle: '',
+      });
+      setVisitorNotice(
+        res.queued
+          ? 'Offline: visitor pass queued and will sync when connectivity returns.'
+          : 'Visitor pass generated.'
+      );
+      if (!res.queued) {
+        await loadVisitors();
+      }
     } finally {
       setBusy(false);
     }
@@ -103,9 +131,17 @@ export const SecurityPortalPanel: React.FC<SecurityPortalPanelProps> = ({ onMuta
 
   const handleVisitorStatus = async (id: string, action: 'check_in' | 'check_out') => {
     setBusy(true);
+    setVisitorNotice(null);
     try {
-      await runVisitorActionV2({ action, visitorId: id });
-      await loadVisitors();
+      const res = await runVisitorActionV2({ action, visitorId: id });
+      setVisitorNotice(
+        res.queued
+          ? `Offline: visitor ${action.replace('_', ' ')} queued for sync.`
+          : `Visitor ${action === 'check_in' ? 'checked in' : 'checked out'}.`
+      );
+      if (!res.queued) {
+        await loadVisitors();
+      }
     } finally {
       setBusy(false);
     }
@@ -177,53 +213,56 @@ export const SecurityPortalPanel: React.FC<SecurityPortalPanelProps> = ({ onMuta
 
       {/* 2. Visitor Management */}
       <div className="rounded-[6px] border border-[#D8D8D8] bg-white p-5">
-        <div className="flex items-center gap-2 border-b border-[#E5E3DD] pb-3">
-          <UserPlus className="h-4 w-4 text-[#852929]" />
-          <h3 className="text-sm font-bold text-[#191919]">
-            Security Visitor Pass &amp; In/Out Register
-          </h3>
+        <div className="flex items-center justify-between gap-2 border-b border-[#E5E3DD] pb-3">
+          <div className="flex items-center gap-2">
+            <UserPlus className="h-4 w-4 text-[#852929]" />
+            <h3 className="text-sm font-bold text-[#191919]">
+              Security Visitor Pass &amp; In/Out Register
+            </h3>
+          </div>
+          {visitorSavedAt && <span className="text-[10px] text-emerald-700">Autosaved {visitorSavedAt}</span>}
         </div>
         <form onSubmit={(e) => void handleIssueVisitor(e)} className="mt-4 grid gap-2.5 sm:grid-cols-3">
           <input
             required
             type="text"
-            value={vName}
-            onChange={(e) => setVName(e.target.value)}
+            value={visitorDraft.vName}
+            onChange={(e) => setVisitorDraft({ ...visitorDraft, vName: e.target.value })}
             placeholder="Visitor Name *"
             className="h-8 rounded border border-[#C1C1C1] px-2.5 text-xs"
           />
           <input
             type="text"
-            value={vPhone}
-            onChange={(e) => setVPhone(e.target.value)}
+            value={visitorDraft.vPhone}
+            onChange={(e) => setVisitorDraft({ ...visitorDraft, vPhone: e.target.value })}
             placeholder="Phone Number"
             className="h-8 rounded border border-[#C1C1C1] px-2.5 text-xs"
           />
           <input
             type="text"
-            value={vCompany}
-            onChange={(e) => setVCompany(e.target.value)}
+            value={visitorDraft.vCompany}
+            onChange={(e) => setVisitorDraft({ ...visitorDraft, vCompany: e.target.value })}
             placeholder="Company / Agency"
             className="h-8 rounded border border-[#C1C1C1] px-2.5 text-xs"
           />
           <input
             type="text"
-            value={vIdProof}
-            onChange={(e) => setVIdProof(e.target.value)}
+            value={visitorDraft.vIdProof}
+            onChange={(e) => setVisitorDraft({ ...visitorDraft, vIdProof: e.target.value })}
             placeholder="ID Proof / Badge No."
             className="h-8 rounded border border-[#C1C1C1] px-2.5 text-xs"
           />
           <input
             type="text"
-            value={vPurpose}
-            onChange={(e) => setVPurpose(e.target.value)}
+            value={visitorDraft.vPurpose}
+            onChange={(e) => setVisitorDraft({ ...visitorDraft, vPurpose: e.target.value })}
             placeholder="Purpose of Visit"
             className="h-8 rounded border border-[#C1C1C1] px-2.5 text-xs"
           />
           <input
             type="text"
-            value={vVehicle}
-            onChange={(e) => setVVehicle(e.target.value)}
+            value={visitorDraft.vVehicle}
+            onChange={(e) => setVisitorDraft({ ...visitorDraft, vVehicle: e.target.value })}
             placeholder="Vehicle No. (optional)"
             className="h-8 rounded border border-[#C1C1C1] px-2.5 text-xs"
           />
@@ -237,6 +276,11 @@ export const SecurityPortalPanel: React.FC<SecurityPortalPanelProps> = ({ onMuta
             </button>
           </div>
         </form>
+        {visitorNotice && (
+          <div className="mt-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">
+            {visitorNotice}
+          </div>
+        )}
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
@@ -260,7 +304,12 @@ export const SecurityPortalPanel: React.FC<SecurityPortalPanelProps> = ({ onMuta
               ) : (
                 visitors.map((v) => (
                   <tr key={v.id} className="border-b border-[#EFEFEF]">
-                    <td className="px-3 py-2 font-mono font-bold">{v.passNumber}</td>
+                    <td className="px-3 py-2 font-mono font-bold">
+                      <div>{v.passNumber}</div>
+                      <div className="mt-1">
+                        <BarcodeSvg value={v.passNumber} height={20} showLabel={false} />
+                      </div>
+                    </td>
                     <td className="px-3 py-2">
                       <div className="font-semibold">{v.visitorName}</div>
                       <div className="text-[11px] text-[#7A7A7A]">

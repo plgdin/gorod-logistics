@@ -73,11 +73,34 @@ export async function getCbwDocumentSignedUrl(path: string): Promise<string> {
   return data.signedUrl;
 }
 
+const MONTH_MAP: Record<string, string> = {
+  JAN: '01',
+  FEB: '02',
+  MAR: '03',
+  APR: '04',
+  MAY: '05',
+  JUN: '06',
+  JUL: '07',
+  AUG: '08',
+  SEP: '09',
+  OCT: '10',
+  NOV: '11',
+  DEC: '12',
+};
+
 function normalizeIsoDate(raw: string): string | undefined {
   const trimmed = raw.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
   const dmy = /^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/.exec(trimmed);
   if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  const dMonY = /^(\d{1,2})[\-\s]([A-Za-z]{3})[\-\s](\d{2,4})$/.exec(trimmed);
+  if (dMonY) {
+    const mon = MONTH_MAP[dMonY[2].toUpperCase()];
+    if (mon) {
+      const year = dMonY[3].length === 2 ? `20${dMonY[3]}` : dMonY[3];
+      return `${year}-${mon}-${dMonY[1].padStart(2, '0')}`;
+    }
+  }
   return undefined;
 }
 
@@ -88,14 +111,14 @@ function normalizeIsoDate(raw: string): string | undefined {
 export function parseExtractedCustomsText(text: string): ExtractedPdfFields {
   const normalized = text.replace(/\r/g, '\n');
 
-  // 1. BOE Number & Date — try ICEGATE header row first (e.g. "INTRV4 9364425 19/05/2026 W"),
+  // 1. BOE Number & Date — try ICEGATE header row first (e.g. "INTRV4 9364425 19/05/2026 W" or "INTRV4 3844854 17-SEP-26 WAREHO"),
   //    then generic "BOE No: ..." / "Bill of Entry No: ..." labels.
   const icegateBeHeader =
-    /\b([A-Z0-9]{4,8})\s+(\d{6,10})\s+(\d{2}[\/\-]\d{2}[\/\-]\d{4})\s+[WHIX]\b/i.exec(
+    /\b([A-Z0-9]{4,8})\s+(\d{6,10})\s+(\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{1,2}-[A-Za-z]{3}-\d{2,4})\s+(?:WAREHO\w*|[WHIX])\b/i.exec(
       normalized
     );
   const icegateBareBe =
-    /BE\s*No\s+BE\s*Date[\s\S]{0,120}?\b(\d{6,10})\s+(\d{2}[\/\-]\d{2}[\/\-]\d{4})/i.exec(
+    /BE\s*No\s+BE\s*Date[\s\S]{0,120}?\b(\d{6,10})\s+(\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{1,2}-[A-Za-z]{3}-\d{2,4})/i.exec(
       normalized
     );
   const boeMatch =
@@ -145,11 +168,14 @@ export function parseExtractedCustomsText(text: string): ExtractedPdfFields {
     /1\.IMPORTER\s*NAME\s*&?\s*ADDRESS[^\n]*\n\s*([A-Z0-9][A-Z0-9 &.,()\/\-]{2,75}?)(?:\s+3\.AEO|\s+2\.CB|\n|$)/i.exec(
       normalized
     );
+  const oocImporterMatch =
+    /\bImporter\s+([A-Z][A-Z0-9 &.,()\/\-]{3,75}?)(?:\n|$)/i.exec(normalized);
   const custMatch =
     icegateImporterMatch ||
     /(?:Importer|Consignee|Customer|Company)\s*(?:Name)?\s*[:\-]\s*([^\n]{3,80})/i.exec(
       normalized
-    );
+    ) ||
+    oocImporterMatch;
   const icegateAddrBlock =
     /1\.IMPORTER\s*NAME\s*&?\s*ADDRESS[^\n]*\n[^\n]+\n([\s\S]{5,220}?)(?:\n\s*(?:AD\s*CODE|C\.\s*DUTY|1\.BCD|\d+\.UCR))/i.exec(
       normalized
@@ -201,7 +227,8 @@ export function parseExtractedCustomsText(text: string): ExtractedPdfFields {
     /\b(TRV[A-Z0-9]{4,8})\b/.exec(normalized);
   const chaMatch =
     /2\.CB\s*NAME\s+([^\n]+?)(?:\s+3\.AEO|\n|$)/i.exec(normalized) ||
-    /CHA\s*NAME\s*[:\-]\s*([^\n]+)/i.exec(normalized);
+    /CHA\s*NAME\s*[:\-]\s*([^\n]+)/i.exec(normalized) ||
+    /\bCHA\s+([A-Z][A-Z0-9 &.,()\/\-]{3,75}?)(?:\n|$)/i.exec(normalized);
   const igmMawbMatch =
     /\b(\d{6,8})\s+\d{2}\/\d{2}\/\d{4}\s+\d{2}\/\d{2}\/\d{4}\s+\d+\s+(\d{8,14})\s+\d{2}\/\d{2}\/\d{4}/i.exec(
       normalized

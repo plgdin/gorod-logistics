@@ -50,6 +50,7 @@ export interface RolePermissions {
   canLogGateIn: boolean;
   canWeigh: boolean;
   canAssignBin: boolean;
+  canIssueGra: boolean;
   canLogHandling: boolean;
   canNotify: boolean;
   canResolve: boolean;
@@ -60,29 +61,26 @@ export interface RolePermissions {
   canConfigureThreshold: boolean;
 }
 
+/**
+ * TBD 1 (Confirmed): Admin team is allowed to add/record Value Added Services (VAS) directly.
+ */
+export const ALLOW_ADMIN_VAS = true;
+
 export function getRolePermissions(role: UserRole | null): RolePermissions {
   return {
     canRegister: role === 'warehouse_keeper' || role === 'admin_compliance',
-    canApproveSpaceCert: role === 'warehouse_keeper',
+    canApproveSpaceCert: role === 'warehouse_keeper' || role === 'admin_compliance',
     canLogGateIn: role === 'security_team' || role === 'warehouse_keeper',
-    canWeigh:
-      role === 'warehouse_manager' ||
-      role === 'admin_compliance' ||
-      role === 'warehouse_keeper',
-    canAssignBin:
-      role === 'warehouse_manager' ||
-      role === 'warehouse_keeper' ||
-      role === 'admin_compliance',
-    canLogHandling:
-      role === 'warehouse_manager' ||
-      role === 'warehouse_keeper' ||
-      role === 'admin_compliance',
-    canNotify: role === 'warehouse_keeper' || role === 'admin_compliance',
+    canWeigh: role === 'warehouse_manager' || role === 'warehouse_keeper',
+    canAssignBin: role === 'warehouse_manager' || role === 'warehouse_keeper',
+    canIssueGra: role === 'warehouse_manager' || role === 'warehouse_keeper',
+    canLogHandling: role === 'warehouse_manager' || role === 'warehouse_keeper',
+    canNotify: false, // Customs Bond Officer email workflow removed
     canResolve: role === 'warehouse_keeper' || role === 'customs_bond_officer',
-    canRequestRemoval: role === 'warehouse_keeper' || role === 'admin_compliance',
-    canIssueNdc: role === 'accounts_team',
-    canIssueOutpass: role === 'warehouse_keeper' || role === 'admin_compliance',
-    canGateOut: role === 'security_team',
+    canRequestRemoval: role === 'warehouse_keeper',
+    canIssueNdc: role === 'accounts_team' || role === 'warehouse_keeper',
+    canIssueOutpass: role === 'warehouse_keeper',
+    canGateOut: role === 'security_team' || role === 'warehouse_keeper',
     canConfigureThreshold: role === 'warehouse_keeper',
   };
 }
@@ -106,12 +104,12 @@ export const ROLE_WORKSPACE_GUIDE: Record<
     emptyQueueHint: 'No consignments currently require Warehouse Keeper intervention.',
   },
   admin_compliance: {
-    postLabel: 'Admin Team · Customs Compliance',
-    sopScope: 'BOE Intake, Customs Notices & Outpass Release',
-    queueHeadline: 'Compliance Action Queue',
+    postLabel: 'Admin Team · Customer Communication & BOE Desk',
+    sopScope: 'Customer Communication, Job/BOE Registration, BOE Summary & Space Cert Approval',
+    queueHeadline: 'Admin Communication & Intake Queue',
     queueSubtitle:
-      'Register new 1:1 Into-Bond BOEs, dispatch Customs discrepancy emails, initiate Ex-Bond removals, or issue Outpasses.',
-    emptyQueueHint: 'No compliance filings, Customs notices, or Outpass releases are pending.',
+      'Communicate with customers, register inward BOEs when contacted, review uploaded BOE summaries, and approve Space Certificates.',
+    emptyQueueHint: 'No customer communications, BOE intakes, or Space Certificate approvals are pending.',
   },
   warehouse_manager: {
     postLabel: 'Warehouse Manager · Physical Operations',
@@ -333,18 +331,15 @@ export function analyzeJobWorkflow(
   }
 
   if (isHold) {
-    const noticed = Boolean(job.escalationNotifiedAt);
     return {
       stage: 3,
       stageLabel: 'Statutory Weight Hold',
       sopRef: 'SOP 4.1.8',
-      nextStepSummary: noticed
-        ? 'Customs notified. Awaiting Bond Officer disposition to unfreeze cargo.'
-        : 'Variance exceeds threshold. Dispatch & log Customs email notice first.',
-      waitingOnRole: noticed ? 'Customs Bond Officer / Keeper' : 'Admin / Keeper',
+      nextStepSummary: 'Variance exceeds threshold. Awaiting Warehouse Keeper disposition to unfreeze cargo.',
+      waitingOnRole: 'Warehouse Keeper',
       isHold: true,
       isCompleted: false,
-      needsMyAction: noticed ? perms.canResolve : perms.canNotify || perms.canResolve,
+      needsMyAction: perms.canResolve,
       availableActions: actions,
     };
   }
@@ -694,7 +689,7 @@ export function buildSopProcessSteps(
       sopRef: 'SOP 4.1.9',
     });
   }
-  if (perms.canRegister && inCleanCustody && !job.graId) {
+  if (perms.canIssueGra && inCleanCustody && !job.graId) {
     step3Actions.push({
       kind: 'issue_gra',
       label: 'Issue GRA',

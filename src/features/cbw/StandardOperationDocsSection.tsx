@@ -247,21 +247,14 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
         </div>
       )}
 
-      {/* 6. Dynamic Receipt & Label Rules */}
+      {/* 6. Dynamic Label & Union Labour Bill Rules (Operations Receipt removed per v2 spec) */}
       <div>
         <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5A5A5A]">
           {isUnloading
-            ? 'Unloading Documents (Receipt & Label Mandatory)'
-            : 'Loading Documents (Receipt & Label Optional)'}
+            ? 'Unloading Documents (Cargo Label Mandatory)'
+            : 'Loading Documents (Optional)'}
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <UploadSlot
-            label="Operation Receipt"
-            required={isUnloading}
-            uploadedName={fileNames.receiptPath}
-            busy={uploadingKey === 'receiptPath'}
-            onSelect={(f) => void handleUpload('receiptPath', 'receipt', f)}
-          />
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <UploadSlot
             label="Cargo Label"
             required={isUnloading}
@@ -308,7 +301,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
           </div>
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-[#5A5A5A]">
-              Union Labour Charges (₹)
+              Consolidated Union Labour Charge (₹)
             </label>
             <input
               type="number"
@@ -362,12 +355,10 @@ export async function persistOperationDocsAndExpenses(
     { category: 'vehicle_photo', path: docs.vehiclePhotoPath, name: 'Vehicle Photo' },
     { category: 'seal_photo', path: docs.sealPhotoPath, name: 'Seal Photo' },
     { category: 'seal_exception', path: docs.sealExceptionPath, name: 'Seal Discrepancy Report' },
-    { category: 'receipt', path: docs.receiptPath, name: `${operation} Receipt` },
     { category: 'label', path: docs.labelPath, name: `${operation} Label` },
     { category: 'union_bill', path: docs.unionBillPath, name: 'Union Labour Bill' },
   ];
 
-  let receiptDocId: string | undefined;
   let unionDocId: string | undefined;
 
   for (const item of entries) {
@@ -379,7 +370,6 @@ export async function persistOperationDocsAndExpenses(
       filePath: item.path,
       fileName: item.path.split('/').pop() || item.name,
     });
-    if (item.category === 'receipt') receiptDocId = docId;
     if (item.category === 'union_bill') unionDocId = docId;
   }
 
@@ -391,7 +381,6 @@ export async function persistOperationDocsAndExpenses(
       category: operation === 'unloading' ? 'unloading_charges' : 'loading_charges',
       description: operation === 'unloading' ? 'Unloading charges' : 'Loading charges',
       amount: opAmt,
-      documentId: receiptDocId,
     });
   }
 
@@ -401,7 +390,7 @@ export async function persistOperationDocsAndExpenses(
       jobId,
       operationType: operation,
       category: 'union_labour',
-      description: 'Union labour charges',
+      description: 'Consolidated Union Labour Charge',
       amount: unionAmt,
       documentId: unionDocId,
     });
@@ -415,7 +404,6 @@ export async function persistOperationDocsAndExpenses(
       category: 'other_charges',
       description: expenses.otherDescription.trim() || 'Other operational charges',
       amount: otherAmt,
-      documentId: receiptDocId,
     });
   }
 }

@@ -120,7 +120,7 @@ export async function fetchAssignedTeamContacts(
   try {
     const { data } = await supabase
       .from('profiles')
-      .select('id, full_name, email, phone, role')
+      .select('id, full_name, email, phone, phone_number, role')
       .in('role', ['warehouse_manager', 'admin_compliance'])
       .eq('is_active', true);
 
@@ -129,6 +129,7 @@ export async function fetchAssignedTeamContacts(
       full_name: string;
       email: string;
       phone?: string | null;
+      phone_number?: string | null;
       role: string;
     }>;
 
@@ -142,7 +143,7 @@ export async function fetchAssignedTeamContacts(
         ? {
             roleLabel: 'Operations Team',
             name: opsRow.full_name,
-            phone: opsRow.phone || '+91 471 319 1914',
+            phone: opsRow.phone || opsRow.phone_number || '+91 471 319 1914',
             email: opsRow.email,
           }
         : fallbackOps,
@@ -150,7 +151,7 @@ export async function fetchAssignedTeamContacts(
         ? {
             roleLabel: 'Admin Team',
             name: adminRow.full_name,
-            phone: adminRow.phone || '+91 471 319 1914',
+            phone: adminRow.phone || adminRow.phone_number || '+91 471 319 1914',
             email: adminRow.email,
           }
         : fallbackAdmin,
@@ -172,6 +173,80 @@ export async function approveAndGenerateSpaceCertificateV2(
   return { queued: res.queued, ref: res.data ? String(res.data) : undefined };
 }
 
+export interface JobV2Details {
+  importPortCode?: string;
+  boeSummary?: string;
+  customerVehicleNumber?: string;
+  customerDriverName?: string;
+  customerDriverPhone?: string;
+  opsVehicleVerified?: boolean;
+  vehicleDiscrepancyNotes?: string;
+  boxesCount?: number;
+  piecesCount?: number;
+  sacksCount?: number;
+  packageDimensions?: PackageDimensionInput[];
+  vasApplicable?: boolean;
+  vasAccounted?: boolean;
+  unionLabourCharge?: number;
+  expiryDate?: string;
+}
+
+export interface RemovalV2Details {
+  outpassBarcode?: string;
+  opsPaymentCompleted?: boolean;
+  opsPaymentRef?: string;
+  opsPaymentAmount?: number;
+}
+
+export async function fetchRemovalV2Details(
+  removalId: string
+): Promise<RemovalV2Details | null> {
+  const { data, error } = await supabase
+    .from('removals')
+    .select('outpass_barcode, ops_payment_completed, ops_payment_ref, ops_payment_amount')
+    .eq('id', removalId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const r = data as Record<string, unknown>;
+  return {
+    outpassBarcode: r.outpass_barcode ? String(r.outpass_barcode) : undefined,
+    opsPaymentCompleted: Boolean(r.ops_payment_completed),
+    opsPaymentRef: r.ops_payment_ref ? String(r.ops_payment_ref) : undefined,
+    opsPaymentAmount: r.ops_payment_amount != null ? Number(r.ops_payment_amount) : undefined,
+  };
+}
+
+export async function fetchJobV2Details(jobId: string): Promise<JobV2Details | null> {
+  const { data, error } = await supabase
+    .from('jobs')
+    .select(
+      'import_port_code, boe_summary, customer_vehicle_number, customer_driver_name, customer_driver_phone, ops_vehicle_verified, vehicle_discrepancy_notes, boxes_count, pieces_count, sacks_count, package_dimensions, vas_applicable, vas_accounted, union_labour_charge, expiry_date'
+    )
+    .eq('id', jobId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const r = data as Record<string, unknown>;
+  return {
+    importPortCode: r.import_port_code ? String(r.import_port_code) : undefined,
+    boeSummary: r.boe_summary ? String(r.boe_summary) : undefined,
+    customerVehicleNumber: r.customer_vehicle_number ? String(r.customer_vehicle_number) : undefined,
+    customerDriverName: r.customer_driver_name ? String(r.customer_driver_name) : undefined,
+    customerDriverPhone: r.customer_driver_phone ? String(r.customer_driver_phone) : undefined,
+    opsVehicleVerified: Boolean(r.ops_vehicle_verified),
+    vehicleDiscrepancyNotes: r.vehicle_discrepancy_notes ? String(r.vehicle_discrepancy_notes) : undefined,
+    boxesCount: r.boxes_count != null ? Number(r.boxes_count) : undefined,
+    piecesCount: r.pieces_count != null ? Number(r.pieces_count) : undefined,
+    sacksCount: r.sacks_count != null ? Number(r.sacks_count) : undefined,
+    packageDimensions: Array.isArray(r.package_dimensions)
+      ? (r.package_dimensions as PackageDimensionInput[])
+      : undefined,
+    vasApplicable: Boolean(r.vas_applicable),
+    vasAccounted: r.vas_accounted !== false,
+    unionLabourCharge: r.union_labour_charge != null ? Number(r.union_labour_charge) : undefined,
+    expiryDate: r.expiry_date ? String(r.expiry_date) : undefined,
+  };
+}
+
 export async function opsRecordPackageDetailsV2(input: {
   jobId: string;
   boxesCount: number;
@@ -185,26 +260,45 @@ export async function opsRecordPackageDetailsV2(input: {
   vasApplicable: boolean;
   vasAccounted: boolean;
   binLocation: string;
+  importPortCode?: string;
 }): Promise<{ queued: boolean }> {
-  const res = await callRpcWithOfflineFallback(
-    'Record Package Dimensions & Barcodes',
-    'ops_record_package_details',
-    {
-      p_job_id: input.jobId,
-      p_boxes_count: input.boxesCount,
-      p_pieces_count: input.piecesCount,
-      p_sacks_count: input.sacksCount,
-      p_dimensions: input.dimensions,
-      p_vehicle_number: input.vehicleNumber || null,
-      p_vehicle_verified: input.vehicleVerified,
-      p_vehicle_discrepancy: input.vehicleDiscrepancy || null,
-      p_union_labour_charge: input.unionLabourCharge,
-      p_vas_applicable: input.vasApplicable,
-      p_vas_accounted: input.vasAccounted,
-      p_bin_location: input.binLocation,
+  const basePayload = {
+    p_job_id: input.jobId,
+    p_boxes_count: input.boxesCount,
+    p_pieces_count: input.piecesCount,
+    p_sacks_count: input.sacksCount,
+    p_dimensions: input.dimensions,
+    p_vehicle_number: input.vehicleNumber || null,
+    p_vehicle_verified: input.vehicleVerified,
+    p_vehicle_discrepancy: input.vehicleDiscrepancy || null,
+    p_union_labour_charge: input.unionLabourCharge,
+    p_vas_applicable: input.vasApplicable,
+    p_vas_accounted: input.vasAccounted,
+    p_bin_location: input.binLocation,
+  };
+  try {
+    const res = await callRpcWithOfflineFallback(
+      'Record Package Dimensions & Barcodes',
+      'ops_record_package_details',
+      {
+        ...basePayload,
+        p_import_port_code: input.importPortCode?.trim().toUpperCase() || null,
+      }
+    );
+    return { queued: res.queued };
+  } catch (err) {
+    // Graceful fallback if DB hasn't been re-run with p_import_port_code yet
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('p_import_port_code') || msg.includes('PGRST202')) {
+      const res = await callRpcWithOfflineFallback(
+        'Record Package Dimensions & Barcodes',
+        'ops_record_package_details',
+        basePayload
+      );
+      return { queued: res.queued };
     }
-  );
-  return { queued: res.queued };
+    throw err;
+  }
 }
 
 export async function fetchPackageBarcodes(jobId: string): Promise<PackageBarcodeRecord[]> {
@@ -231,6 +325,40 @@ export async function fetchPackageBarcodes(jobId: string): Promise<PackageBarcod
   }));
 }
 
+export interface OutpassLookupRecord {
+  removalId: string;
+  removalNumber: string;
+  outpassNumber: string;
+  outpassBarcode?: string;
+  status: string;
+}
+
+export async function lookupOutpassDetails(
+  barcode: string
+): Promise<OutpassLookupRecord | null> {
+  const clean = barcode.trim().toUpperCase();
+  if (!clean) return null;
+  const { data, error } = await supabase
+    .from('removals')
+    .select('id, removal_number, outpass_number, outpass_barcode, status')
+    .or(
+      `outpass_barcode.ilike.${clean},outpass_number.ilike.${clean},removal_number.ilike.${clean}`
+    )
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  const r = data as Record<string, unknown>;
+  if (!r.outpass_number) return null;
+  return {
+    removalId: String(r.id),
+    removalNumber: String(r.removal_number),
+    outpassNumber: String(r.outpass_number),
+    outpassBarcode: r.outpass_barcode ? String(r.outpass_barcode) : undefined,
+    status: String(r.status),
+  };
+}
+
 export async function lookupBarcodeDetails(barcode: string): Promise<PackageBarcodeRecord | null> {
   const { data, error } = await supabase
     .from('package_barcodes')
@@ -254,6 +382,23 @@ export async function lookupBarcodeDetails(barcode: string): Promise<PackageBarc
     status: String(r.status || 'in_stock'),
     scannedAt: r.scanned_at ? String(r.scanned_at) : undefined,
   };
+}
+
+export async function updateJobVasV2(
+  jobId: string,
+  vasApplicable: boolean,
+  vasAccounted: boolean
+): Promise<{ queued: boolean }> {
+  const res = await callRpcWithOfflineFallback(
+    'Update Value Added Services',
+    'update_job_vas',
+    {
+      p_job_id: jobId,
+      p_vas_applicable: vasApplicable,
+      p_vas_accounted: vasAccounted,
+    }
+  );
+  return { queued: res.queued };
 }
 
 export async function opsMarkPaymentCompletedV2(
@@ -319,7 +464,7 @@ export async function runVisitorActionV2(input: {
   idProof?: string;
   purpose?: string;
   vehicleNumber?: string;
-}): Promise<void> {
+}): Promise<{ queued: boolean }> {
   const res = await callRpcWithOfflineFallback(
     `Visitor ${input.action}`,
     'security_visitor_action',
@@ -334,9 +479,7 @@ export async function runVisitorActionV2(input: {
       p_vehicle_number: input.vehicleNumber || null,
     }
   );
-  if (res.queued) {
-    throw new Error('Offline: visitor update queued for sync.');
-  }
+  return { queued: res.queued };
 }
 
 export async function fetchJobMessages(jobId: string): Promise<JobMessageRecord[]> {
@@ -378,11 +521,18 @@ export function computeExpiringAlerts(jobs: DashboardJob[]): ExpiryAlertItem[] {
   const now = Date.now();
   const alerts: ExpiryAlertItem[] = [];
   for (const job of jobs) {
-    if (job.status === 'Gate Out Closed' || !job.boeDate) continue;
-    const boeMs = new Date(job.boeDate).getTime();
-    if (Number.isNaN(boeMs)) continue;
-    // Standard 1-year initial warehousing period from BOE date (365 days)
-    const expiryMs = boeMs + 365 * 24 * 60 * 60 * 1000;
+    if (job.status === 'Gate Out Closed') continue;
+    let expiryMs = NaN;
+    if (job.expiryDate) {
+      expiryMs = new Date(job.expiryDate).getTime();
+    } else if (job.boeDate) {
+      const boeMs = new Date(job.boeDate).getTime();
+      if (!Number.isNaN(boeMs)) {
+        // Standard 1-year initial warehousing period from BOE date (365 days)
+        expiryMs = boeMs + 365 * 24 * 60 * 60 * 1000;
+      }
+    }
+    if (Number.isNaN(expiryMs)) continue;
     const daysLeft = Math.ceil((expiryMs - now) / (24 * 60 * 60 * 1000));
     if (daysLeft <= 45) {
       alerts.push({

@@ -97,9 +97,6 @@ export function validateOperationDocumentation(
   }
 
   if (docs.operation === 'unloading') {
-    if (!docs.receiptPath) {
-      return 'Receipt upload is mandatory for Unloading operations.';
-    }
     if (!docs.labelPath) {
       return 'Label upload is mandatory for Unloading operations.';
     }

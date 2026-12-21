@@ -173,6 +173,53 @@ const CustomerBoeLink: React.FC<{ jobId: string }> = ({ jobId }) => {
   );
 };
 
+const AssignedTeamStrip: React.FC<{
+  job: DashboardJob;
+  fallback: { ops: AssignedContactInfo; admin: AssignedContactInfo };
+  chatOpen: boolean;
+  onToggleChat: () => void;
+}> = ({ job, fallback, chatOpen, onToggleChat }) => {
+  const [team, setTeam] = useState(fallback);
+
+  useEffect(() => {
+    let active = true;
+    if (!job.assignedTo) {
+      setTeam(fallback);
+      return;
+    }
+    fetchAssignedTeamContacts(job.assignedTo)
+      .then((res) => {
+        if (active) setTeam(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [job.assignedTo, fallback]);
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5E3DD] bg-[#FAF9F6] px-3 py-2 text-[11px]">
+      <div className="flex flex-wrap gap-4">
+        <span>
+          <strong className="text-[#191919]">Ops{job.assignedToName ? ` (${job.assignedToName})` : ''}:</strong>{' '}
+          {team.ops.name} · {team.ops.phone} · {team.ops.email}
+        </span>
+        <span>
+          <strong className="text-[#191919]">Admin:</strong> {team.admin.name} ·{' '}
+          {team.admin.phone} · {team.admin.email}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={onToggleChat}
+        className="cursor-pointer font-semibold text-[#852929] underline"
+      >
+        {chatOpen ? 'Hide Messages' : 'Message Admin'}
+      </button>
+    </div>
+  );
+};
+
 export const CustomerPortalPage: React.FC = () => {
   const { currentUser, logout } = useAuth();
   const [jobs, setJobs] = useState<DashboardJob[]>([]);
@@ -588,27 +635,14 @@ export const CustomerPortalPage: React.FC = () => {
 
                   {/* Assigned Operations & Admin Contact Details + Communication */}
                   {contacts && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-[#E5E3DD] bg-[#FAF9F6] px-3 py-2 text-[11px]">
-                      <div className="flex flex-wrap gap-4">
-                        <span>
-                          <strong className="text-[#191919]">Ops:</strong> {contacts.ops.name} ·{' '}
-                          {contacts.ops.phone} · {contacts.ops.email}
-                        </span>
-                        <span>
-                          <strong className="text-[#191919]">Admin:</strong> {contacts.admin.name} ·{' '}
-                          {contacts.admin.phone} · {contacts.admin.email}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenChatJobId((prev) => (prev === job.id ? null : job.id))
-                        }
-                        className="cursor-pointer font-semibold text-[#852929] underline"
-                      >
-                        {openChatJobId === job.id ? 'Hide Messages' : 'Message Admin'}
-                      </button>
-                    </div>
+                    <AssignedTeamStrip
+                      job={job}
+                      fallback={contacts}
+                      chatOpen={openChatJobId === job.id}
+                      onToggleChat={() =>
+                        setOpenChatJobId((prev) => (prev === job.id ? null : job.id))
+                      }
+                    />
                   )}
                   {openChatJobId === job.id && (
                     <div className="mt-3">

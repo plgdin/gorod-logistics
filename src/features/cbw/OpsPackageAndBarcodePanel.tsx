@@ -3,13 +3,18 @@ import { Barcode, Box, CheckCircle2, CreditCard, Truck } from 'lucide-react';
 import type { UserRole } from '../auth/AuthContext';
 import type { DashboardJob } from '../../lib/jobsApi';
 import {
+  fetchJobV2Details,
   fetchPackageBarcodes,
   opsMarkPaymentCompletedV2,
   opsRecordPackageDetailsV2,
+  updateJobVasV2,
   type PackageBarcodeRecord,
 } from '../../lib/v2Api';
 import { generatePackageBarcodes, type PackageDimensionInput } from '../../lib/referenceSystem';
 import { useAutosaveDraft } from '../../lib/offlineSync';
+import { BarcodeSvg } from '../../components/ui/BarcodeSvg';
+import { ALLOW_ADMIN_VAS } from './workflow';
+import { buildJobTariffNdcBreakdown } from './tariffNdc';
 
 interface OpsPackageAndBarcodePanelProps {
   job: DashboardJob;
@@ -40,7 +45,8 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
   onMutated,
 }) => {
   const canEditOps = currentRole === 'warehouse_manager' || currentRole === 'warehouse_keeper';
-  const canAddVas = canEditOps || currentRole === 'admin_compliance';
+  // TBD 1: Controlled by ALLOW_ADMIN_VAS in workflow.ts
+  const canAddVas = canEditOps || (ALLOW_ADMIN_VAS && currentRole === 'admin_compliance');
 
   const { value: draft, setValue: setDraft, savedAt } = useAutosaveDraft<OpsDraftState>(
     `ops-pkg:${job.id}`,
@@ -49,7 +55,7 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
       boxes: job.packages || 1,
       pieces: 0,
       sacks: 0,
-      binLocation: job.assignedBin || 'A-01-01',
+      binLocation: job.assignedBin || 'BAY-A-01',
       vehicleNumber: job.vehicleRegistration || '',
       vehicleVerified: true,
       vehicleDiscrepancy: '',
@@ -65,7 +71,7 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
         weightKg: job.declaredWeightKg ? Number((job.declaredWeightKg / Math.max(1, job.packages || 1)).toFixed(2)) : 0,
       })),
       paymentRef: '',
-      paymentAmount: Math.max(2500, Math.round((job.declaredWeightKg || 50) * 15)),
+      paymentAmount: buildJobTariffNdcBreakdown(job).totalPayable,
     }
   );
 
@@ -75,8 +81,35 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
   const [error, setError] = useState<string | null>(null);
 
   const loadBarcodes = useCallback(async () => {
-    setBarcodes(await fetchPackageBarcodes(job.id));
-  }, [job.id]);
+    const [bcs, details] = await Promise.all([
+      fetchPackageBarcodes(job.id),
+      fetchJobV2Details(job.id).catch(() => null),
+    ]);
+    setBarcodes(bcs);
+    if (details) {
+      setDraft((prev) => ({
+        ...prev,
+        binLocation: job.assignedBin || prev.binLocation,
+        portCode: details.importPortCode || prev.portCode,
+        boxes: details.boxesCount != null && details.boxesCount > 0 ? details.boxesCount : prev.boxes,
+        pieces: details.piecesCount != null ? details.piecesCount : prev.pieces,
+        sacks: details.sacksCount != null ? details.sacksCount : prev.sacks,
+        vehicleNumber: details.customerVehicleNumber || prev.vehicleNumber,
+        vehicleVerified: details.opsVehicleVerified ?? prev.vehicleVerified,
+        vehicleDiscrepancy: details.vehicleDiscrepancyNotes || prev.vehicleDiscrepancy,
+        unionCharge:
+          details.unionLabourCharge != null && details.unionLabourCharge > 0
+            ? details.unionLabourCharge
+            : prev.unionCharge,
+        vasApplicable: details.vasApplicable ?? prev.vasApplicable,
+        vasAccounted: details.vasAccounted ?? prev.vasAccounted,
+        dimensions:
+          details.packageDimensions && details.packageDimensions.length > 0
+            ? details.packageDimensions
+            : prev.dimensions,
+      }));
+    }
+  }, [job.id, setDraft]);
 
   useEffect(() => {
     void loadBarcodes();
@@ -121,6 +154,7 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
         vasApplicable: draft.vasApplicable,
         vasAccounted: draft.vasAccounted,
         binLocation: draft.binLocation,
+        importPortCode: draft.portCode,
       });
       await loadBarcodes();
       setNotice(
@@ -131,6 +165,25 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
       onMutated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save package details.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveVasOnly = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await updateJobVasV2(job.id, draft.vasApplicable, draft.vasAccounted);
+      setNotice(
+        res.queued
+          ? 'VAS update queued offline for sync.'
+          : 'Value Added Services (VAS) updated.'
+      );
+      onMutated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update VAS.');
     } finally {
       setBusy(false);
     }
@@ -194,7 +247,40 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
         </div>
       </div>
 
-      {canAddVas && (
+      {!canEditOps && canAddVas && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#E5E3DD] bg-[#FAF9F6] px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-1.5 font-semibold">
+              <input
+                type="checkbox"
+                checked={draft.vasApplicable}
+                onChange={(e) => setDraft({ ...draft, vasApplicable: e.target.checked })}
+              />
+              VAS Applicable (Admin)
+            </label>
+            {draft.vasApplicable && (
+              <label className="flex cursor-pointer items-center gap-1.5 font-semibold text-emerald-700">
+                <input
+                  type="checkbox"
+                  checked={draft.vasAccounted}
+                  onChange={(e) => setDraft({ ...draft, vasAccounted: e.target.checked })}
+                />
+                VAS Accounted (Required before GRA)
+              </label>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleSaveVasOnly()}
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded bg-[#852929] px-3 font-bold text-white hover:bg-[#6E2020] disabled:opacity-50"
+          >
+            Save VAS
+          </button>
+        </div>
+      )}
+
+      {canEditOps && (
         <div className="space-y-3">
           {/* Counts + Port + Union */}
           <div className="grid gap-2.5 sm:grid-cols-5">
@@ -268,8 +354,8 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
               </span>
               <span className="text-[10px] text-[#7A7A7A]">L × W × H (cm) &amp; Weight (kg)</span>
             </div>
-            <div className="max-h-40 space-y-1.5 overflow-y-auto">
-              {draft.dimensions.slice(0, 20).map((dim, idx) => (
+            <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
+              {draft.dimensions.map((dim, idx) => (
                 <div key={idx} className="grid grid-cols-6 items-center gap-1.5 text-[11px]">
                   <span className="font-mono font-semibold text-[#5A5A5A]">#{idx + 1}</span>
                   <select
@@ -410,21 +496,25 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
             </button>
           </div>
 
-          {/* Generated Package Barcodes */}
-          <div className="rounded border border-[#E5E3DD] p-2.5">
-            <div className="text-[11px] font-bold text-[#5A5A5A]">
-              Package Barcodes ({barcodes.length > 0 ? barcodes.length : previewBarcodes.length}):
+          {/* Generated Package Barcodes (Scannable Code 39 SVGs) */}
+          <div className="rounded border border-[#E5E3DD] p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-bold text-[#5A5A5A]">
+                Package Barcodes ({barcodes.length > 0 ? barcodes.length : previewBarcodes.length}):
+              </span>
+              <span className="text-[10px] text-[#7A7A7A]">
+                Same Master Ref · Sequential suffix -1..-N
+              </span>
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {(barcodes.length > 0 ? barcodes.map((b) => b.barcode) : previewBarcodes)
-                .slice(0, 12)
                 .map((code) => (
-                  <span
+                  <div
                     key={code}
-                    className="rounded border border-[#D4D2CC] bg-[#FAF9F6] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#191919]"
+                    className="flex flex-col items-center rounded border border-[#D4D2CC] bg-white p-2"
                   >
-                    {code}
-                  </span>
+                    <BarcodeSvg value={code} height={34} />
+                  </div>
                 ))}
             </div>
           </div>

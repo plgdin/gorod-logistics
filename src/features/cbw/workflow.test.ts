@@ -65,7 +65,7 @@ describe('SOP workflow engine', () => {
     expect(customsAfterNotice.availableActions.map((a) => a.kind)).toContain('resolve_hold');
   });
 
-  it('allows removal request after a weight hold is resolved', () => {
+  it('allows removal request by warehouse_keeper after a weight hold is resolved (not admin_compliance)', () => {
     const resolvedJob: DashboardJob = {
       ...baseJob,
       receiptId: 'rec-1',
@@ -77,10 +77,13 @@ describe('SOP workflow engine', () => {
       status: 'Binned & GRA Issued',
     };
 
+    const keeper = analyzeJobWorkflow(resolvedJob, 'warehouse_keeper');
     const admin = analyzeJobWorkflow(resolvedJob, 'admin_compliance');
-    expect(admin.isHold).toBe(false);
-    expect(admin.needsMyAction).toBe(true);
-    expect(admin.availableActions.map((a) => a.kind)).toContain('removal');
+    expect(keeper.isHold).toBe(false);
+    expect(keeper.needsMyAction).toBe(true);
+    expect(keeper.availableActions.map((a) => a.kind)).toContain('removal');
+    expect(admin.needsMyAction).toBe(false);
+    expect(admin.availableActions.map((a) => a.kind)).not.toContain('removal');
   });
 
   it('does not expose removal before GRA/receipt closure', () => {
@@ -92,11 +95,11 @@ describe('SOP workflow engine', () => {
       status: 'Inspection Passed',
     };
 
-    const admin = analyzeJobWorkflow(withoutGra, 'admin_compliance');
-    expect(admin.availableActions.map((a) => a.kind)).not.toContain('removal');
+    const keeper = analyzeJobWorkflow(withoutGra, 'warehouse_keeper');
+    expect(keeper.availableActions.map((a) => a.kind)).not.toContain('removal');
   });
 
-  it('gates accounts_team NDC, admin outpass, and security gate_out in sequence', () => {
+  it('gates accounts_team NDC, warehouse_keeper outpass, and security gate_out in sequence', () => {
     const removalJob: DashboardJob = {
       ...baseJob,
       receiptId: 'rec-1',
@@ -119,9 +122,11 @@ describe('SOP workflow engine', () => {
       deliveryZoneVerifiedAt: '2026-12-03T10:00:00Z',
       status: 'NDC Cleared',
     };
+    const keeper = analyzeJobWorkflow(ndcClearedJob, 'warehouse_keeper');
     const admin = analyzeJobWorkflow(ndcClearedJob, 'admin_compliance');
-    expect(admin.needsMyAction).toBe(true);
-    expect(admin.availableActions.map((a) => a.kind)).toContain('outpass');
+    expect(keeper.needsMyAction).toBe(true);
+    expect(keeper.availableActions.map((a) => a.kind)).toContain('outpass');
+    expect(admin.availableActions.map((a) => a.kind)).not.toContain('outpass');
 
     const outpassJob: DashboardJob = {
       ...ndcClearedJob,
@@ -146,11 +151,11 @@ describe('SOP workflow engine', () => {
       status: 'NDC Cleared',
     };
 
-    const admin = analyzeJobWorkflow(ndcBeforeDelivery, 'admin_compliance');
-    expect(admin.availableActions.map((a) => a.kind)).not.toContain('outpass');
-    expect(admin.availableActions.map((a) => a.kind)).toContain('outward_weigh');
+    const keeper = analyzeJobWorkflow(ndcBeforeDelivery, 'warehouse_keeper');
+    expect(keeper.availableActions.map((a) => a.kind)).not.toContain('outpass');
+    expect(keeper.availableActions.map((a) => a.kind)).toContain('outward_weigh');
 
-    const steps = buildSopProcessSteps(ndcBeforeDelivery, 'admin_compliance', 5);
+    const steps = buildSopProcessSteps(ndcBeforeDelivery, 'warehouse_keeper', 5);
     const outpassStep = steps.find((step) => step.id === 'outpass');
     expect(outpassStep?.actions.map((a) => a.kind)).not.toContain('outpass');
   });

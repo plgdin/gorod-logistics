@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, FileUp, Plus, X } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { SelectDropdown, type SelectOption } from '../../components/ui/SelectDropdown';
@@ -14,6 +14,7 @@ import {
   type RemovalType,
 } from '../../lib/jobsApi';
 import { extractPdfDocumentDetails, uploadCbwDocument } from '../../lib/documentsApi';
+import { useAutosaveDraft } from '../../lib/offlineSync';
 import type { PackageDimensionInput } from '../../lib/referenceSystem';
 
 const inputClass =
@@ -57,7 +58,12 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
   onClose,
   onSaved,
 }) => {
-  const [form, setForm] = useState({
+  const {
+    value: form,
+    setValue: setForm,
+    savedAt: draftSavedAt,
+    clearDraft,
+  } = useAutosaveDraft('customer-booking-v2', {
     customerName: defaultCompany,
     importerName: '',
     iecCode: defaultIec,
@@ -96,6 +102,15 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
   const [extractedNote, setExtractedNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setBoeFile(null);
+      setSupportingPdf(null);
+      setExtractedNote(null);
+      setError(null);
+    }
+  }, [open]);
 
   const update = (key: keyof typeof form, val: string) =>
     setForm((prev) => ({ ...prev, [key]: val }));
@@ -208,18 +223,16 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
         customsAuthRef: form.customsAuthRef,
         vehicleNumber: form.vehicleNumber,
         driverName: form.driverName,
+        driverPhone: form.driverPhone,
         otlNumber: form.otlNumber,
         specialInstructions: form.specialInstructions,
         boeFile: boeFile || undefined,
+        supportingPdfFile: supportingPdf || undefined,
         packageBreakdown: hasBreakdown
           ? { boxesCount: b, piecesCount: p, sacksCount: s, dimensions }
           : undefined,
       });
-      if (supportingPdf) {
-        await uploadCbwDocument(supportingPdf, `customer/${form.boeNumber || 'boe'}`, 'supporting-pdf').catch(
-          () => undefined
-        );
-      }
+      clearDraft();
       onSaved('Storage booking submitted. Admin / Warehouse Keeper will approve and generate your Space Certificate.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not submit booking.');
@@ -240,6 +253,11 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-dashed border-[#C1C1C1] bg-white px-4 py-2.5">
           <span className="text-xs text-[#5A5A5A]">
             <strong className="text-[#191919]">PDF Uploads (up to 2):</strong> Upload BOE PDF &amp; optional Supporting PDF
+            {draftSavedAt && (
+              <span className="ml-2 text-[10px] font-semibold text-emerald-700">
+                · Autosaved {draftSavedAt}
+              </span>
+            )}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center rounded-[4px] bg-[#191919] text-xs font-bold text-white">
@@ -396,6 +414,10 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
           <div>
             <label className={labelClass}>Driver Name (Optional)</label>
             <input className={inputClass} value={form.driverName} onChange={(e) => update('driverName', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Driver Phone (Optional)</label>
+            <input className={inputClass} placeholder="e.g. +91 98XXXXXXXX" value={form.driverPhone} onChange={(e) => update('driverPhone', e.target.value)} />
           </div>
           <div>
             <label className={labelClass}>OTL / Seal Number (Optional)</label>

@@ -266,18 +266,15 @@ export const AdminDashboard: React.FC = () => {
     currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
   const canViewWeighingAudit =
     currentRole === 'warehouse_keeper' ||
-    currentRole === 'admin_compliance' ||
     currentRole === 'warehouse_manager' ||
     currentRole === 'customs_bond_officer';
   const canManageStaffRoles = currentRole === 'warehouse_keeper';
   const canViewAccountsLedger =
     currentRole === 'accounts_team' ||
-    currentRole === 'warehouse_keeper' ||
-    currentRole === 'admin_compliance';
+    currentRole === 'warehouse_keeper';
   const canViewSecurityGate =
     currentRole === 'security_team' ||
-    currentRole === 'warehouse_keeper' ||
-    currentRole === 'admin_compliance';
+    currentRole === 'warehouse_keeper';
 
   const tabs: Array<{
     id: WorkspaceTab;
@@ -792,11 +789,13 @@ export const AdminDashboard: React.FC = () => {
         )}
       </main>
 
-      <NewJobDialog
-        open={dialog?.kind === 'new_job'}
-        onClose={() => setDialog(null)}
-        onSaved={handleSaved}
-      />
+      {dialog?.kind === 'new_job' && (
+        <NewJobDialog
+          open
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
 
       {dialog?.kind === 'space_cert' && (
         <SpaceCertDialog

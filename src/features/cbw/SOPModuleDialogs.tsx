@@ -20,6 +20,7 @@ import {
   type WarehouseBinRecord,
 } from '../../lib/jobsApi';
 import { uploadCbwDocument } from '../../lib/documentsApi';
+import { fetchJobV2Details, updateJobVasV2 } from '../../lib/v2Api';
 import { formatDate, formatKg, toDateTimeLocalValue } from '../../lib/format';
 
 const inputClass =
@@ -220,7 +221,7 @@ export const EtaDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
     d.setHours(d.getHours() + 6, 0, 0, 0);
     return toDateTimeLocalValue(d);
   });
-  const [emailRef, setEmailRef] = useState('');
+  const [emailRef] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -241,7 +242,7 @@ export const EtaDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
         customsEmailRef: emailRef,
         notes,
       });
-      onSaved('Inward ETA recorded. Operations alerted and Customs notification logged.');
+      onSaved('Inward ETA recorded. Operations team alerted.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save ETA.');
     } finally {
@@ -253,7 +254,7 @@ export const EtaDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
     <Modal
       open={open}
       onClose={onClose}
-      title="Pre-Arrival ETA & Customs Notice"
+      title="Pre-Arrival ETA & Arrival Instructions"
       description={`${job.jobNumber} · ${job.boeNumber}`}
       width="lg"
     >
@@ -269,23 +270,13 @@ export const EtaDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
           />
         </div>
         <div>
-          <label className={labelClass}>Customs Bond Officer Email Reference</label>
-          <input
-            type="text"
-            className={`${inputClass} font-mono`}
-            value={emailRef}
-            onChange={(e) => setEmailRef(e.target.value)}
-            placeholder="e.g. Subject: GL-JOB-2026-0001 Pre-Arrival Notice"
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Special Handling / Escort Instructions</label>
+          <label className={labelClass}>Special Handling / Arrival Instructions</label>
           <textarea
             className={inputClass}
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Forklift / union labor / Bond Officer attendance"
+            placeholder="Forklift / union labour / special handling notes"
           />
         </div>
         <ErrorBox msg={error} />
@@ -534,11 +525,28 @@ export const GraDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
   );
   const [sealApplied, setSealApplied] = useState(true);
   const [emailedCustomer, setEmailedCustomer] = useState(true);
-  const [emailedCustoms, setEmailedCustoms] = useState(true);
+  const [vasApplicable, setVasApplicable] = useState<boolean>(Boolean(job.vasApplicable));
+  const [vasAccounted, setVasAccounted] = useState<boolean>(job.vasAccounted !== false);
   const [docPath, setDocPath] = useState('');
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchJobV2Details(job.id)
+      .then((details) => {
+        if (!active || !details) return;
+        setVasApplicable(Boolean(details.vasApplicable));
+        setVasAccounted(details.vasAccounted !== false);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [job.id]);
+
+  const vasPending = vasApplicable && !vasAccounted;
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -557,14 +565,21 @@ export const GraDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (vasPending) {
+      setError('Value Added Services (VAS) must be recorded and accounted for before issuing GRA.');
+      return;
+    }
     setBusy(true);
     try {
+      if (vasApplicable && vasAccounted) {
+        await updateJobVasV2(job.id, true, true);
+      }
       await issueGra({
         jobId: job.id,
         discrepanciesNoted: discrepancies,
         officialSeal: sealApplied,
         emailedToCustomer: emailedCustomer,
-        emailedToCustoms: emailedCustoms,
+        emailedToCustoms: false,
         documentUrl: docPath,
       });
       onSaved('Goods Received Acknowledgement (GRA) issued and receipt closed.');
@@ -584,6 +599,31 @@ export const GraDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
       width="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+        {vasApplicable && (
+          <div
+            className={`rounded-[4px] border px-3 py-2 text-xs ${
+              vasPending
+                ? 'border-[#852929] bg-[#F4E9E9] text-[#852929]'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            {vasPending ? (
+              <label className="flex cursor-pointer items-center gap-2 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={vasAccounted}
+                  onChange={(e) => setVasAccounted(e.target.checked)}
+                />
+                <span>
+                  Value Added Services (VAS) applicable — tick once all VAS items are recorded &amp; accounted before issuing GRA.
+                </span>
+              </label>
+            ) : (
+              <span className="font-semibold">✓ Applicable Value Added Services (VAS) accounted for.</span>
+            )}
+          </div>
+        )}
+
         <div>
           <label className={labelClass}>
             Discrepancies Noted {job.escalationTriggered && <span className="text-[#852929]">*</span>}
@@ -604,11 +644,7 @@ export const GraDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={emailedCustomer} onChange={(e) => setEmailedCustomer(e.target.checked)} />
-            <span>Emailed to Customer</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={emailedCustoms} onChange={(e) => setEmailedCustoms(e.target.checked)} />
-            <span>Emailed to Customs Bond Officer</span>
+            <span>Shared with Customer (Space Certificate &amp; GRA portal)</span>
           </label>
         </div>
 

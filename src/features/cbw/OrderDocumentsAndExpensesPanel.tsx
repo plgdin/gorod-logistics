@@ -445,7 +445,7 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
             }
             className="h-8 rounded-[4px] border border-[#C1C1C1] px-2 text-xs sm:col-span-3"
           >
-            <option value="union_labour">Union Labour</option>
+            <option value="union_labour">Consolidated Union Labour Charge (Single)</option>
             <option value="unloading_charges">Unloading Charges</option>
             <option value="loading_charges">Loading Charges</option>
             <option value="other_charges">Other Charges</option>
@@ -519,13 +519,14 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
       )}
       {/* 4. Operations Package Dimensions, Barcodes & Vehicle Verification */}
       <OpsPackageAndBarcodePanel
+        key={`ops-${job.id}`}
         job={job}
         currentRole={currentRole}
         onMutated={() => onSaved('Package details & barcodes saved.')}
       />
 
       {/* 5. Customer & Admin Communication */}
-      <JobCommunicationPanel jobId={job.id} jobNumber={job.jobNumber} />
+      <JobCommunicationPanel key={`comm-${job.id}`} jobId={job.id} jobNumber={job.jobNumber} />
 
       {showSpaceCertPrint && (
         <SpaceCertificatePrintModal

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileUp, Lock } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { DatePicker } from '../../components/ui/DatePicker';
@@ -39,6 +39,9 @@ import {
   validateOperationDocumentation,
   type StandardOperationDocsState,
 } from './orderExpenses';
+import { BarcodeSvg } from '../../components/ui/BarcodeSvg';
+import { buildJobTariffNdcBreakdown } from './tariffNdc';
+import { fetchRemovalV2Details, type RemovalV2Details } from '../../lib/v2Api';
 
 const inputClass =
   'h-10 w-full rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-3.5 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#852929] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#852929]/25 disabled:bg-[#F2F2F2] disabled:text-[#5A5A5A]';
@@ -142,6 +145,7 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
 
   const handleBoePdfUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
     setError(null);
     setExtractedNote(null);
@@ -245,17 +249,31 @@ export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) 
           <div className="text-xs text-[#5A5A5A]">
             <strong className="text-[#191919]">PDF Pre-Fill:</strong> Upload BOE / Invoice PDF to extract details and verify.
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] bg-[#191919] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333333]">
-            <FileUp className="h-3.5 w-3.5" />
-            <span>{extracting ? 'Extracting…' : 'Upload BOE PDF'}</span>
-            <input
-              type="file"
-              accept=".pdf"
-              className="hidden"
-              disabled={extracting}
-              onChange={handleBoePdfUpload}
-            />
-          </label>
+          <div className="flex items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] bg-[#191919] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#333333]">
+              <FileUp className="h-3.5 w-3.5" />
+              <span>{extracting ? 'Extracting…' : boeFile ? boeFile.name.slice(0, 20) : 'Upload BOE PDF'}</span>
+              <input
+                type="file"
+                accept=".pdf"
+                className="hidden"
+                disabled={extracting}
+                onChange={handleBoePdfUpload}
+              />
+            </label>
+            {boeFile && !extracting && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBoeFile(null);
+                  setExtractedNote(null);
+                }}
+                className="cursor-pointer rounded-[4px] border border-[#D8D8D8] px-2 py-1 text-xs font-semibold text-[#5A5A5A] hover:bg-[#F2F2F2]"
+              >
+                Clear PDF
+              </button>
+            )}
+          </div>
         </div>
 
         {extractedNote && <DialogNotice message={extractedNote} />}
@@ -718,7 +736,7 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
         scaleReading: entryMode === 'manual' ? null : capturedScaleReading,
       });
       await persistOperationDocsAndExpenses(job.id, 'unloading', opDocs, opExpenses);
-      onSaved('Weighment, mandatory photos, receipts & expenses recorded.');
+      onSaved('Weighment, mandatory photos, labels & expenses recorded.');
     } catch (submitError) {
       setError(errorText(submitError, 'Could not record the weighment.'));
     } finally {
@@ -1423,11 +1441,62 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
   onClose,
   onSaved,
 }) => {
-  const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [invoiceAmount, setInvoiceAmount] = useState('');
-  const [paymentVerified, setPaymentVerified] = useState(false);
+  const [remV2, setRemV2] = useState<RemovalV2Details | null>(null);
+  const tariffBreakdown = useMemo(
+    () =>
+      buildJobTariffNdcBreakdown({
+        ...job,
+        opsPaymentCompleted: remV2?.opsPaymentCompleted ?? job.opsPaymentCompleted,
+        opsPaymentRef: remV2?.opsPaymentRef ?? job.opsPaymentRef,
+        opsPaymentAmount: remV2?.opsPaymentAmount ?? job.opsPaymentAmount,
+      }),
+    [job, remV2]
+  );
+  const [invoiceNumber, setInvoiceNumber] = useState(
+    job.invoiceNumber || job.jobNumber
+  );
+  const [invoiceAmount, setInvoiceAmount] = useState(
+    String(
+      job.invoiceAmount && job.invoiceAmount >= tariffBreakdown.totalPayable
+        ? job.invoiceAmount
+        : tariffBreakdown.totalPayable
+    )
+  );
+  const [paymentVerified, setPaymentVerified] = useState(
+    Boolean(
+      job.opsPaymentCompleted &&
+        (job.opsPaymentAmount ?? 0) >= tariffBreakdown.totalPayable
+    )
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !job.removalId) return;
+    let active = true;
+    fetchRemovalV2Details(job.removalId)
+      .then((details) => {
+        if (!active || !details) return;
+        setRemV2(details);
+        if (
+          details.opsPaymentAmount != null &&
+          details.opsPaymentAmount >= tariffBreakdown.totalPayable
+        ) {
+          setInvoiceAmount(String(details.opsPaymentAmount));
+          if (details.opsPaymentCompleted) {
+            setPaymentVerified(true);
+          }
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [open, job.removalId, tariffBreakdown.totalPayable]);
+
+  const opsRecordedUnderpayment =
+    Boolean(remV2?.opsPaymentCompleted || job.opsPaymentCompleted) &&
+    (remV2?.opsPaymentAmount ?? job.opsPaymentAmount ?? 0) < tariffBreakdown.totalPayable;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -1445,6 +1514,12 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
       setError('Invoice amount must be greater than zero.');
       return;
     }
+    if (amount < tariffBreakdown.totalPayable) {
+      setError(
+        `Invoice amount (${formatCurrency(amount)}) is below the calculated tariff total (${formatCurrency(tariffBreakdown.totalPayable)}). Collect full settlement before issuing NDC.`
+      );
+      return;
+    }
     if (!paymentVerified) {
       setError('Confirm that the payment has been received and verified.');
       return;
@@ -1457,7 +1532,11 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
         invoiceNumber,
         invoiceAmount: amount,
       });
-      onSaved('No-Due Certificate issued. The outpass can now be released.');
+      onSaved(
+        job.deliveryZoneVerifiedAt
+          ? 'No-Due Certificate issued. The outpass can now be released.'
+          : 'No-Due Certificate issued. Outpass unlocks once Operations completes delivery-zone weighing.'
+      );
     } catch (submitError) {
       setError(errorText(submitError, 'Could not issue the NDC.'));
     } finally {
@@ -1471,13 +1550,49 @@ export const NdcDialog: React.FC<JobDialogProps> = ({
       onClose={onClose}
       title="Issue No-Due Certificate (NDC)"
       sopTag="SOP 4.2.6"
-      description={`Confirm payment for ${job.removalNumber || 'removal'} (${formatKg(
+      description={`Tariff-driven clearance for ${job.jobNumber} (${formatKg(
         job.requestedWeightKg
       )}).`}
       width="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-        <DialogNotice message="Confirm the invoice is paid in full before issuing the No-Due Certificate." />
+        <div className="rounded-[6px] border border-[#D8D8D8] bg-[#FAF9F6] p-3 text-xs">
+          <div className="mb-2 flex items-center justify-between font-bold text-[#191919]">
+            <span>
+              Applicable {tariffBreakdown.mode === 'sea' ? 'Sea' : 'Air'} Tariff Breakdown ({tariffBreakdown.durationWeeks} wk)
+            </span>
+            <span className="font-mono text-[#852929]">
+              {formatCurrency(tariffBreakdown.totalPayable)}
+            </span>
+          </div>
+          <div className="space-y-1 text-[#5A5A5A]">
+            {tariffBreakdown.lineItems.map((item) => (
+              <div key={item.name} className="flex justify-between gap-2">
+                <span>{item.name}</span>
+                <span className="font-mono">{formatCurrency(item.calculatedAmount)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between gap-2 border-t border-[#E5E3DD] pt-1">
+              <span>Consolidated Union Labour &amp; VAS</span>
+              <span className="font-mono">{formatCurrency(tariffBreakdown.unionAndVasCharge)}</span>
+            </div>
+          </div>
+          {(remV2?.opsPaymentCompleted || job.opsPaymentCompleted) && (
+            <div
+              className={`mt-2 rounded border px-2.5 py-1.5 font-semibold ${
+                opsRecordedUnderpayment
+                  ? 'border-amber-300 bg-amber-50 text-amber-900'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              }`}
+            >
+              {opsRecordedUnderpayment
+                ? `⚠ Operations recorded ${formatCurrency(remV2?.opsPaymentAmount ?? job.opsPaymentAmount)} (${remV2?.opsPaymentRef || job.opsPaymentRef || 'No Ref'}), which is below the calculated tariff total (${formatCurrency(tariffBreakdown.totalPayable)}). Reconcile full balance before issuing NDC.`
+                : `✓ Operations marked full payment completed${(remV2?.opsPaymentRef || job.opsPaymentRef) ? ` (Ref: ${remV2?.opsPaymentRef || job.opsPaymentRef})` : ''}.`}
+            </div>
+          )}
+        </div>
+
+        <DialogNotice message="Verify applicable tariff charges and payment receipt before issuing the No-Due Certificate." />
         <div>
           <label className={labelClass} htmlFor="ndc-invoice">
             Invoice number <span className="text-[#852929]">*</span>
@@ -1593,6 +1708,13 @@ export const OutpassDialog: React.FC<JobDialogProps> = ({
               {formatKg(job.requestedWeightKg)}
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-col items-center rounded-[6px] border border-[#D8D8D8] bg-white p-3">
+          <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+            Outpass Barcode (Security Scan-to-Exit)
+          </span>
+          <BarcodeSvg value={job.outpassBarcode || `${job.jobNumber}-OP`} height={38} />
         </div>
 
         <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3.5 py-2.5 text-sm leading-relaxed text-[#852929]">
@@ -1849,6 +1971,13 @@ export const CustomsNoticeDialog: React.FC<JobDialogProps> = ({
       width="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <div className="flex flex-col items-center rounded-[6px] border border-[#D8D8D8] bg-white p-3">
+          <span className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#5A5A5A]">
+            Outpass Barcode (Security Scan-to-Exit)
+          </span>
+          <BarcodeSvg value={job.outpassBarcode || `${job.jobNumber}-OP`} height={38} />
+        </div>
+
         <div className="flex items-start gap-2 rounded-[4px] border border-[#852929] bg-[#F4E9E9] px-3.5 py-2.5 text-sm leading-relaxed text-[#852929]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>

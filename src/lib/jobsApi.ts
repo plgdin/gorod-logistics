@@ -89,6 +89,14 @@ export interface DashboardJob {
   accountsVerifiedAt?: string;
   totalOrderExpense?: number;
   documentCount?: number;
+  expiryDate?: string;
+  outpassBarcode?: string;
+  importPortCode?: string;
+  vasApplicable?: boolean;
+  vasAccounted?: boolean;
+  opsPaymentCompleted?: boolean;
+  opsPaymentRef?: string;
+  opsPaymentAmount?: number;
 }
 
 interface DashboardJobRow {
@@ -156,6 +164,14 @@ interface DashboardJobRow {
   accounts_verified_at?: string | null;
   total_order_expense?: number | null;
   document_count?: number | null;
+  expiry_date?: string | null;
+  outpass_barcode?: string | null;
+  import_port_code?: string | null;
+  vas_applicable?: boolean | null;
+  vas_accounted?: boolean | null;
+  ops_payment_completed?: boolean | null;
+  ops_payment_ref?: string | null;
+  ops_payment_amount?: number | null;
 
   assigned_bin: string | null;
   created_at: string;
@@ -351,6 +367,15 @@ function mapRow(row: DashboardJobRow): DashboardJob {
     assignedBin: row.assigned_bin || undefined,
     status: mapStatus(row),
     ndcCleared: Boolean(row.ndc_cleared),
+    expiryDate: row.expiry_date || undefined,
+    outpassBarcode: row.outpass_barcode || undefined,
+    importPortCode: row.import_port_code || undefined,
+    vasApplicable: row.vas_applicable ?? undefined,
+    vasAccounted: row.vas_accounted ?? undefined,
+    opsPaymentCompleted: row.ops_payment_completed ?? undefined,
+    opsPaymentRef: row.ops_payment_ref || undefined,
+    opsPaymentAmount:
+      row.ops_payment_amount == null ? undefined : Number(row.ops_payment_amount),
 
     removalId: row.removal_id || undefined,
     removalNumber: row.removal_number || undefined,
@@ -1651,9 +1676,11 @@ export interface CustomerBookingInput {
   customsAuthRef?: string;
   vehicleNumber?: string;
   driverName?: string;
+  driverPhone?: string;
   otlNumber?: string;
   specialInstructions?: string;
   boeFile?: File;
+  supportingPdfFile?: File;
   packageBreakdown?: {
     boxesCount: number;
     piecesCount: number;
@@ -1737,6 +1764,32 @@ export async function submitCustomerBooking(
       fileName: uploaded.fileName,
       notes: 'Into-Bond BOE uploaded during customer storage booking.',
     });
+  }
+  if (input.supportingPdfFile) {
+    const uploadedSupport = await uploadCbwDocument(
+      input.supportingPdfFile,
+      `jobs/${jobId}`,
+      'supporting-pdf'
+    );
+    await recordJobDocument({
+      jobId,
+      operationType: 'intake',
+      docCategory: 'other',
+      filePath: uploadedSupport.path,
+      fileName: uploadedSupport.fileName,
+      notes: 'Supporting PDF uploaded during customer storage booking.',
+    });
+  }
+  if (input.vehicleNumber?.trim() || input.driverName?.trim() || input.driverPhone?.trim()) {
+    await supabase
+      .from('jobs')
+      .update({
+        customer_vehicle_number: input.vehicleNumber?.trim().toUpperCase() || null,
+        customer_driver_name: input.driverName?.trim() || null,
+        customer_driver_phone: input.driverPhone?.trim() || null,
+      })
+      .eq('id', jobId)
+      .then(() => undefined, () => undefined);
   }
   return jobId;
 }
