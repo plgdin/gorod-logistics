@@ -1,125 +1,235 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { smoothScrollTo } from '../../utils/smoothScroll';
 
-export const Header: React.FC = () => {
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+interface HeaderProps {
+  menuOpen?: boolean;
+  onToggleMenu?: () => void;
+}
+
+const NAV_LINKS = [
+  { to: '/', label: 'Home', anchor: '#main-screen' },
+  { to: '/about', label: 'About Us', anchor: '#about' },
+  { to: '/services', label: 'Services', anchor: '#services-brochure' },
+  { to: '/facilities', label: 'Facilities' },
+  { to: '/contact', label: 'Contact', anchor: '#contact' },
+  { to: '/login', label: 'CBW Portal' },
+] as const;
+
+export const Header: React.FC<HeaderProps> = ({
+  menuOpen = false,
+  onToggleMenu,
+}) => {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isHome = pathname === '/';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    const updateContrast = () => {
+      const header = document.getElementById('header');
+      if (!header) return;
 
-  const nav = [
-    ['/', 'Home'],
-    ['/services', 'Services'],
-    ['/facilities', 'Facilities'],
-    ['/about', 'About us'],
-    ['/contact', 'Contact'],
-    ['/login', 'CBW Portal'],
-  ] as const;
+      const isOnLightSurface = (element: Element) => {
+        const bounds = element.getBoundingClientRect();
+        const x = Math.max(0, Math.min(window.innerWidth - 1, bounds.left + bounds.width / 2));
+        const y = Math.max(0, Math.min(window.innerHeight - 1, bounds.top + bounds.height / 2));
+        const underHeader = document.elementsFromPoint(x, y).filter(
+          (candidate) => candidate !== header && !header.contains(candidate)
+        );
 
-  const isLightText = isHome || !scrolled;
+        for (const candidate of underHeader) {
+          let current: Element | null = candidate;
+          while (current && current !== document.documentElement) {
+            const background = window.getComputedStyle(current).backgroundColor;
+            const channels = background.match(/[\d.]+/g)?.map(Number);
+            if (channels && channels.length >= 3) {
+              const alpha = channels.length > 3 ? channels[3] : 1;
+              if (alpha >= 0.5) {
+                const luminance =
+                  (0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]) / 255;
+                return luminance > 0.68;
+              }
+            }
+            current = current.parentElement;
+          }
+        }
+
+        return false;
+      };
+
+      header
+        .querySelectorAll<HTMLElement>(
+          '.header__nav-item, .header__enquire-btn, .header__logo .logo, .header__burger'
+        )
+        .forEach((item) => item.classList.toggle('--over-light', isOnLightSurface(item)));
+    };
+
+    const handleScroll = () => {
+      const currentScrollY = Math.max(
+        window.scrollY || 0,
+        document.documentElement.scrollTop || 0,
+        document.body.scrollTop || 0
+      );
+      setIsScrolled(currentScrollY > 60);
+      updateContrast();
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isHome) {
+      setActiveSection(null);
+      return;
+    }
+
+    const handleActiveTrack = () => {
+      const viewMiddle = window.scrollY + 200;
+      const aboutEl = document.getElementById('about');
+      const servicesEl = document.getElementById('services');
+      const contactEl = document.getElementById('contact');
+
+      if (contactEl && viewMiddle >= contactEl.offsetTop - 120) {
+        setActiveSection('contact');
+      } else if (servicesEl && viewMiddle >= servicesEl.offsetTop - 120) {
+        setActiveSection('services');
+      } else if (aboutEl && viewMiddle >= aboutEl.offsetTop - 120) {
+        setActiveSection('about');
+      } else {
+        setActiveSection('home');
+      }
+    };
+
+    window.addEventListener('scroll', handleActiveTrack, { passive: true });
+    handleActiveTrack();
+    return () => window.removeEventListener('scroll', handleActiveTrack);
+  }, [isHome]);
+
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    to: string,
+    anchor?: string
+  ) => {
+    if (isHome && anchor) {
+      e.preventDefault();
+      smoothScrollTo(anchor, anchor === '#services-brochure' ? { offset: -96 } : undefined);
+      return;
+    }
+    if (to === pathname && isHome) {
+      e.preventDefault();
+      smoothScrollTo('top');
+    }
+  };
+
+  const handleEnquireClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isHome && document.getElementById('inquiry-form')) {
+      e.preventDefault();
+      smoothScrollTo('inquiry-form', { offset: -100 });
+      return;
+    }
+    if (!isHome) {
+      e.preventDefault();
+      navigate('/contact');
+    }
+  };
 
   return (
     <header
-      className={`liquid-header ${scrolled || open ? 'liquid-header--scrolled' : ''} ${
-        !isHome ? 'liquid-header--light' : ''
-      }`}
+      id="header"
+      className={`header --ready ${menuOpen ? '--menu-opened' : ''} ${
+        isScrolled || !isHome ? '--scrolled' : ''
+      } ${!isHome ? '--light-surface' : ''}`}
     >
-      <div className="liquid-header__bar">
-        <Link to="/" className="relative z-10 flex items-center gap-3" aria-label="Gorod Logistics home">
-          <img
-            src={isLightText ? '/logo-tint.png' : '/logo-cropped.png'}
-            alt="Gorod Logistics"
-            className="h-11 w-auto drop-shadow-sm transition-all duration-300"
-          />
-        </Link>
-
-        <nav
-          className="relative z-10 hidden items-center gap-7 lg:flex xl:gap-10"
-          aria-label="Main navigation"
-        >
-          {nav.map(([to, label]) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) =>
-                `relative pb-1 text-xs font-semibold tracking-[0.08em] transition-colors ${
-                  isLightText
-                    ? 'text-white/85 hover:text-white'
-                    : 'text-[#191919]/80 hover:text-[#852929]'
-                } ${
-                  isActive
-                    ? 'after:absolute after:bottom-0 after:left-1/2 after:h-[2px] after:w-5 after:-translate-x-1/2 after:bg-[#852929]'
-                    : ''
-                }`
+      <div className="header__top">
+        <div className="header__logo">
+          <Link
+            to="/"
+            className="logo --pc"
+            aria-label="Gorod Logistics home"
+            onClick={(e) => {
+              if (isHome) {
+                e.preventDefault();
+                smoothScrollTo('top');
               }
-            >
-              {label}
-            </NavLink>
-          ))}
+            }}
+          >
+            <img
+              src="/logo-tint.png"
+              alt="Gorod Logistics"
+              width={118}
+              height={52}
+              fetchPriority="high"
+              decoding="async"
+              className="logo-img logo-img--white"
+            />
+          </Link>
+        </div>
+
+        <nav className="header__nav-links" aria-label="Main navigation">
+          {NAV_LINKS.map((item) => {
+            const anchorKey =
+              item.to === '/'
+                ? 'home'
+                : item.to === '/about'
+                  ? 'about'
+                  : item.to === '/services'
+                    ? 'services'
+                    : item.to === '/contact'
+                      ? 'contact'
+                      : null;
+
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                onClick={(e) =>
+                  handleLinkClick(e, item.to, 'anchor' in item ? item.anchor : undefined)
+                }
+                className={({ isActive }) => {
+                  const sectionActive = isHome && anchorKey && activeSection === anchorKey;
+                  const active = isHome ? sectionActive : isActive;
+                  return `header__nav-item ${active ? '--active' : ''}`;
+                }}
+              >
+                {item.label}
+              </NavLink>
+            );
+          })}
         </nav>
 
-        <div className="relative z-10 flex items-center gap-3">
+        <div className="header__actions">
           <Link
             to="/contact"
-            className={`hidden items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-semibold tracking-[0.06em] transition-all sm:inline-flex ${
-              isLightText
-                ? 'border-white/35 bg-white/10 text-white hover:border-[#852929] hover:bg-[#852929]'
-                : 'border-[#191919]/25 bg-white/70 text-[#191919] hover:border-[#852929] hover:bg-[#852929] hover:text-white'
-            }`}
+            className="header__enquire-btn"
+            onClick={handleEnquireClick}
           >
-            <span>Enquire</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <span>Enquire Now</span>
+            <span className="header__enquire-arrow">→</span>
           </Link>
 
           <button
             type="button"
-            onClick={() => setOpen((prev) => !prev)}
-            className={`rounded-full p-2 transition-colors lg:hidden ${
-              isLightText ? 'text-white hover:bg-white/10' : 'text-[#191919] hover:bg-black/5'
-            }`}
-            aria-label="Toggle menu"
-            aria-expanded={open}
+            className={`header__burger ${menuOpen ? '--open' : ''}`}
+            onClick={onToggleMenu}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
           >
-            {open ? <X /> : <Menu />}
+            <svg width="24" height="18" viewBox="0 0 24 18" fill="none" aria-hidden="true">
+              <line x1="0" y1="4" x2="24" y2="4" strokeLinecap="round" />
+              <line x1="0" y1="14" x2="24" y2="14" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
       </div>
-
-      {open && (
-        <nav
-          className="pointer-events-auto mx-4 mt-2 rounded-2xl border border-white/15 bg-[#121214]/90 p-4 text-white shadow-2xl backdrop-blur-xl lg:hidden"
-          aria-label="Mobile navigation"
-        >
-          <div className="flex flex-col gap-1">
-            {nav.map(([to, label]) => (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-white/90 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                {label}
-              </NavLink>
-            ))}
-            <Link
-              to="/contact"
-              onClick={() => setOpen(false)}
-              className="mt-2 rounded-full bg-[#852929] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-[#6e2020]"
-            >
-              Enquire Now
-            </Link>
-          </div>
-        </nav>
-      )}
     </header>
   );
 };

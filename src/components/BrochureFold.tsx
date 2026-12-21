@@ -1,19 +1,36 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-  ArrowRight,
+  Building2,
   ChevronRight,
   Clock,
+  Compass,
   Container,
-  FileCheck2,
+  Cpu,
+  FileCheck,
+  FileSignature,
+  FileText,
+  Layers,
+  MapPin,
+  Package,
   PackageCheck,
   Plane,
+  Radio,
+  Receipt,
   Scale,
   ShieldCheck,
   Ship,
   Truck,
 } from 'lucide-react';
+import { smoothScrollTo } from '../utils/smoothScroll';
 import './BrochureFold.css';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface Capability {
   title: string;
@@ -28,6 +45,8 @@ interface ServiceItem {
   category: string;
   icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
   image: string;
+  topPhraseLine1: string;
+  topPhraseLine2: string;
   headline: string;
   description: string;
   capabilities: Capability[];
@@ -40,15 +59,17 @@ const SERVICES: ServiceItem[] = [
     title: 'Bonded warehousing',
     category: 'CBW TRV1U001',
     icon: Container,
-    image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1000&q=80',
+    image: '/images/panel3-port-agency.webp',
+    topPhraseLine1: 'PRECISION',
+    topPhraseLine2: 'IN EVERY BAY.',
     headline: 'Duty-deferred customs custody.',
     description:
-      'Licensed Public Customs-Bonded Warehouse under Section 57 of the Indian Customs Act 1962, keeping cargo safe until clearance.',
+      'Licensed Public Customs-Bonded Warehouse under Section 57 of the Indian Customs Act 1962, keeping cargo secure until clearance.',
     capabilities: [
-      { title: 'Space Certificates', desc: 'Fast space confirmation for Into-Bond BOE filing.', icon: FileCheck2 },
-      { title: 'Barcode & Bay Control', desc: 'Every package tagged, scanned, and tracked by bay.', icon: PackageCheck },
-      { title: '24/7 Perimeter Security', desc: 'Controlled gate registers and continuous monitoring.', icon: ShieldCheck },
-      { title: 'ICEGATE Reporting', desc: 'Monthly Form A & Form B statutory return accuracy.', icon: Clock },
+      { title: 'Space certificates', desc: 'Fast space confirmation for Into-Bond BOE filing.', icon: FileText },
+      { title: 'Barcode & bay control', desc: 'Every package tagged, scanned, and tracked by bay.', icon: PackageCheck },
+      { title: '24/7 perimeter gate', desc: 'Permanent physical gate registers and monitoring.', icon: ShieldCheck },
+      { title: 'ICEGATE reporting', desc: 'Monthly Form A & Form B statutory return filing.', icon: Clock },
     ],
   },
   {
@@ -57,15 +78,17 @@ const SERVICES: ServiceItem[] = [
     title: 'Air cargo handling',
     category: 'AIR FREIGHT',
     icon: Plane,
-    image: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=80',
+    image: '/images/case-6.webp',
+    topPhraseLine1: 'SPEED FIRST',
+    topPhraseLine2: 'AT EVERY DOCK.',
     headline: 'Fast airport-to-bond turnaround.',
     description:
-      'Priority receiving, inspection, and climate-conscious indoor storage for high-value and time-sensitive air shipments.',
+      'Priority receiving, inspection, and covered indoor storage for high-value and time-sensitive international air shipments.',
     capabilities: [
-      { title: 'Same-Day Intake', desc: 'Rapid vehicle gate-in and 9-point receipt check.', icon: Clock },
-      { title: 'Priority Tally', desc: 'Immediate package verification and photo evidence.', icon: PackageCheck },
-      { title: 'Customs Escort Desk', desc: 'Smooth coordination with inspecting Customs officers.', icon: ShieldCheck },
-      { title: 'Transparent Tariff', desc: 'Published per-kg and handling rates with zero surprises.', icon: FileCheck2 },
+      { title: 'Same-day intake', desc: 'Rapid vehicle gate-in and 9-point receipt check.', icon: Clock },
+      { title: 'Priority tally', desc: 'Immediate package count and 360° photo evidence.', icon: PackageCheck },
+      { title: 'Customs escort desk', desc: 'Direct coordination with inspecting Customs officers.', icon: ShieldCheck },
+      { title: 'Published tariff', desc: 'Clear per-kg bonding, de-bonding, and weekly rates.', icon: Receipt },
     ],
   },
   {
@@ -74,117 +97,388 @@ const SERVICES: ServiceItem[] = [
     title: 'Sea freight storage',
     category: 'SEA CARGO',
     icon: Ship,
-    image: 'https://images.unsplash.com/photo-1494412651409-8963ce7935a7?auto=format&fit=crop&w=1000&q=80',
+    image: '/images/case-4.webp',
+    topPhraseLine1: 'EVERY CONTAINER',
+    topPhraseLine2: 'COVERED 24/7.',
     headline: 'Port-linked container receiving.',
     description:
-      'Coordinated movement from Vizhinjam & Cochin ports into covered bonded bays with full OTL seal verification.',
+      'Coordinated cargo movement from Vizhinjam & Cochin ports into covered bonded bays with OTL seal verification.',
     capabilities: [
-      { title: 'OTL Seal Check', desc: 'One-Time-Lock verification before unloading starts.', icon: ShieldCheck },
-      { title: 'Heavy & Palletized', desc: 'Trained handling crew and forklift movement.', icon: Container },
-      { title: 'Partial Removals', desc: 'Clear cargo in batches while remaining stock stays bonded.', icon: PackageCheck },
-      { title: 'Port Coordination', desc: 'Seamless handoff from port gate to warehouse bay.', icon: Truck },
-    ],
-  },
-  {
-    id: 'ex-bond',
-    number: '04',
-    title: 'Ex-bond clearance',
-    category: 'SECTION 68',
-    icon: FileCheck2,
-    image: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=1000&q=80',
-    headline: 'Smooth domestic release.',
-    description:
-      'Structured Ex-Bond Bill of Entry verification, Out of Charge (OOC) checks, and fast No-Due Certificate issuance.',
-    capabilities: [
-      { title: 'OOC Verification', desc: 'Prompt validation of Customs Out of Charge orders.', icon: FileCheck2 },
-      { title: 'Accounts NDC', desc: 'Clear billing reconciliation and instant NDC release.', icon: Clock },
-      { title: 'Gate Pass Control', desc: 'Authorized Outpass unlocking physical gate exit.', icon: ShieldCheck },
-      { title: 'Audit Trail', desc: 'Complete digital and physical register closure.', icon: PackageCheck },
-    ],
-  },
-  {
-    id: 're-export-transfer',
-    number: '05',
-    title: 'Re-export & transfers',
-    category: 'SEC 67 & 69',
-    icon: Truck,
-    image: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1000&q=80',
-    headline: 'Supervised bond-to-bond movement.',
-    description:
-      'End-to-end handling for Section 69 re-exports and Section 67 transfers to other bonded warehouses under Customs OTL.',
-    capabilities: [
-      { title: 'Shipping Bill & LEO', desc: 'Complete verification for Section 69 re-export cargo.', icon: FileCheck2 },
-      { title: 'Form A Transfers', desc: 'Destination warehouse confirmation and bond tracking.', icon: Truck },
-      { title: 'Customs OTL Sealing', desc: 'Officer-supervised sealing before truck departure.', icon: ShieldCheck },
-      { title: 'Arrival Proof', desc: 'Tracked acknowledgement from destination warehouse.', icon: PackageCheck },
+      { title: 'OTL seal check', desc: 'One-Time-Lock inspection before unloading starts.', icon: ShieldCheck },
+      { title: 'FCL & LCL bays', desc: 'Dedicated 20ft & 40ft covered floor allocations.', icon: Building2 },
+      { title: 'Partial removals', desc: 'De-bond in batches while remaining cargo stays safe.', icon: Layers },
+      { title: 'Port coordination', desc: 'Smooth handoff from port gate to Valiyathura bay.', icon: Truck },
     ],
   },
   {
     id: 'weighbridge-compliance',
-    number: '06',
-    title: 'Weighbridge & SOP',
+    number: '04',
+    title: 'Weighbridge & ERP',
     category: 'SOP 4.1.8',
-    icon: Scale,
-    image: 'https://images.unsplash.com/photo-1565891741441-64926e441838?auto=format&fit=crop&w=1000&q=80',
-    headline: 'Precision weight & audit control.',
+    icon: Cpu,
+    image: '/images/case-8.webp',
+    topPhraseLine1: 'CALIBRATED',
+    topPhraseLine2: 'WEIGHT CONTROL.',
+    headline: 'Live scale telemetry & audit trail.',
     description:
-      'Calibrated scale checks at arrival and dispatch with strict ±5 kg discrepancy escalation to protect cargo integrity.',
+      'Electronic weighbridge capture at arrival and dispatch with strict ±5 kg discrepancy escalation to protect cargo integrity.',
     capabilities: [
-      { title: 'Live Scale Capture', desc: 'Direct weight logging at inward and delivery zones.', icon: Scale },
-      { title: '±5 kg Hold Rule', desc: 'Automatic Customs notice when variance exceeds 5 kg.', icon: ShieldCheck },
-      { title: 'Photo Evidence', desc: '360° arrival and dispatch photos tied to each job.', icon: PackageCheck },
-      { title: 'Live ERP Portal', desc: 'Step-by-step status tracking for every consignment.', icon: Clock },
+      { title: 'Live scale capture', desc: 'Direct serial weight logging at inward and delivery zones.', icon: Scale },
+      { title: '±5 kg hold rule', desc: 'Automatic Customs notice when variance exceeds 5 kg.', icon: ShieldCheck },
+      { title: '1:1 BOE tracking', desc: 'Every Bill of Entry mapped to one unique Job ID.', icon: Radio },
+      { title: 'Live ERP ledger', desc: 'Step-by-step custody status and immutable audit logs.', icon: Cpu },
+    ],
+  },
+  {
+    id: 'ex-bond',
+    number: '05',
+    title: 'Ex-bond clearance',
+    category: 'SECTION 68',
+    icon: FileCheck,
+    image: '/images/case-5.webp',
+    topPhraseLine1: 'RELEASE',
+    topPhraseLine2: 'WITHOUT DELAY.',
+    headline: 'Smooth domestic clearance.',
+    description:
+      'Structured Ex-Bond Bill of Entry verification, Out of Charge (OOC) checks, and fast No-Due Certificate issuance.',
+    capabilities: [
+      { title: 'OOC verification', desc: 'Prompt validation of Customs Out of Charge orders.', icon: FileCheck },
+      { title: 'Accounts NDC', desc: 'Clear billing reconciliation and instant NDC issue.', icon: Receipt },
+      { title: 'Outpass gate lock', desc: 'Authorized Outpass unlocking physical gate exit.', icon: ShieldCheck },
+      { title: 'Register closure', desc: 'Complete digital and physical outward gate sign-off.', icon: PackageCheck },
+    ],
+  },
+  {
+    id: 're-export-transfer',
+    number: '06',
+    title: 'Re-export & transfers',
+    category: 'SEC 67 & 69',
+    icon: Truck,
+    image: '/images/case-1.webp',
+    topPhraseLine1: 'SUPERVISED',
+    topPhraseLine2: 'BOND TRANSFERS.',
+    headline: 'Controlled bond-to-bond movement.',
+    description:
+      'End-to-end handling for Section 69 re-exports and Section 67 transfers to other bonded warehouses under Customs OTL.',
+    capabilities: [
+      { title: 'Shipping bill & LEO', desc: 'Full verification for Section 69 re-export cargo.', icon: FileSignature },
+      { title: 'Form A transfers', desc: 'Destination warehouse code and bond confirmation.', icon: Truck },
+      { title: 'Customs OTL seal', desc: 'Officer-supervised sealing prior to truck departure.', icon: ShieldCheck },
+      { title: 'Arrival proof', desc: 'Tracked acknowledgement from destination warehouse.', icon: Package },
+    ],
+  },
+  {
+    id: 'value-added-vas',
+    number: '07',
+    title: 'Value-added handling',
+    category: 'SECTION 64',
+    icon: Package,
+    image: '/images/case-7.webp',
+    topPhraseLine1: 'CUSTOMS',
+    topPhraseLine2: 'SECTION 64 CARE.',
+    headline: 'Authorized sorting, repacking & lashing.',
+    description:
+      'Supervised Section 64 bonded warehouse activities including palletization, re-labelling, sampling, and protective crating.',
+    capabilities: [
+      { title: 'Customs approval', desc: 'Prior Bond Officer permission and Keeper sign-off.', icon: ShieldCheck },
+      { title: 'Repacking & labeling', desc: 'Export-grade repacking, stenciling, and barcoding.', icon: Package },
+      { title: 'Union labor ops', desc: 'Trained handling crew and specialized forklift teams.', icon: Compass },
+      { title: 'Scope transparency', desc: 'Pre-approved work orders logged in ERP ledger.', icon: FileText },
+    ],
+  },
+  {
+    id: 'documentation',
+    number: '08',
+    title: 'Customs documentation',
+    category: 'DOCUMENTATION',
+    icon: FileText,
+    image: '/images/case-3.webp',
+    topPhraseLine1: 'COMPLIANCE',
+    topPhraseLine2: 'ON RECORD.',
+    headline: 'Accurate filings & statutory registers.',
+    description:
+      'Supporting Into-Bond, Ex-Bond, GRA issuance, Outpass generation, and monthly ICEGATE returns with complete accuracy.',
+    capabilities: [
+      { title: 'GRA & space certs', desc: 'Official sealed acknowledgements and capacity letters.', icon: FileSignature },
+      { title: 'Duty & challan checks', desc: 'Verification of duty payment and Customs permissions.', icon: FileCheck },
+      { title: 'No-Due certificates', desc: 'Verified financial clearance prior to gate release.', icon: Receipt },
+      { title: 'ICEGATE Form A & B', desc: 'Scheduled monthly returns and audit archiving.', icon: ShieldCheck },
     ],
   },
 ];
 
 export const BrochureFold: React.FC = () => {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [folded, setFolded] = useState(true);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [fadeState, setFadeState] = useState<'visible' | 'fading-out' | 'fading-in'>('visible');
   const [mobileTab, setMobileTab] = useState<'about' | 'services' | 'details'>('services');
+  const [step, setStep] = useState<0 | 2>(0);
+  const [fadeState, setFadeState] = useState<'visible' | 'fading-out' | 'fading-in'>('visible');
+  const sectionRef = useRef<HTMLElement>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
+
+  const currentService = SERVICES[selectedIndex] || SERVICES[0];
+  const CurrentIcon = currentService.icon;
+
+  const openBrochure = () => {
+    const stage = sectionRef.current?.querySelector<HTMLElement>('.fold-brochure');
+    const left = sectionRef.current?.querySelector<HTMLElement>('.fold-brochure__panel--left');
+    const right = sectionRef.current?.querySelector<HTMLElement>('.fold-brochure__panel--right');
+    if (tlRef.current) {
+      if (stage) stage.classList.add('is-scroll-scrubbed');
+      if (left) left.style.transition = 'none';
+      if (right) right.style.transition = 'none';
+      tlRef.current.play();
+      return;
+    }
+    setStep(2);
+  };
 
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setFolded(false);
-          }
-        });
-      },
-      { threshold: 0.2 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
+    const preload = () => {
+      SERVICES.forEach((s) => {
+        const img = new Image();
+        img.src = s.image;
+      });
+    };
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof idleWin.requestIdleCallback === 'function') {
+      const id = idleWin.requestIdleCallback(preload, { timeout: 2500 });
+      return () => idleWin.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(preload, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  const handleSelect = (idx: number) => {
-    if (window.innerWidth < 1024) {
+  useIsomorphicLayoutEffect(() => {
+    const root = sectionRef.current;
+    if (!root) return;
+
+    const stage = root.querySelector<HTMLElement>('.fold-brochure');
+    const left = root.querySelector<HTMLElement>('.fold-brochure__panel--left');
+    const right = root.querySelector<HTMLElement>('.fold-brochure__panel--right');
+    const shadow = root.querySelector<HTMLElement>('.fold-brochure__shadow');
+    const sheenLeft = root.querySelector<HTMLElement>('.fold-brochure__sheen--left');
+    const sheenRight = root.querySelector<HTMLElement>('.fold-brochure__sheen--right');
+
+    if (!stage || !left || !right) return;
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(min-width: 1024px)', () => {
+      stage.classList.add('is-scroll-scrubbed');
+      left.style.transition = 'none';
+      right.style.transition = 'none';
+
+      gsap.set(left, { rotateY: 180, transformOrigin: 'right center' });
+      gsap.set(right, { rotateY: -180, transformOrigin: 'left center' });
+      if (shadow) gsap.set(shadow, { scaleX: 0.35, opacity: 0.45 });
+      if (sheenLeft) gsap.set(sheenLeft, { opacity: 0, xPercent: -100 });
+      if (sheenRight) gsap.set(sheenRight, { opacity: 0, xPercent: -100 });
+
+      const tl = gsap.timeline({
+        paused: true,
+        onComplete: () => {
+          setStep(2);
+          stage.classList.remove('is-scroll-scrubbed');
+          left.style.transition = '';
+          right.style.transition = '';
+        },
+        onReverseComplete: () => {
+          setStep(0);
+          stage.classList.remove('is-scroll-scrubbed');
+          left.style.transition = '';
+          right.style.transition = '';
+        },
+      });
+      tlRef.current = tl;
+
+      tl.fromTo(
+        stage,
+        { scale: 0.94 },
+        { scale: 1, ease: 'power2.out', duration: 1.1 },
+        0
+      );
+      if (shadow) {
+        tl.to(shadow, { scaleX: 1, opacity: 0.82, ease: 'power2.out', duration: 1.1 }, 0);
+      }
+
+      tl.to(
+        left,
+        {
+          rotateY: 0,
+          ease: 'power2.inOut',
+          duration: 0.95,
+        },
+        0.05
+      );
+
+      if (sheenLeft) {
+        tl.fromTo(
+          sheenLeft,
+          { opacity: 0, xPercent: -100 },
+          { opacity: 0.45, xPercent: 40, ease: 'power1.in', duration: 0.45 },
+          0.05
+        ).to(
+          sheenLeft,
+          { opacity: 0, xPercent: 120, ease: 'power1.out', duration: 0.45 },
+          0.5
+        );
+      }
+
+      tl.to(
+        right,
+        {
+          rotateY: 0,
+          ease: 'power2.inOut',
+          duration: 0.95,
+        },
+        0.35
+      );
+
+      if (sheenRight) {
+        tl.fromTo(
+          sheenRight,
+          { opacity: 0, xPercent: -100 },
+          { opacity: 0.45, xPercent: 40, ease: 'power1.in', duration: 0.45 },
+          0.35
+        ).to(
+          sheenRight,
+          { opacity: 0, xPercent: 120, ease: 'power1.out', duration: 0.45 },
+          0.8
+        );
+      }
+
+      const playUnfold = () => {
+        stage.classList.add('is-scroll-scrubbed');
+        left.style.transition = 'none';
+        right.style.transition = 'none';
+        tl.play();
+      };
+
+      const closeFold = () => {
+        stage.classList.add('is-scroll-scrubbed');
+        left.style.transition = 'none';
+        right.style.transition = 'none';
+        tl.reverse();
+      };
+
+      const st = ScrollTrigger.create({
+        trigger: stage,
+        start: 'top 85%',
+        end: 'bottom 10%',
+        invalidateOnRefresh: true,
+        onEnter: playUnfold,
+        onLeave: closeFold,
+        onEnterBack: playUnfold,
+        onLeaveBack: closeFold,
+      });
+
+      let io: IntersectionObserver | null = null;
+      if (typeof IntersectionObserver !== 'undefined') {
+        io = new IntersectionObserver(
+          (entries) => {
+            if (
+              entries.some((entry) => entry.isIntersecting) &&
+              (tl.progress() === 0 || tl.reversed())
+            ) {
+              playUnfold();
+            }
+          },
+          { threshold: 0.12 }
+        );
+        io.observe(stage);
+      }
+
+      let refreshTimer: number | null = null;
+      const scheduleRefresh = () => {
+        if (refreshTimer) window.clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+      };
+
+      const handleLoad = () => ScrollTrigger.refresh();
+      window.addEventListener('load', handleLoad);
+      document.fonts?.ready?.then(scheduleRefresh);
+
+      let ro: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(scheduleRefresh);
+        ro.observe(document.body);
+      }
+
+      const rect = stage.getBoundingClientRect();
+      if (rect.top <= window.innerHeight * 0.85 && rect.bottom >= window.innerHeight * 0.1) {
+        playUnfold();
+      }
+
+      return () => {
+        if (refreshTimer) window.clearTimeout(refreshTimer);
+        window.removeEventListener('load', handleLoad);
+        io?.disconnect();
+        ro?.disconnect();
+        st.kill();
+        tl.kill();
+        if (tlRef.current === tl) {
+          tlRef.current = null;
+        }
+      };
+    });
+
+    mm.add('(max-width: 1023px)', () => {
+      tlRef.current = null;
+      stage.classList.remove('is-scroll-scrubbed');
+      left.style.transition = '';
+      right.style.transition = '';
+      gsap.set([stage, left, right], { clearProps: 'all' });
+      if (shadow) gsap.set(shadow, { clearProps: 'all' });
+      if (sheenLeft) gsap.set(sheenLeft, { clearProps: 'all' });
+      if (sheenRight) gsap.set(sheenRight, { clearProps: 'all' });
+    });
+
+    return () => {
+      if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+      mm.revert();
+    };
+  }, []);
+
+  const handleServiceSelect = (idx: number) => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setSelectedIndex(idx);
       setMobileTab('details');
       return;
     }
-    if (idx === selectedIndex) return;
+
+    if (idx === selectedIndex || fadeState !== 'visible') return;
+    if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+
     setFadeState('fading-out');
-    window.setTimeout(() => {
+    fadeTimerRef.current = window.setTimeout(() => {
       setSelectedIndex(idx);
       setFadeState('fading-in');
-      window.setTimeout(() => setFadeState('visible'), 240);
-    }, 200);
+
+      fadeTimerRef.current = window.setTimeout(() => {
+        setFadeState('visible');
+      }, 300);
+    }, 270);
   };
 
-  const currentService = SERVICES[selectedIndex];
-  const CurrentIcon = currentService.icon;
+  const handleBookClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (document.getElementById('inquiry-form')) {
+      e.preventDefault();
+      smoothScrollTo('inquiry-form', { offset: -100 });
+    }
+  };
 
   return (
-    <div id="services-brochure" className="fold-brochure-section">
-      {/* Mobile Tabs */}
+    <section
+      id="services-brochure"
+      ref={sectionRef}
+      className="fold-brochure-section"
+      aria-label="Interactive three-fold brochure"
+    >
+      {/* Mobile Tab Selector (< 1024px) */}
       <div className="fold-brochure__mobile-tabs" role="tablist" aria-label="Brochure sections">
         <button
           type="button"
@@ -216,198 +510,342 @@ export const BrochureFold: React.FC = () => {
       </div>
 
       <div
-        ref={stageRef}
-        className="fold-brochure"
-        data-folded={folded ? 'true' : 'false'}
+        className={`fold-brochure fold-brochure--step-${step}`}
+        data-mobile-tab={mobileTab}
+        role="region"
+        aria-label="Interactive brochure"
+        onClick={() => {
+          if (step === 0) openBrochure();
+        }}
       >
-        <div className="fold-brochure__grid">
-          {/* PANEL 1 (LEFT): OVERVIEW */}
-          <div
-            className={`fold-brochure__panel fold-brochure__panel--left flex flex-col justify-between p-7 ${
-              mobileTab === 'about' ? 'fold-brochure__panel--active-mobile' : ''
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between border-b border-[#191919]/10 pb-4">
-                <img src="/logo-cropped.png" alt="Gorod Logistics" className="h-9 w-auto" />
-                <span className="rounded bg-[#852929]/10 px-2.5 py-1 text-[11px] font-bold tracking-wider text-[#852929]">
-                  CBW TRV1U001
-                </span>
-              </div>
+        <div className="fold-brochure__shadow" aria-hidden="true" />
 
-              <h3 className="mt-6 font-[Outfit] text-3xl font-extrabold leading-tight tracking-tight text-[#191919]">
+        {/* PANEL 1 (LEFT): BRAND & OVERVIEW PANEL */}
+        <div
+          className={`fold-brochure__panel fold-brochure__panel--left ${
+            mobileTab === 'about' ? 'fold-brochure__panel--active-mobile' : ''
+          }`}
+          aria-hidden={false}
+        >
+          {/* Inside Face (visible when unfolded) */}
+          <div className="fold-brochure__face fold-brochure__face--left panel-content-inside">
+            <div className="fold-brochure__sheen fold-brochure__sheen--left" aria-hidden="true" />
+            <div className="inside-cover__eyebrow">
+              <span className="inside-cover__eyebrow-text">OUR PROMISE</span>
+              <span className="inside-cover__eyebrow-line" />
+            </div>
+
+            <div className="inside-cover__mission">
+              <h3 className="inside-cover__headline">
                 One bonded hub.<br />
-                <span className="text-[#852929]">Total cargo control.</span>
+                <span className="inside-cover__headline-accent">Total cargo</span><br />
+                control.
               </h3>
-
-              <p className="mt-4 text-sm leading-relaxed text-[#5a5a5a]">
-                Operating from Valiyathura, Thiruvananthapuram (Bond No. 2002591018), Gorod Logistics provides compliant storage, weighbridge verification, and seamless onward dispatch.
+              <p className="inside-cover__desc">
+                Gorod Logistics operates CBW TRV1U001 in Valiyathura, Thiruvananthapuram — ensuring every consignment is weighed, documented, and cleared safely.
               </p>
+            </div>
 
-              <div className="mt-6 space-y-3 border-t border-[#191919]/10 pt-5">
-                {[
-                  ['1:1 BOE Tracking', 'Every Bill of Entry mapped to a dedicated Job ID.'],
-                  ['Dual-Gate Release', 'Accounts NDC + Customs approval before Gate Pass.'],
-                  ['Published Tariffs', 'Clear Air Cargo & Sea Cargo storage schedules.'],
-                ].map(([title, desc]) => (
-                  <div key={title} className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#852929]" />
-                    <div>
-                      <div className="text-sm font-bold text-[#191919]">{title}</div>
-                      <div className="text-xs text-[#5a5a5a]">{desc}</div>
-                    </div>
-                  </div>
-                ))}
+            <div className="inside-cover__stats">
+              <div className="inside-stat">
+                <Compass size={24} strokeWidth={2} className="inside-stat__icon" />
+                <div className="inside-stat__info">
+                  <span className="inside-stat__value">1:1</span>
+                  <span className="inside-stat__label">BOE to Job Ratio</span>
+                </div>
+              </div>
+              <div className="inside-stat">
+                <Scale size={24} strokeWidth={2} className="inside-stat__icon" />
+                <div className="inside-stat__info">
+                  <span className="inside-stat__value">±5 kg</span>
+                  <span className="inside-stat__label">Scale Tolerance</span>
+                </div>
+              </div>
+              <div className="inside-stat">
+                <ShieldCheck size={24} strokeWidth={2} className="inside-stat__icon" />
+                <div className="inside-stat__info">
+                  <span className="inside-stat__value">NDC</span>
+                  <span className="inside-stat__label">Dual Gate Lock</span>
+                </div>
+              </div>
+              <div className="inside-stat">
+                <FileCheck size={24} strokeWidth={2} className="inside-stat__icon" />
+                <div className="inside-stat__info">
+                  <span className="inside-stat__value">SOP</span>
+                  <span className="inside-stat__label">ICEGATE Returns</span>
+                </div>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2 border-t border-[#191919]/10 pt-4">
-              <Link
-                to="/tariffs/air-cargo"
-                className="rounded-[4px] border border-[#191919]/20 px-3 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#852929] hover:text-[#852929]"
+            <div className="inside-cover__trust">
+              <div className="inside-cover__trust-row">
+                <div className="trust-badge">
+                  <ShieldCheck size={14} strokeWidth={2.2} className="trust-badge__star" />
+                  <span>Customs Act 1962</span>
+                </div>
+                <div className="trust-badge">
+                  <Clock size={14} strokeWidth={2.2} className="trust-badge__star" />
+                  <span>24/7 Operations</span>
+                </div>
+              </div>
+              <div className="inside-cover__trust-row">
+                <div className="trust-badge">
+                  <MapPin size={14} strokeWidth={2.2} className="trust-badge__star" />
+                  <span>Valiyathura Port Desk</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="inside-cover__quote-block">
+              <blockquote className="inside-cover__quote">
+                &ldquo;Every Bill of Entry tracked 1:1. Every scale weight verified before release.&rdquo;
+              </blockquote>
+              <div className="inside-cover__hashtags">
+                <span>#CBWTRV1U001</span>
+                <span>#Bond2002591018</span>
+                <span>#GorodLogistics</span>
+                <span>#Thiruvananthapuram</span>
+              </div>
+            </div>
+
+            <div className="inside-cover__footer">
+              <span className="inside-cover__footer-desktop">SELECT A SERVICE IN THE NEXT PANEL →</span>
+              <button
+                type="button"
+                className="mobile-next-services-btn"
+                onClick={() => setMobileTab('services')}
               >
-                Air Tariff →
-              </Link>
-              <Link
-                to="/tariffs/sea-cargo"
-                className="rounded-[4px] border border-[#191919]/20 px-3 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#852929] hover:text-[#852929]"
-              >
-                Sea Tariff →
-              </Link>
+                Explore All Services →
+              </button>
             </div>
           </div>
 
-          {/* PANEL 2 (MIDDLE): INTERACTIVE SERVICE SELECTOR */}
-          <div
-            className={`fold-brochure__panel fold-brochure__panel--middle flex flex-col justify-between p-7 ${
-              mobileTab === 'services' ? 'fold-brochure__panel--active-mobile' : ''
-            }`}
-          >
-            <div>
-              <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-[#e6b8a2]">
-                <span>Our Services</span>
-                <span className="h-px flex-1 bg-white/15" />
+          {/* Cover Face (visible when folded closed) */}
+          <div className="fold-brochure__face fold-brochure__face--back panel-content-cover">
+            <div className="panel-cover__header">
+              <a
+                href="/"
+                className="panel-cover__logo-wrap"
+                aria-label="Gorod Logistics Home"
+                onClick={(e) => {
+                  if (step === 0) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openBrochure();
+                  }
+                }}
+              >
+                <img
+                  src="/logo-tint.png"
+                  alt="Gorod Logistics"
+                  width={120}
+                  height={58}
+                  loading="lazy"
+                  decoding="async"
+                  className="panel-cover__logo-img"
+                />
+              </a>
+              <div className="panel-cover__tag">
+                <span className="panel-cover__tag-text">BONDED CUSTODY</span>
+                <span className="panel-cover__tag-text">CBW TRV1U001</span>
+                <span className="panel-cover__tag-line" />
               </div>
+            </div>
 
-              <h3 className="mt-4 font-[Outfit] text-2xl font-bold leading-snug text-white">
-                How can we support your cargo?
+            <div className="panel-cover__center">
+              <h2 className="panel-cover__headline">
+                Trusted<br />
+                cargo care<br />
+                in every route.
+              </h2>
+              <div className="panel-cover__subline">
+                <span>PEOPLE &nbsp;/&nbsp; PRECISION &nbsp;/&nbsp; COMPLIANCE</span>
+                <span>FOR EVERY CONSIGNMENT.</span>
+              </div>
+            </div>
+
+            <div className="panel-cover__bottom-tag">
+              <span>GOROD LOGISTICS SERVICES REGISTER</span>
+              <span>24/7 BONDED WAREHOUSE &amp; GATE</span>
+            </div>
+          </div>
+        </div>
+
+        {/* PANEL 2 (MIDDLE): INTERACTIVE SERVICES SELECTOR */}
+        <div
+          className={`fold-brochure__panel fold-brochure__panel--middle ${
+            mobileTab === 'services' ? 'fold-brochure__panel--active-mobile' : ''
+          }`}
+          aria-hidden={false}
+        >
+          <div className="panel-content-selector">
+            <div className="selector-header">
+              <div className="selector-eyebrow">
+                <span className="selector-eyebrow__text">OUR SERVICES</span>
+                <span className="selector-eyebrow__line" />
+              </div>
+              <h3 className="selector-title">
+                How can we<br />
+                support your cargo?
               </h3>
-
-              <div className="mt-6 space-y-2">
-                {SERVICES.map((item, idx) => {
-                  const isActive = selectedIndex === idx;
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSelect(idx)}
-                      aria-pressed={isActive}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-[6px] border px-4 py-3 text-left transition-all ${
-                        isActive
-                          ? 'border-[#852929] bg-[#852929] text-white shadow-lg'
-                          : 'border-white/10 bg-white/[0.04] text-white/85 hover:border-white/25 hover:bg-white/[0.08]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3">
-                        <Icon size={20} strokeWidth={2} className="shrink-0" />
-                        <span className="text-sm font-semibold">{item.title}</span>
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <span className="text-xs font-bold opacity-75">{item.number}</span>
-                        <ChevronRight size={16} />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
-            <div className="mt-6 flex items-center gap-3 border-t border-white/15 pt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
-              <span>24/7 Bonded Operations</span>
-              <span className="h-px flex-1 bg-white/15" />
+            <div className="selector-list">
+              {SERVICES.map((item, idx) => {
+                const isActive = selectedIndex === idx;
+                const ItemIcon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`selector-item ${isActive ? '--active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleServiceSelect(idx);
+                    }}
+                    aria-pressed={isActive}
+                  >
+                    <div className="selector-item__left">
+                      <ItemIcon size={24} strokeWidth={2.1} className="selector-item__icon" />
+                      <span className="selector-item__title">{item.title}</span>
+                    </div>
+                    <div className="selector-item__right">
+                      <span className="selector-item__index">{item.number}</span>
+                      <ChevronRight size={19} strokeWidth={2.2} className="selector-item__arrow" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="selector-footer">
+              <span className="selector-footer__text">BONDED CUSTODY &amp; GATE CONTROL 24/7.</span>
+              <span className="selector-footer__line" />
             </div>
           </div>
+        </div>
 
-          {/* PANEL 3 (RIGHT): DYNAMIC SERVICE DETAILS */}
-          <div
-            className={`fold-brochure__panel fold-brochure__panel--right flex flex-col ${
-              mobileTab === 'details' ? 'fold-brochure__panel--active-mobile' : ''
-            }`}
-          >
-            <div className="details-fade-wrap flex flex-1 flex-col" data-fade={fadeState}>
-              <div className="relative h-44 w-full overflow-hidden bg-[#141416]">
+        {/* PANEL 3 (RIGHT): DYNAMIC SERVICE DETAILS */}
+        <div
+          className={`fold-brochure__panel fold-brochure__panel--right ${
+            mobileTab === 'details' ? 'fold-brochure__panel--active-mobile' : ''
+          }`}
+          data-fade={fadeState}
+          aria-hidden={false}
+        >
+          <div className="fold-brochure__face fold-brochure__face--right panel-content-details">
+            <div className="fold-brochure__sheen fold-brochure__sheen--right" aria-hidden="true" />
+            <div className="details-flip-wrapper">
+              <div className="details-hero">
                 <img
                   src={currentService.image}
                   alt={currentService.title}
-                  className="h-full w-full object-cover"
+                  className="details-hero__img"
                   loading="lazy"
+                  decoding="async"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#141416]/85 via-[#141416]/35 to-transparent" />
-                <div className="absolute bottom-3 left-5 right-5 flex items-end justify-between text-white">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#e6b8a2]">
-                      {currentService.number} / 06 &middot; {currentService.category}
-                    </div>
+                <div className="details-hero__overlay" />
+                <div className="details-hero__meta">
+                  <div className="details-hero__meta-left">
+                    <span className="details-hero__index">
+                      {currentService.number} / {String(SERVICES.length).padStart(2, '0')}
+                    </span>
+                    <span className="details-hero__category">{currentService.category}</span>
+                  </div>
+                  <div className="details-hero__meta-right">
+                    <span>{currentService.topPhraseLine1}</span>
+                    <span>{currentService.topPhraseLine2}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <div className="inline-flex items-center gap-2 rounded bg-[#852929]/10 px-2.5 py-1 text-xs font-bold text-[#852929]">
-                    <CurrentIcon size={15} />
-                    <span>{currentService.category}</span>
-                  </div>
+              <div className="details-body">
+                <button
+                  type="button"
+                  className="mobile-back-services-btn"
+                  onClick={() => setMobileTab('services')}
+                >
+                  ← All Services
+                </button>
+                <div className="details-badge">
+                  <CurrentIcon size={18} strokeWidth={2.2} className="details-badge__icon" />
+                  <span className="details-badge__text">{currentService.category}</span>
+                </div>
 
-                  <h3 className="mt-3 font-[Outfit] text-2xl font-bold leading-tight text-[#191919]">
-                    {currentService.headline}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#5a5a5a]">
-                    {currentService.description}
-                  </p>
+                <h3 className="details-headline">{currentService.headline}</h3>
+                <p className="details-description">{currentService.description}</p>
 
-                  <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {currentService.capabilities.map((cap) => {
-                      const CapIcon = cap.icon;
-                      return (
-                        <div
-                          key={cap.title}
-                          className="rounded-[6px] border border-[#191919]/10 bg-[#faf8f6] p-3"
-                        >
-                          <div className="flex items-center gap-2 text-xs font-bold text-[#191919]">
-                            <CapIcon size={15} className="text-[#852929]" />
-                            <span>{cap.title}</span>
-                          </div>
-                          <p className="mt-1 text-xs leading-snug text-[#5a5a5a]">{cap.desc}</p>
+                <div className="details-grid">
+                  {currentService.capabilities.map((cap) => {
+                    const CapIcon = cap.icon;
+                    return (
+                      <div key={cap.title} className="capability-card">
+                        <div className="capability-card__header">
+                          <CapIcon size={17} strokeWidth={2.2} className="capability-card__icon" />
+                          <span className="capability-card__title">{cap.title}</span>
                         </div>
-                      );
-                    })}
-                  </div>
+                        <p className="capability-card__desc">{cap.desc}</p>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[#191919]/10 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setMobileTab('services')}
-                    className="text-xs font-semibold text-[#5a5a5a] hover:text-[#191919] lg:hidden"
-                  >
-                    ← Back to services
-                  </button>
-                  <Link
-                    to="/contact"
-                    className="ml-auto inline-flex items-center gap-2 rounded-[4px] bg-[#852929] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#6e2020]"
-                  >
-                    <span>Book Space</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
+                <Link
+                  to="/contact"
+                  onClick={handleBookClick}
+                  className="details-cta-btn"
+                >
+                  <span>ENQUIRE NOW</span>
+                  <span className="details-cta-arrow">→</span>
+                </Link>
               </div>
+            </div>
+          </div>
+
+          <div
+            className="fold-brochure__face fold-brochure__face--back-cover panel-content-cover"
+            aria-hidden="true"
+          >
+            <div className="panel-cover__header">
+              <div className="panel-cover__logo-wrap">
+                <img
+                  src="/logo-tint.png"
+                  alt="Gorod Logistics"
+                  width={120}
+                  height={58}
+                  loading="lazy"
+                  decoding="async"
+                  className="panel-cover__logo-img"
+                />
+              </div>
+              <div className="panel-cover__tag">
+                <span className="panel-cover__tag-text">BONDED CUSTODY</span>
+                <span className="panel-cover__tag-text">CBW TRV1U001</span>
+                <span className="panel-cover__tag-line" />
+              </div>
+            </div>
+
+            <div className="panel-cover__center">
+              <h2 className="panel-cover__headline">
+                Trusted<br />
+                cargo care<br />
+                in every route.
+              </h2>
+              <div className="panel-cover__subline">
+                <span>PEOPLE &nbsp;/&nbsp; PRECISION &nbsp;/&nbsp; COMPLIANCE</span>
+                <span>FOR EVERY CONSIGNMENT.</span>
+              </div>
+            </div>
+
+            <div className="panel-cover__bottom-tag">
+              <span>GOROD LOGISTICS SERVICES REGISTER</span>
+              <span>24/7 BONDED WAREHOUSE &amp; GATE</span>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 
+export default BrochureFold;
