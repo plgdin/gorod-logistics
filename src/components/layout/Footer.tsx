@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ShieldCheck, MapPin, ArrowUpRight } from 'lucide-react';
-import { TARIFFS } from '../../data/tariffs';
 
 export const Footer: React.FC = () => {
   const { pathname } = useLocation();
@@ -96,12 +95,6 @@ export const Footer: React.FC = () => {
                   <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                 </Link>
               </li>
-              <li className="pt-2">
-                <div className="text-[11px] text-slate-400 bg-slate-900 p-2.5 rounded border border-slate-800">
-                  <span className="font-semibold text-slate-300 block mb-0.5">Tariff Validity</span>
-                  Published rates effective from <strong>{TARIFFS.airCargo.effectiveDate}</strong>.
-                </div>
-              </li>
             </ul>
           </div>
 
@@ -120,12 +113,6 @@ export const Footer: React.FC = () => {
                 <Link to="/privacy" className="hover:text-white transition-colors">
                   Privacy Policy
                 </Link>
-              </li>
-              <li className="pt-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#141416] border border-white/15 text-xs text-slate-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#852929]"></span>
-                  CBW Licence TRV1U001
-                </span>
               </li>
             </ul>
           </div>

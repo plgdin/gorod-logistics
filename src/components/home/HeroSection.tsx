@@ -31,12 +31,7 @@ export const HeroSection: React.FC = () => {
         </div>
 
         {/* Sub-row */}
-        <div className="main-screen__sub-row">
-          <div className="main-screen__subtitle">
-            Public customs-bonded warehousing (TRV1U001), sea &amp; air freight handling, and
-            verified cargo care in Thiruvananthapuram.
-          </div>
-
+        <div className="main-screen__sub-row" style={{ justifyContent: 'flex-end' }}>
           <a href="#services" className="main-screen__explore" aria-label="Explore our services">
             <div className="main-screen__explore-circle">
               <svg
