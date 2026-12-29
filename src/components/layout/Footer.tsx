@@ -5,6 +5,7 @@ import { SelectDropdown, type SelectOption } from '../ui/SelectDropdown';
 import { DatePicker } from '../ui/DatePicker';
 import { PortMap } from '../PortMap';
 import { TARIFFS } from '../../data/tariffs';
+import { isHomePath } from './homeRoutes';
 
 const CARGO_MODE_OPTIONS: Array<SelectOption<string>> = [
   { value: 'Air Cargo Bonded', label: 'Air Cargo Bonded Warehousing', badge: 'AIR' },
@@ -23,7 +24,7 @@ const BAY_ALLOCATION_OPTIONS: Array<SelectOption<string>> = [
 
 export const Footer: React.FC = () => {
   const { pathname } = useLocation();
-  const isHome = pathname === '/';
+  const isHome = isHomePath(pathname);
 
   const [formState, setFormState] = useState({
     name: '',
@@ -68,7 +69,7 @@ export const Footer: React.FC = () => {
         <>
           <div
             className="pointer-events-none absolute inset-0 bg-cover bg-bottom bg-no-repeat"
-            style={{ backgroundImage: "url('/Gemini_Generated_Image_942a6268d69e0ebe.png')" }}
+            style={{ backgroundImage: "url('/footer1.png')" }}
             aria-hidden="true"
           />
           <div
@@ -361,11 +362,11 @@ export const Footer: React.FC = () => {
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="footer__top-copyright">
-          &copy; {new Date().getFullYear()} Gorod International Agency Pvt Ltd &middot; Gorod
-          Logistics CBW TRV1U001. All rights reserved.
-        </div>
+      <div className="footer__top-copyright">
+        &copy; {new Date().getFullYear()} Gorod International Agency Pvt Ltd &middot; Gorod
+        Logistics CBW TRV1U001. All rights reserved.
       </div>
     </footer>
   );

@@ -5,26 +5,47 @@ interface RoadSlice {
   src: string;
 }
 
-const SECTIONS: RoadSlice[] = [
-  { id: 1, src: '/hero.png' },
-  { id: 2, src: '/2.png' },
-  { id: 3, src: '/3.png' },
-  { id: 4, src: '/Gemini_Generated_Image_942a6268d69e0ebe.png' },
-];
+export type BackgroundVariant = 'night' | 'day';
 
-const RAW_W = 1344;
-const RAW_H = 756;
-const ASPECT = RAW_W / RAW_H; // 16:9
+interface RoadBackgroundProps {
+  variant?: BackgroundVariant;
+}
 
-export const RoadBackground: React.FC = () => {
+const SLICE_SETS: Record<BackgroundVariant, RoadSlice[]> = {
+  night: [
+    { id: 1, src: '/hero.png' },
+    { id: 2, src: '/2.png' },
+    { id: 3, src: '/3.png' },
+    { id: 4, src: '/footer1.png' },
+  ],
+  day: [
+    { id: 1, src: '/Hero%20Day.png' },
+    { id: 2, src: '/2%20day.png' },
+    { id: 3, src: '/3%20day.png' },
+    { id: 4, src: '/Footer%20day.png' },
+  ],
+};
+
+const RAW_W = 1672;
+const RAW_H = 941;
+const ASPECT = RAW_W / RAW_H;
+const HERO_ZOOM = 1.22;
+const HERO_ROAD_TARGET_RATIO = 0.455;
+const HERO_ROAD_CENTER_RATIO = 0.502;
+const HERO_ROAD_HEIGHT_RATIO = 0.177;
+
+export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night' }) => {
+  const sections = SLICE_SETS[variant];
   const trackRef = useRef<HTMLDivElement>(null);
   const sliceRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
     let maxTravel = 0;
+    let heroCropTop = 0;
 
     const updatePosition = () => {
       const vh = window.innerHeight;
@@ -32,7 +53,8 @@ export const RoadBackground: React.FC = () => {
       const maxScroll = Math.max(1, docHeight - vh);
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const progress = Math.min(1, Math.max(0, scrollY / maxScroll));
-      const translateY = -progress * maxTravel;
+      const travelRange = Math.max(0, maxTravel - heroCropTop);
+      const translateY = -heroCropTop - progress * travelRange;
       track.style.transform = `translate3d(-50%, ${translateY}px, 0)`;
     };
 
@@ -40,19 +62,43 @@ export const RoadBackground: React.FC = () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
-      // Each slice covers at least vh and vw while preserving 16:9 aspect ratio
+      // Each slice covers at least vh and vw while preserving aspect ratio
       const secH = Math.max(vh, Math.round(vw / ASPECT));
       const secW = Math.max(vw, Math.round(secH * ASPECT));
 
+      // Center slice 0 vertically when viewport is wider than 16:9
+      heroCropTop = Math.round(Math.max(0, secH - vh) / 2);
+
+      // Zoom slice 0 slightly and shift highway center slightly above midline without exposing edges
+      const baseCenterInSlice = secH * HERO_ROAD_CENTER_RATIO;
+      const minCenterInSlice = secH - secH * (1 - HERO_ROAD_CENTER_RATIO) * HERO_ZOOM;
+      const maxCenterInSlice = secH * HERO_ROAD_CENTER_RATIO * HERO_ZOOM;
+      const desiredCenterInSlice = heroCropTop + vh * HERO_ROAD_TARGET_RATIO;
+      const clampedCenterInSlice = Math.max(
+        minCenterInSlice,
+        Math.min(maxCenterInSlice, desiredCenterInSlice)
+      );
+      const heroShiftY = clampedCenterInSlice - baseCenterInSlice;
+      const viewportRoadY = clampedCenterInSlice - heroCropTop;
+      const roadDeckH = Math.round(secH * HERO_ROAD_HEIGHT_RATIO * HERO_ZOOM);
+
+      if (heroImgRef.current) {
+        heroImgRef.current.style.transformOrigin = `50% ${HERO_ROAD_CENTER_RATIO * 100}%`;
+        heroImgRef.current.style.transform = `translate3d(0, ${heroShiftY}px, 0) scale(${HERO_ZOOM})`;
+      }
+
+      document.documentElement.style.setProperty('--hero-road-y', `${Math.round(viewportRoadY)}px`);
+      document.documentElement.style.setProperty('--hero-road-h', `${roadDeckH}px`);
+
       // Overlap adjacent slices so CSS mask-image feathering removes all stitch seams
       const blendOverlap = Math.round(Math.min(150, secH * 0.14));
-      const totalTrackH = secH * SECTIONS.length - blendOverlap * (SECTIONS.length - 1);
+      const totalTrackH = secH * sections.length - blendOverlap * (sections.length - 1);
       maxTravel = Math.max(0, totalTrackH - vh);
 
       track.style.width = `${secW}px`;
       track.style.height = `${totalTrackH}px`;
 
-      SECTIONS.forEach((_, idx) => {
+      sections.forEach((_, idx) => {
         const sliceEl = sliceRefs.current[idx];
         if (!sliceEl) return;
         const sliceTop = idx === 0 ? 0 : idx * (secH - blendOverlap);
@@ -78,20 +124,24 @@ export const RoadBackground: React.FC = () => {
       window.removeEventListener('resize', updateSizing);
       resizeObserver.disconnect();
     };
-  }, []);
+  }, [sections]);
 
   return (
-    <div className="fixed-road-bg" aria-hidden="true">
+    <div
+      className={`fixed-road-bg ${variant === 'day' ? 'fixed-road-bg--day' : ''}`}
+      aria-hidden="true"
+    >
       <div className="fixed-road-bg__track" ref={trackRef}>
-        {SECTIONS.map((sec, idx) => (
+        {sections.map((sec, idx) => (
           <div
-            key={sec.id}
+            key={`${variant}-${sec.id}`}
             ref={(el) => {
               sliceRefs.current[idx] = el;
             }}
             className="road-slice-wrap"
           >
             <img
+              ref={idx === 0 ? heroImgRef : undefined}
               src={sec.src}
               width={RAW_W}
               height={RAW_H}

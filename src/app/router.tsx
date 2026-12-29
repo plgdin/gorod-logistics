@@ -43,7 +43,11 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <HomePage />,
+        element: <HomePage bgVariant="night" />,
+      },
+      {
+        path: 'day',
+        element: <HomePage bgVariant="day" />,
       },
       {
         path: 'tariffs/air-cargo',

@@ -1,12 +1,16 @@
 import React from 'react';
 import { FileDown } from 'lucide-react';
 import { SEO } from '../components/ui/SEO';
-import { RoadBackground } from '../components/layout/RoadBackground';
+import { RoadBackground, type BackgroundVariant } from '../components/layout/RoadBackground';
 import { Hero } from '../components/sections/Hero';
 import { AboutUs } from '../components/sections/AboutUs';
 import { BrochureFold } from '../components/BrochureFold';
 
-export const HomePage: React.FC = () => {
+interface HomePageProps {
+  bgVariant?: BackgroundVariant;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({ bgVariant = 'night' }) => {
   return (
     <>
       <SEO
@@ -14,11 +18,11 @@ export const HomePage: React.FC = () => {
         description="Gorod Logistics delivers UK & international freight forwarding, road haulage, container handling, and licensed customs-bonded warehousing."
       />
 
-      {/* Seamless 4-slice continuous road & warehouse background */}
-      <RoadBackground />
+      {/* Seamless 4-slice continuous city background */}
+      <RoadBackground variant={bgVariant} />
 
       {/* 1. HERO SECTION (Aligned Marine structure: REPRESENTING / FREIGHT · TRUCKS · CONTAINERS · UK CARGO / ACROSS CITIES — no ships) */}
-      <Hero />
+      <Hero bgVariant={bgVariant} />
 
       {/* 2. ABOUT US (Exact Marine liquid-glass section structure) */}
       <AboutUs />

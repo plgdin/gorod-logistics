@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { smoothScrollTo } from '../../utils/smoothScroll';
+import { isHomePath } from './homeRoutes';
 
 interface HeaderProps {
   menuOpen?: boolean;
@@ -24,7 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const isHome = pathname === '/';
+  const isHome = isHomePath(pathname);
 
   useEffect(() => {
     const updateContrast = () => {

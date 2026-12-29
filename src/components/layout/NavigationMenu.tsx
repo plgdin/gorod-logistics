@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { smoothScrollTo } from '../../utils/smoothScroll';
+import { isHomePath } from './homeRoutes';
 
 interface MenuItem {
   num: string;
@@ -53,7 +54,7 @@ export const NavigationMenu: React.FC<NavigationMenuProps> = ({ isOpen, onClose 
     e.stopPropagation();
     onClose();
 
-    if (pathname === '/' && item.anchor) {
+    if (isHomePath(pathname) && item.anchor) {
       window.setTimeout(() => {
         smoothScrollTo(
           item.anchor!,

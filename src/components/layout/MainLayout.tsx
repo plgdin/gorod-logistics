@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Header } from './Header';
 import { NavigationMenu } from './NavigationMenu';
 import { Footer } from './Footer';
+import { isHomePath } from './homeRoutes';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -42,7 +43,7 @@ export const MainLayout: React.FC = () => {
     };
   }, []);
 
-  const isHome = pathname === '/';
+  const isHome = isHomePath(pathname);
 
   return (
     <div
