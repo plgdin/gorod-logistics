@@ -152,6 +152,56 @@ describe('api/email SMTP handler', () => {
     expect(mail.text).toContain('123456');
   });
 
+  it('creates an unconfirmed account and emails a signup verification OTP', async () => {
+    const sendMail = vi.fn(async () => ({ messageId: '1b' }));
+    const sender: MailSender = { sendMail };
+    const fakeSb = makeFakeSupabase({ otp: '918273' });
+
+    const invalidPw = await handleEmailRequest({
+      method: 'POST',
+      body: { action: 'signup_otp', email: 'New@Importer.com', password: 'short' },
+      env: baseEnv,
+      transportFactory: () => ({ sender, from: 'Gorod <noreply@gorod.agency>' }),
+      supabaseFactory: () => fakeSb,
+    });
+    expect(invalidPw.status).toBe(400);
+
+    const res = await handleEmailRequest({
+      method: 'POST',
+      body: {
+        action: 'signup_otp',
+        email: 'New@Importer.com',
+        password: 'StrongPassword1!',
+        fullName: 'Anjali Menon',
+        phone: '+91 98765 43210',
+      },
+      env: baseEnv,
+      transportFactory: () => ({ sender, from: 'Gorod <noreply@gorod.agency>' }),
+      supabaseFactory: () => fakeSb,
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.payload).toEqual({ ok: true });
+    expect(fakeSb.admin?.auth.admin.generateLink).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'new@importer.com',
+      password: 'StrongPassword1!',
+      options: {
+        data: {
+          full_name: 'Anjali Menon',
+          phone: '+91 98765 43210',
+          department: 'Pending Assignment',
+          badge_number: 'PENDING',
+        },
+      },
+    });
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    const mail = sendMail.mock.calls[0][0];
+    expect(mail.to).toBe('new@importer.com');
+    expect(mail.subject).toContain('918273');
+    expect(mail.text).toContain('918273');
+  });
+
   it('blocks unauthenticated notify requests and customer->customs spoofing', async () => {
     const sender: MailSender = { sendMail: vi.fn() };
 

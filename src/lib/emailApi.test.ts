@@ -5,6 +5,7 @@ import {
   notifyCustomsDiscrepancy,
   notifySmtpBestEffort,
   requestEmailOtp,
+  requestSignupOtp,
   sendSmtpEmail,
   setCustomsBondOfficer,
 } from './emailApi';
@@ -44,6 +45,31 @@ describe('emailApi client helpers', () => {
       new Response(JSON.stringify({ error: 'Invalid email' }), { status: 400 })
     );
     await expect(requestEmailOtp('bad')).rejects.toThrow('Invalid email');
+  });
+
+  it('posts signup_otp registration verification requests to /api/email', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+    await requestSignupOtp({
+      email: ' new@importer.com ',
+      password: 'Password123!',
+      fullName: ' Anjali ',
+      phone: ' +91 98765 ',
+    });
+    expect(fetchMock).toHaveBeenCalledWith('/api/email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'signup_otp',
+        email: 'new@importer.com',
+        password: 'Password123!',
+        fullName: 'Anjali',
+        phone: '+91 98765',
+        department: undefined,
+        badgeNumber: undefined,
+      }),
+    });
   });
 
   it('requires a signed-in session for sendSmtpEmail and passes bearer token', async () => {

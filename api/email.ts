@@ -16,9 +16,13 @@ interface HttpRes {
 export type EmailRecipientRole = 'customer' | 'customs';
 
 export interface EmailRequestBody {
-  action?: 'otp' | 'notify' | 'set_bond_officer';
+  action?: 'otp' | 'signup_otp' | 'notify' | 'set_bond_officer';
   email?: string;
+  password?: string;
   fullName?: string;
+  phone?: string;
+  department?: string;
+  badgeNumber?: string;
   recipientRole?: EmailRecipientRole;
   to?: string;
   jobId?: string;
@@ -109,7 +113,7 @@ export function createSmtpTransport(env: EmailEnv): { sender: MailSender; from: 
   const secure =
     port === 465 ? true : port === 587 ? false : stripQuotes(env.SMTP_SECURE) === 'true';
   const pass = host.toLowerCase().includes('gmail')
-    ? rawPass.replace(/\s+/g, '')
+    ? stripQuotes(rawPass).replace(/\s+/g, '')
     : rawPass;
   const from = stripQuotes(env.SMTP_FROM) || `Gorod Logistics <${user}>`;
 
@@ -219,7 +223,7 @@ export async function handleEmailRequest(input: {
     const { sender, from } = makeTransport(env);
     const { url, anonKey, admin } = makeSupabase(env);
 
-    if (body.action === 'otp') {
+    if (body.action === 'otp' || body.action === 'signup_otp') {
       if (!isValidEmail(body.email)) {
         return { status: 400, payload: { error: 'Enter a valid email address.' } };
       }
@@ -227,33 +231,73 @@ export async function handleEmailRequest(input: {
         return {
           status: 500,
           payload: {
-            error: 'Server is missing SUPABASE_SERVICE_ROLE_KEY required to issue 6-digit OTPs.',
+            error: 'Server is missing SUPABASE_SERVICE_ROLE_KEY required to issue verification OTPs.',
           },
         };
       }
 
       const email = body.email.trim().toLowerCase();
-      const fullName = body.fullName?.trim();
-      const { data, error } = await admin.auth.admin.generateLink({
-        type: 'magiclink',
-        email,
-        options: fullName ? { data: { full_name: fullName } } : undefined,
-      });
+      let linkResult:
+        | { data: { properties?: { email_otp?: string } | null } | null; error: { message?: string } | null };
 
+      if (body.action === 'signup_otp') {
+        if (typeof body.password !== 'string' || body.password.length < 8) {
+          return { status: 400, payload: { error: 'Password must be at least 8 characters.' } };
+        }
+        const meta: Record<string, string> = {};
+        if (body.fullName?.trim()) meta.full_name = body.fullName.trim();
+        if (body.phone?.trim()) meta.phone = body.phone.trim();
+        if (body.department?.trim()) meta.department = body.department.trim();
+        if (body.badgeNumber?.trim()) meta.badge_number = body.badgeNumber.trim();
+        const hasMetadata = Object.keys(meta).length > 0;
+        if (hasMetadata) {
+          meta.department = meta.department || 'Pending Assignment';
+          meta.badge_number = meta.badge_number || 'PENDING';
+        }
+        linkResult = await admin.auth.admin.generateLink({
+          type: 'signup',
+          email,
+          password: body.password,
+          options: hasMetadata ? { data: meta } : undefined,
+        });
+      } else {
+        const fullName = body.fullName?.trim();
+        linkResult = await admin.auth.admin.generateLink({
+          type: 'magiclink',
+          email,
+          options: fullName ? { data: { full_name: fullName } } : undefined,
+        });
+      }
+
+      const { data, error } = linkResult;
       const otp = data?.properties?.email_otp;
       if (error || !otp) {
+        const rawErr = error?.message || 'Could not generate a verification OTP.';
+        const friendlyErr = /already\s+been\s+registered/i.test(rawErr)
+          ? 'An account with this email already exists. Please sign in.'
+          : rawErr;
         return {
           status: 400,
-          payload: { error: error?.message || 'Could not generate a 6-digit OTP.' },
+          payload: { error: friendlyErr },
         };
       }
 
-      const subject = `Your Gorod Logistics verification code: ${otp}`;
-      const text = [
-        `Your ${otp.length}-digit sign-in code for Gorod Logistics is: ${otp}`,
-        '',
-        'Enter this code on the sign-in page to access your portal. If you did not request this code, ignore this email.',
-      ].join('\n');
+      const subject =
+        body.action === 'signup_otp'
+          ? `Verify your Gorod Logistics account: ${otp}`
+          : `Your Gorod Logistics verification code: ${otp}`;
+      const text =
+        body.action === 'signup_otp'
+          ? [
+              `Your ${otp.length}-digit email verification code for Gorod Logistics is: ${otp}`,
+              '',
+              'Enter this code on the verification screen to verify your email and activate your account. If you did not create an account, ignore this email.',
+            ].join('\n')
+          : [
+              `Your ${otp.length}-digit sign-in code for Gorod Logistics is: ${otp}`,
+              '',
+              'Enter this code on the sign-in page to access your portal. If you did not request this code, ignore this email.',
+            ].join('\n');
 
       await sender.sendMail({
         from,
