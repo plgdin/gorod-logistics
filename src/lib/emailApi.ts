@@ -47,6 +47,27 @@ export async function requestEmailOtp(email: string, fullName?: string): Promise
   });
 }
 
+export interface SignupOtpInput {
+  email: string;
+  password: string;
+  fullName?: string;
+  phone?: string;
+  department?: string;
+  badgeNumber?: string;
+}
+
+export async function requestSignupOtp(input: SignupOtpInput): Promise<void> {
+  await postEmailApi({
+    action: 'signup_otp',
+    email: input.email.trim(),
+    password: input.password,
+    fullName: input.fullName?.trim() || undefined,
+    phone: input.phone?.trim() || undefined,
+    department: input.department?.trim() || undefined,
+    badgeNumber: input.badgeNumber?.trim() || undefined,
+  });
+}
+
 export async function sendSmtpEmail(input: SmtpNotificationInput): Promise<string | undefined> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;

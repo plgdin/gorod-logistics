@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { requestEmailOtp } from '../../lib/emailApi';
+import { requestEmailOtp, requestSignupOtp } from '../../lib/emailApi';
 
 export type UserRole =
   | 'warehouse_keeper'
@@ -75,7 +75,13 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   sendEmailOtp: (email: string, fullName?: string) => Promise<void>;
-  verifyEmailOtp: (email: string, token: string) => Promise<void>;
+  sendSignupOtp: (input: {
+    email: string;
+    password: string;
+    fullName?: string;
+    phone?: string;
+  }) => Promise<void>;
+  verifyEmailOtp: (email: string, token: string, type?: 'email' | 'signup') => Promise<void>;
   register: (input: RegisterStaffInput) => Promise<{ needsEmailConfirmation: boolean }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -254,33 +260,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error('Authentication is not configured. Contact the system administrator.');
       }
 
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: input.email.trim(),
-        password: input.password,
-        options: {
-          data: {
-            full_name: input.fullName.trim(),
-            phone: input.phone?.trim() || '',
-            department: input.department?.trim() || 'Pending Assignment',
-            badge_number: input.badgeNumber?.trim() || 'PENDING',
-          },
-        },
-      });
-
-      if (signUpError) {
-        setError(signUpError.message);
-        throw new Error(signUpError.message);
+      try {
+        await requestSignupOtp({
+          email: input.email,
+          password: input.password,
+          fullName: input.fullName,
+          phone: input.phone,
+          department: input.department,
+          badgeNumber: input.badgeNumber,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Could not create account.';
+        setError(message);
+        throw new Error(message);
       }
 
-      if (data.session) {
-        await supabase.auth.signOut().catch(() => undefined);
-      }
       setCurrentUser(null);
       setSession(null);
       setAuthMode('signed_out');
 
       return {
-        needsEmailConfirmation: !data.session,
+        needsEmailConfirmation: true,
       };
     },
     []
@@ -294,14 +294,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await requestEmailOtp(email, fullName);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not send 6-digit OTP.';
+      const message = err instanceof Error ? err.message : 'Could not send verification OTP.';
       setError(message);
       throw new Error(message);
     }
   }, []);
 
+  const sendSignupOtp = useCallback(
+    async (input: { email: string; password: string; fullName?: string; phone?: string }) => {
+      setError(null);
+      if (!isSupabaseConfigured) {
+        throw new Error('Authentication is not configured. Contact the system administrator.');
+      }
+      try {
+        await requestSignupOtp(input);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Could not send verification OTP.';
+        setError(message);
+        throw new Error(message);
+      }
+    },
+    []
+  );
+
   const verifyEmailOtp = useCallback(
-    async (email: string, token: string) => {
+    async (email: string, token: string, type: 'email' | 'signup' = 'signup') => {
       setError(null);
       if (!isSupabaseConfigured) {
         throw new Error('Authentication is not configured. Contact the system administrator.');
@@ -316,7 +333,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error: verifyError } = await supabase.auth.verifyOtp({
         email: email.trim().toLowerCase(),
         token: code,
-        type: 'email',
+        type,
       });
 
       if (verifyError) {
@@ -371,6 +388,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: authMode === 'supabase' && Boolean(session) && Boolean(currentUser),
         login,
         sendEmailOtp,
+        sendSignupOtp,
         verifyEmailOtp,
         register,
         logout,
