@@ -118,6 +118,11 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
   const isUnloading = operation === 'unloading';
   const billPaths = docs.unionBillPaths ?? (docs.unionBillPath ? [docs.unionBillPath] : []);
   const billItems = expenses.billItems ?? [];
+  const labelFor = (key: keyof StandardOperationDocsState): string | undefined => {
+    if (fileNames[key]) return fileNames[key];
+    const p = docs[key];
+    return typeof p === 'string' && p ? p.split('/').pop() || 'Uploaded' : undefined;
+  };
 
   const handleUpload = async (
     key: keyof StandardOperationDocsState,
@@ -260,7 +265,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
             label="Front View"
             required
             accept="image/*"
-            uploadedName={fileNames.cargoFrontPath}
+            uploadedName={labelFor('cargoFrontPath')}
             busy={uploadingKey === 'cargoFrontPath'}
             onSelect={(f) => void handleUpload('cargoFrontPath', 'cargo_photo_front', f)}
           />
@@ -268,7 +273,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
             label="Rear View"
             required
             accept="image/*"
-            uploadedName={fileNames.cargoRearPath}
+            uploadedName={labelFor('cargoRearPath')}
             busy={uploadingKey === 'cargoRearPath'}
             onSelect={(f) => void handleUpload('cargoRearPath', 'cargo_photo_rear', f)}
           />
@@ -276,7 +281,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
             label="Left-Side View"
             required
             accept="image/*"
-            uploadedName={fileNames.cargoLeftPath}
+            uploadedName={labelFor('cargoLeftPath')}
             busy={uploadingKey === 'cargoLeftPath'}
             onSelect={(f) => void handleUpload('cargoLeftPath', 'cargo_photo_left', f)}
           />
@@ -284,14 +289,14 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
             label="Right-Side View"
             required
             accept="image/*"
-            uploadedName={fileNames.cargoRightPath}
+            uploadedName={labelFor('cargoRightPath')}
             busy={uploadingKey === 'cargoRightPath'}
             onSelect={(f) => void handleUpload('cargoRightPath', 'cargo_photo_right', f)}
           />
           <UploadSlot
             label="Additional Condition View (Optional)"
             accept="image/*"
-            uploadedName={fileNames.cargoExtraPath}
+            uploadedName={labelFor('cargoExtraPath')}
             busy={uploadingKey === 'cargoExtraPath'}
             onSelect={(f) => void handleUpload('cargoExtraPath', 'cargo_photo_extra', f)}
           />
@@ -299,7 +304,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
             label="Vehicle Identification Photo"
             required
             accept="image/*"
-            uploadedName={fileNames.vehiclePhotoPath}
+            uploadedName={labelFor('vehiclePhotoPath')}
             busy={uploadingKey === 'vehiclePhotoPath'}
             onSelect={(f) => void handleUpload('vehiclePhotoPath', 'vehicle_photo', f)}
           />
@@ -312,7 +317,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
           label="Seal / OTL Photograph"
           required
           accept="image/*"
-          uploadedName={fileNames.sealPhotoPath}
+          uploadedName={labelFor('sealPhotoPath')}
           busy={uploadingKey === 'sealPhotoPath'}
           onSelect={(f) => void handleUpload('sealPhotoPath', 'seal_photo', f)}
         />
@@ -327,7 +332,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
           <UploadSlot
             label="Seal Discrepancy / Exception Report (PDF/Image)"
             required
-            uploadedName={fileNames.sealExceptionPath}
+            uploadedName={labelFor('sealExceptionPath')}
             busy={uploadingKey === 'sealExceptionPath'}
             onSelect={(f) => void handleUpload('sealExceptionPath', 'seal_exception', f)}
           />
@@ -345,7 +350,7 @@ export const StandardOperationDocsSection: React.FC<StandardOperationDocsSection
           <UploadSlot
             label="Cargo Label"
             required={isUnloading}
-            uploadedName={fileNames.labelPath}
+            uploadedName={labelFor('labelPath')}
             busy={uploadingKey === 'labelPath'}
             onSelect={(f) => void handleUpload('labelPath', 'label', f)}
           />

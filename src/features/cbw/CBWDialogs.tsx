@@ -42,6 +42,7 @@ import {
 import { BarcodeSvg } from '../../components/ui/BarcodeSvg';
 import { buildJobTariffNdcBreakdown } from './tariffNdc';
 import { fetchRemovalV2Details, type RemovalV2Details } from '../../lib/v2Api';
+import { useAutosaveDraft } from '../../lib/offlineSync';
 import {
   emailNoticeSuffix,
   fetchCustomsOfficerEmail,
@@ -654,42 +655,115 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
   onClose,
   onSaved,
 }) => {
-  const [actualWeight, setActualWeight] = useState('');
+  interface WeighmentDraft {
+    actualWeight: string;
+    actualPackages: string;
+    vehicleRegistration: string;
+    driverName: string;
+    driverLicense: string;
+    securityType: 'otl' | 'customs_escort';
+    otlNumber: string;
+    otlCondition: OtlCondition;
+    escortName: string;
+    escortDesignation: string;
+    conditionNotes: string;
+    checkpoints: Checkpoints;
+    opDocs: StandardOperationDocsState;
+    opExpenses: OperationExpenseInputs;
+  }
+
+  const {
+    value: draft,
+    setValue: setDraft,
+    clearDraft,
+  } = useAutosaveDraft<WeighmentDraft>(`weighment:${job.id}`, {
+    actualWeight: '',
+    actualPackages: String(job.packages),
+    vehicleRegistration: '',
+    driverName: '',
+    driverLicense: '',
+    securityType: 'otl',
+    otlNumber: '',
+    otlCondition: 'intact',
+    escortName: '',
+    escortDesignation: '',
+    conditionNotes: '',
+    checkpoints: { ...EMPTY_CHECKPOINTS },
+    opDocs: {
+      operation: 'unloading',
+      isSealed: true,
+      cargoFrontPath: '',
+      cargoRearPath: '',
+      cargoLeftPath: '',
+      cargoRightPath: '',
+      cargoExtraPath: '',
+      vehiclePhotoPath: '',
+      sealPhotoPath: '',
+      sealExceptionPath: '',
+      receiptPath: '',
+      labelPath: '',
+      unionBillPath: '',
+      unionBillPaths: [],
+    },
+    opExpenses: {
+      operationCharges: '',
+      unionLabourAmount: '',
+      otherCharges: '',
+      otherDescription: '',
+      billItems: [],
+    },
+  });
+
+  const {
+    actualWeight,
+    actualPackages,
+    vehicleRegistration,
+    driverName,
+    driverLicense,
+    securityType,
+    otlNumber,
+    otlCondition,
+    escortName,
+    escortDesignation,
+    conditionNotes,
+    checkpoints,
+    opDocs,
+    opExpenses,
+  } = draft;
+
+  const setField = <K extends keyof WeighmentDraft>(key: K, val: WeighmentDraft[K]) =>
+    setDraft((prev) => ({ ...prev, [key]: val }));
+
+  const setActualWeight = (val: string) => setField('actualWeight', val);
+  const setActualPackages = (val: string) => setField('actualPackages', val);
+  const setVehicleRegistration = (val: string) => setField('vehicleRegistration', val);
+  const setDriverName = (val: string) => setField('driverName', val);
+  const setDriverLicense = (val: string) => setField('driverLicense', val);
+  const setSecurityType = (val: 'otl' | 'customs_escort') => setField('securityType', val);
+  const setOtlNumber = (val: string) => setField('otlNumber', val);
+  const setOtlCondition = (val: OtlCondition) => setField('otlCondition', val);
+  const setEscortName = (val: string) => setField('escortName', val);
+  const setEscortDesignation = (val: string) => setField('escortDesignation', val);
+  const setConditionNotes = (val: string) => setField('conditionNotes', val);
+  const setCheckpoints: React.Dispatch<React.SetStateAction<Checkpoints>> = (updater) =>
+    setDraft((prev) => ({
+      ...prev,
+      checkpoints: typeof updater === 'function' ? updater(prev.checkpoints) : updater,
+    }));
+  const setOpDocs: React.Dispatch<React.SetStateAction<StandardOperationDocsState>> = (updater) =>
+    setDraft((prev) => ({
+      ...prev,
+      opDocs: typeof updater === 'function' ? updater(prev.opDocs) : updater,
+    }));
+  const setOpExpenses: React.Dispatch<React.SetStateAction<OperationExpenseInputs>> = (updater) =>
+    setDraft((prev) => ({
+      ...prev,
+      opExpenses: typeof updater === 'function' ? updater(prev.opExpenses) : updater,
+    }));
+
   const [capturedScaleReading, setCapturedScaleReading] =
     useState<CapturedScaleReading | null>(null);
   const [entryMode, setEntryMode] = useState<WeightInputMode>('manual');
-  const [actualPackages, setActualPackages] = useState(String(job.packages));
-  const [vehicleRegistration, setVehicleRegistration] = useState('');
-  const [driverName, setDriverName] = useState('');
-  const [driverLicense, setDriverLicense] = useState('');
-  const [securityType, setSecurityType] = useState<'otl' | 'customs_escort'>('otl');
-  const [otlNumber, setOtlNumber] = useState('');
-  const [otlCondition, setOtlCondition] = useState<OtlCondition>('intact');
-  const [escortName, setEscortName] = useState('');
-  const [escortDesignation, setEscortDesignation] = useState('');
-  const [conditionNotes, setConditionNotes] = useState('');
-  const [checkpoints, setCheckpoints] = useState<Checkpoints>({ ...EMPTY_CHECKPOINTS });
-  const [opDocs, setOpDocs] = useState<StandardOperationDocsState>({
-    operation: 'unloading',
-    isSealed: true,
-    cargoFrontPath: '',
-    cargoRearPath: '',
-    cargoLeftPath: '',
-    cargoRightPath: '',
-    cargoExtraPath: '',
-    vehiclePhotoPath: '',
-    sealPhotoPath: '',
-    sealExceptionPath: '',
-    receiptPath: '',
-    labelPath: '',
-    unionBillPath: '',
-  });
-  const [opExpenses, setOpExpenses] = useState<OperationExpenseInputs>({
-    operationCharges: '',
-    unionLabourAmount: '',
-    otherCharges: '',
-    otherDescription: '',
-  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -772,6 +846,7 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
         scaleReading: entryMode === 'manual' ? null : capturedScaleReading,
       });
       await persistOperationDocsAndExpenses(job.id, 'unloading', opDocs, opExpenses);
+      clearDraft();
       const variance = Number((weight - job.declaredWeightKg).toFixed(3));
       const hasWeightBreach = Math.abs(variance) > thresholdKg;
       const hasSealIssue = !opDocs.isSealed || Boolean(opDocs.sealExceptionPath);
