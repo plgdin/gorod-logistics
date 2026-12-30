@@ -13,10 +13,16 @@ gsap.registerPlugin(ScrollTrigger);
 export const MainLayout: React.FC = () => {
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const prevIsHomeRef = React.useRef(isHomePath(pathname));
 
   useEffect(() => {
     setMenuOpen(false);
-    window.scrollTo(0, 0);
+    const nowIsHome = isHomePath(pathname);
+    // Keep scroll position when toggling between night (/) and day (/day) modes
+    if (!(prevIsHomeRef.current && nowIsHome)) {
+      window.scrollTo(0, 0);
+    }
+    prevIsHomeRef.current = nowIsHome;
   }, [pathname]);
 
   useEffect(() => {

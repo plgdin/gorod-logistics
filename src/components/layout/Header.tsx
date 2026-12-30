@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Moon, Sun } from 'lucide-react';
 import { smoothScrollTo } from '../../utils/smoothScroll';
 import { isHomePath } from './homeRoutes';
 
@@ -26,6 +27,11 @@ export const Header: React.FC<HeaderProps> = ({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isHome = isHomePath(pathname);
+  const isDayMode = pathname === '/day';
+
+  const handleThemeToggle = () => {
+    navigate(isDayMode ? '/' : '/day', { replace: true });
+  };
 
   useEffect(() => {
     const updateContrast = () => {
@@ -62,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       header
         .querySelectorAll<HTMLElement>(
-          '.header__nav-item, .header__enquire-btn, .header__logo .logo, .header__burger'
+          '.header__nav-item, .header__theme-btn, .header__enquire-btn, .header__logo .logo, .header__burger'
         )
         .forEach((item) => item.classList.toggle('--over-light', isOnLightSurface(item)));
     };
@@ -163,10 +169,10 @@ export const Header: React.FC<HeaderProps> = ({
             }}
           >
             <img
-              src="/logo-tint.png"
+              src="/logo-cropped.png"
               alt="Gorod Logistics"
-              width={118}
-              height={52}
+              width={340}
+              height={152}
               fetchPriority="high"
               decoding="async"
               className="logo-img logo-img--white"
@@ -208,6 +214,22 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         <div className="header__actions">
+          {isHome && (
+            <button
+              type="button"
+              className="header__theme-btn"
+              onClick={handleThemeToggle}
+              aria-label={isDayMode ? 'Switch to night mode' : 'Switch to day mode'}
+              title={isDayMode ? 'Switch to night mode' : 'Switch to day mode'}
+            >
+              {isDayMode ? (
+                <Moon size={18} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <Sun size={18} strokeWidth={2} aria-hidden="true" />
+              )}
+            </button>
+          )}
+
           <Link
             to="/contact"
             className="header__enquire-btn"

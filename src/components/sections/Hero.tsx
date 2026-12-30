@@ -113,9 +113,22 @@ export const Hero: React.FC<HeroProps> = ({ bgVariant = 'night' }) => {
 
     let isDisposed = false;
     let cleanupListeners: (() => void) | null = null;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const ctx = gsap.context(() => {
       const getExitDistance = () => Math.max(window.innerWidth * 1.25, 1400);
+
+      if (prefersReducedMotion) {
+        vehicles.forEach((vehicle, idx) => {
+          gsap.set(vehicle, { opacity: idx === 0 ? 1 : 0, x: 0 });
+        });
+        gsap.set([wordRepresenting, words[0], wordAcross, wordCities], { opacity: 1, y: 0 });
+        gsap.set(['.main-screen__sub-row', '.main-screen__bottom-bar'], { opacity: 1, y: 0 });
+        words.slice(1).forEach((word) => {
+          gsap.set(word, { opacity: 0 });
+        });
+        return;
+      }
 
       // Keep first truck partially in frame on mount for fast LCP; others wait off-screen left
       vehicles.forEach((vehicle, idx) => {
