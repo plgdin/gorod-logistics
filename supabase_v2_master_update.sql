@@ -924,8 +924,8 @@ DECLARE
   v_op_ref  text;
   v_prior   integer;
 BEGIN
-  IF public.current_user_role()::text <> 'warehouse_keeper' THEN
-    RAISE EXCEPTION 'Only the Warehouse Keeper can issue an outpass.';
+  IF public.current_user_role()::text NOT IN ('warehouse_keeper', 'admin_compliance') THEN
+    RAISE EXCEPTION 'Only the Warehouse Keeper or Admin Compliance can issue an outpass.';
   END IF;
 
   SELECT * INTO v_removal FROM public.removals WHERE id = p_removal_id FOR UPDATE;

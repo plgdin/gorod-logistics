@@ -18,6 +18,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.proname IN (
+        'issue_outpass',
         'issue_ndc',
         'gate_out',
         'resolve_weight_escalation',
@@ -61,6 +62,12 @@ BEGIN
         v_next,
         E'\\(\\s*''warehouse_manager''\\s*,\\s*''warehouse_keeper''\\s*,\\s*''accounts_team''\\s*\\)',
         '(''warehouse_manager'', ''admin_compliance'', ''warehouse_keeper'', ''accounts_team'')',
+        'gi'
+      );
+      v_next := regexp_replace(
+        v_next,
+        E'<>\\s*''warehouse_keeper''',
+        'NOT IN (''warehouse_keeper'', ''admin_compliance'')',
         'gi'
       );
     END IF;
