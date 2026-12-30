@@ -1920,13 +1920,42 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
   onClose,
   onSaved,
 }) => {
-  const [vehicleNumber, setVehicleNumber] = useState('');
-  const [driverName, setDriverName] = useState('');
-  const [otlSeal, setOtlSeal] = useState('');
-  const [customsAuthReference, setCustomsAuthReference] = useState('');
-  const [gorodSignature, setGorodSignature] = useState('');
-  const [driverSignature, setDriverSignature] = useState('');
-  const [customsSignature, setCustomsSignature] = useState('');
+  const {
+    value: draft,
+    setValue: setDraft,
+    clearDraft,
+  } = useAutosaveDraft(`gate_out:${job.id}`, {
+    vehicleNumber: '',
+    driverName: '',
+    otlSeal: '',
+    customsAuthReference: '',
+    gorodSignature: '',
+    driverSignature: '',
+    customsSignature: '',
+  });
+  const {
+    vehicleNumber,
+    driverName,
+    otlSeal,
+    customsAuthReference,
+    gorodSignature,
+    driverSignature,
+    customsSignature,
+  } = draft;
+  const setVehicleNumber = (val: string) =>
+    setDraft((prev) => ({ ...prev, vehicleNumber: val }));
+  const setDriverName = (val: string) =>
+    setDraft((prev) => ({ ...prev, driverName: val }));
+  const setOtlSeal = (val: string) =>
+    setDraft((prev) => ({ ...prev, otlSeal: val }));
+  const setCustomsAuthReference = (val: string) =>
+    setDraft((prev) => ({ ...prev, customsAuthReference: val }));
+  const setGorodSignature = (val: string) =>
+    setDraft((prev) => ({ ...prev, gorodSignature: val }));
+  const setDriverSignature = (val: string) =>
+    setDraft((prev) => ({ ...prev, driverSignature: val }));
+  const setCustomsSignature = (val: string) =>
+    setDraft((prev) => ({ ...prev, customsSignature: val }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -1969,6 +1998,7 @@ export const GateOutDialog: React.FC<JobDialogProps> = ({
         driverSignature,
         customsInspectorSignature: customsSignature,
       });
+      clearDraft();
       const emailRes = await notifyCustomerStep(
         job,
         'Gate-Out Completed — Consignment Closed',
