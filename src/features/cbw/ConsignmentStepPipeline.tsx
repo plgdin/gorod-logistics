@@ -91,6 +91,9 @@ const TrackCard: React.FC<{
           ) : null}
         </div>
         <div className="text-xs text-[#5A5A5A]">{track.owner}</div>
+        {!isDone && track.summary && (
+          <p className="pt-1 text-xs leading-relaxed text-[#5A5A5A]">{track.summary}</p>
+        )}
         {track.evidence.length > 0 && (
           <div className="pt-1 text-xs font-medium text-[#191919] tabular-nums">
             {track.evidence.map((ev) => `${ev.label}: ${ev.value}`).join(' · ')}
@@ -342,6 +345,35 @@ export const ConsignmentStepPipeline: React.FC<ConsignmentStepPipelineProps> = (
           </span>
         </div>
       </div>
+
+      {/* Clear Next-Step Banner for All Involved Roles */}
+      {!workflow.isCompleted && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2.5 text-xs ${
+            workflow.isHold
+              ? 'border-[#852929]/30 bg-[#F4E9E9] text-[#852929]'
+              : 'border-[#D8D8D8] bg-[#FAF9F6] text-[#191919]'
+          }`}
+        >
+          <div className="space-y-0.5">
+            <span className="font-bold uppercase tracking-wider">
+              Next Step · {workflow.stageLabel} ({workflow.sopRef})
+            </span>
+            <p className={workflow.isHold ? 'text-[#852929]' : 'text-[#5A5A5A]'}>
+              {workflow.nextStepSummary}
+            </p>
+          </div>
+          <span
+            className={`shrink-0 rounded-[4px] border px-2.5 py-1 text-[11px] font-bold ${
+              workflow.isHold
+                ? 'border-[#852929] bg-white text-[#852929]'
+                : 'border-[#191919] bg-white text-[#191919]'
+            }`}
+          >
+            Action by: {workflow.waitingOnRole}
+          </span>
+        </div>
+      )}
 
       {/* Step-by-Step SOP Flow */}
       <div className="p-5">

@@ -2559,36 +2559,69 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
   onClose,
   onSaved,
 }) => {
-  const [pickedPackages, setPickedPackages] = useState(
-    String(job.pickedPackageCount ?? job.requestedPackageCount ?? job.packages)
-  );
-  const [pickedWeight, setPickedWeight] = useState(
-    job.pickedActualWeightKg != null ? String(job.pickedActualWeightKg) : ''
-  );
+  interface OutwardWeighmentDraft {
+    pickedPackages: string;
+    pickedWeight: string;
+    conditionNotes: string;
+    opDocs: StandardOperationDocsState;
+    opExpenses: OperationExpenseInputs;
+  }
+
+  const {
+    value: draft,
+    setValue: setDraft,
+    clearDraft,
+  } = useAutosaveDraft<OutwardWeighmentDraft>(`outward_weigh:${job.id}`, {
+    pickedPackages: String(
+      job.pickedPackageCount ?? job.requestedPackageCount ?? job.packages
+    ),
+    pickedWeight: job.pickedActualWeightKg != null ? String(job.pickedActualWeightKg) : '',
+    conditionNotes: '',
+    opDocs: {
+      operation: 'loading',
+      isSealed: true,
+      cargoFrontPath: '',
+      cargoRearPath: '',
+      cargoLeftPath: '',
+      cargoRightPath: '',
+      cargoExtraPath: '',
+      vehiclePhotoPath: '',
+      sealPhotoPath: '',
+      sealExceptionPath: '',
+      receiptPath: '',
+      labelPath: '',
+      unionBillPath: '',
+      unionBillPaths: [],
+    },
+    opExpenses: {
+      operationCharges: '',
+      unionLabourAmount: '',
+      otherCharges: '',
+      otherDescription: '',
+      billItems: [],
+    },
+  });
+
+  const { pickedPackages, pickedWeight, conditionNotes, opDocs, opExpenses } = draft;
+  const setPickedPackages = (val: string) =>
+    setDraft((prev) => ({ ...prev, pickedPackages: val }));
+  const setPickedWeight = (val: string) =>
+    setDraft((prev) => ({ ...prev, pickedWeight: val }));
+  const setConditionNotes = (val: string) =>
+    setDraft((prev) => ({ ...prev, conditionNotes: val }));
+  const setOpDocs: React.Dispatch<React.SetStateAction<StandardOperationDocsState>> = (updater) =>
+    setDraft((prev) => ({
+      ...prev,
+      opDocs: typeof updater === 'function' ? updater(prev.opDocs) : updater,
+    }));
+  const setOpExpenses: React.Dispatch<React.SetStateAction<OperationExpenseInputs>> = (updater) =>
+    setDraft((prev) => ({
+      ...prev,
+      opExpenses: typeof updater === 'function' ? updater(prev.opExpenses) : updater,
+    }));
+
   const [capturedReading, setCapturedReading] = useState<CapturedScaleReading | null>(null);
   const [entryMode, setEntryMode] = useState<WeightInputMode>('manual');
-  const [conditionNotes, setConditionNotes] = useState('');
-  const [opDocs, setOpDocs] = useState<StandardOperationDocsState>({
-    operation: 'loading',
-    isSealed: true,
-    cargoFrontPath: '',
-    cargoRearPath: '',
-    cargoLeftPath: '',
-    cargoRightPath: '',
-    cargoExtraPath: '',
-    vehiclePhotoPath: '',
-    sealPhotoPath: '',
-    sealExceptionPath: '',
-    receiptPath: '',
-    labelPath: '',
-    unionBillPath: '',
-  });
-  const [opExpenses, setOpExpenses] = useState<OperationExpenseInputs>({
-    operationCharges: '',
-    unionLabourAmount: '',
-    otherCharges: '',
-    otherDescription: '',
-  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -2640,6 +2673,7 @@ export const OutwardWeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: n
         scaleReading: entryMode === 'manual' ? null : capturedReading,
       });
       await persistOperationDocsAndExpenses(job.id, 'loading', opDocs, opExpenses);
+      clearDraft();
       const variance = Number((weight - referenceWeight).toFixed(3));
       const hasWeightBreach = Math.abs(variance) > thresholdKg;
       const hasSealIssue = !opDocs.isSealed || Boolean(opDocs.sealExceptionPath);
