@@ -274,7 +274,15 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
                         job.id,
                         job.spaceAllocatedSqm || 40
                       );
-                      onSaved('Space Certificate approved and generated.');
+                      const emailRes = await notifyCustomerStep(
+                        job,
+                        'Space Certificate Approved & Generated',
+                        `Your Space Availability Certificate for ${job.jobNumber} (BOE ${job.boeNumber}) has been approved and issued.`
+                      );
+                      onSaved(
+                        'Space Certificate approved and generated.' +
+                          emailNoticeSuffix(emailRes, 'Customer')
+                      );
                     } catch (err) {
                       setError(err instanceof Error ? err.message : 'Approval failed.');
                     } finally {
@@ -553,7 +561,12 @@ export const OrderDocumentsAndExpensesPanel: React.FC<OrderDocumentsAndExpensesP
       />
 
       {/* 5. Customer & Admin Communication */}
-      <JobCommunicationPanel key={`comm-${job.id}`} jobId={job.id} jobNumber={job.jobNumber} />
+      <JobCommunicationPanel
+        key={`comm-${job.id}`}
+        jobId={job.id}
+        jobNumber={job.jobNumber}
+        boeNumber={job.boeNumber}
+      />
 
       {showSpaceCertPrint && (
         <SpaceCertificatePrintModal

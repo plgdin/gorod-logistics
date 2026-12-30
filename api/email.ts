@@ -34,6 +34,7 @@ export interface EmailEnv {
   SMTP_PASS?: string;
   SMTP_FROM?: string;
   SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
@@ -90,22 +91,32 @@ export function formatEmailHtml(subject: string, body: string): string {
 </html>`;
 }
 
+function stripQuotes(value?: string): string {
+  return (value || '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
 export function createSmtpTransport(env: EmailEnv): { sender: MailSender; from: string } {
-  const host = env.SMTP_HOST?.trim();
-  const user = env.SMTP_USER?.trim();
-  const pass = env.SMTP_PASS;
-  if (!host || !user || !pass) {
+  const host = stripQuotes(env.SMTP_HOST);
+  const user = stripQuotes(env.SMTP_USER);
+  const rawPass = env.SMTP_PASS;
+  if (!host || !user || !rawPass) {
     throw new Error('SMTP is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASS.');
   }
 
-  const port = Number(env.SMTP_PORT || 587);
-  const secure = env.SMTP_SECURE ? env.SMTP_SECURE === 'true' : port === 465;
-  const from = env.SMTP_FROM?.trim() || `Gorod Logistics <${user}>`;
+  const parsedPort = Number(stripQuotes(env.SMTP_PORT) || 587);
+  const port = Number.isFinite(parsedPort) ? parsedPort : 587;
+  // Port 465 always uses implicit TLS; port 587 always uses STARTTLS
+  const secure =
+    port === 465 ? true : port === 587 ? false : stripQuotes(env.SMTP_SECURE) === 'true';
+  const pass = host.toLowerCase().includes('gmail')
+    ? rawPass.replace(/\s+/g, '')
+    : rawPass;
+  const from = stripQuotes(env.SMTP_FROM) || `Gorod Logistics <${user}>`;
 
   return {
     sender: nodemailer.createTransport({
       host,
-      port: Number.isFinite(port) ? port : 587,
+      port,
       secure,
       auth: { user, pass },
     }),
@@ -118,9 +129,9 @@ function getSupabaseClients(env: EmailEnv): {
   anonKey: string;
   admin: SupabaseClient | null;
 } {
-  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const anonKey = (env.VITE_SUPABASE_ANON_KEY || '').trim();
-  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const url = stripQuotes(env.SUPABASE_URL || env.VITE_SUPABASE_URL).replace(/\/+$/, '');
+  const anonKey = stripQuotes(env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY);
+  const serviceKey = stripQuotes(env.SUPABASE_SERVICE_ROLE_KEY);
 
   if (!url) {
     throw new Error('Supabase URL is not configured on the server.');
@@ -450,6 +461,10 @@ export async function handleEmailRequest(input: {
 }
 
 async function readJsonBody(req: HttpReq): Promise<EmailRequestBody> {
+  if (typeof req.body === 'string') {
+    const trimmed = req.body.trim();
+    return trimmed ? (JSON.parse(trimmed) as EmailRequestBody) : {};
+  }
   if (req.body && typeof req.body === 'object') {
     return req.body as EmailRequestBody;
   }

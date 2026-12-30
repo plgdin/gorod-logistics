@@ -4,19 +4,23 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { fetchJobMessages, sendJobMessage, type JobMessageRecord } from '../../lib/v2Api';
 import { formatDateTime } from '../../lib/format';
 import { useAutosaveDraft } from '../../lib/offlineSync';
+import { emailNoticeSuffix, notifyCustomerStep } from '../../lib/emailApi';
 
 interface JobCommunicationPanelProps {
   jobId: string;
   jobNumber: string;
+  boeNumber?: string;
 }
 
 export const JobCommunicationPanel: React.FC<JobCommunicationPanelProps> = ({
   jobId,
   jobNumber,
+  boeNumber,
 }) => {
   const { currentUser } = useAuth();
   const [messages, setMessages] = useState<JobMessageRecord[]>([]);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { value: draft, setValue: setDraft, clearDraft } = useAutosaveDraft<string>(
     `msg:${jobId}`,
@@ -37,17 +41,27 @@ export const JobCommunicationPanel: React.FC<JobCommunicationPanelProps> = ({
     if (!draft.trim() || !currentUser) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
+    const bodyText = draft.trim();
     try {
       await sendJobMessage({
         jobId,
         senderId: currentUser.id,
         senderName: currentUser.full_name,
         senderRole: currentUser.role,
-        message: draft,
+        message: bodyText,
       });
       clearDraft();
       setDraft('');
       await load();
+      if (currentUser.role !== 'customer') {
+        const emailRes = await notifyCustomerStep(
+          { id: jobId, jobNumber, boeNumber: boeNumber || jobNumber },
+          'New Message from Gorod Desk',
+          `${currentUser.full_name}: "${bodyText}"`
+        );
+        setNotice(`Message sent.${emailNoticeSuffix(emailRes, 'Customer')}`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send message.');
     } finally {
@@ -86,6 +100,7 @@ export const JobCommunicationPanel: React.FC<JobCommunicationPanelProps> = ({
         )}
       </div>
 
+      {notice && <p className="mt-2 text-xs text-emerald-700">{notice}</p>}
       {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
 
       <form onSubmit={(e) => void handleSend(e)} className="mt-3 flex gap-2">

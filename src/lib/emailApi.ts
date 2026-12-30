@@ -75,9 +75,13 @@ export async function notifySmtpBestEffort(
     const to = await sendSmtpEmail(input);
     return { sent: true, to };
   } catch (err) {
+    const message = err instanceof Error ? err.message : 'SMTP notification failed.';
+    if (typeof console !== 'undefined') {
+      console.warn('[emailApi] SMTP notification failed:', message);
+    }
     return {
       sent: false,
-      error: err instanceof Error ? err.message : 'SMTP notification failed.',
+      error: message,
     };
   }
 }

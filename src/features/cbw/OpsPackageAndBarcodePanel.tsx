@@ -15,6 +15,7 @@ import { useAutosaveDraft } from '../../lib/offlineSync';
 import { BarcodeSvg } from '../../components/ui/BarcodeSvg';
 import { ALLOW_ADMIN_VAS } from './workflow';
 import { buildJobTariffNdcBreakdown } from './tariffNdc';
+import { emailNoticeSuffix, notifyCustomerStep } from '../../lib/emailApi';
 
 interface OpsPackageAndBarcodePanelProps {
   job: DashboardJob;
@@ -204,10 +205,19 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
         draft.paymentAmount,
         { unionCharge: draft.unionCharge, portCode: draft.portCode }
       );
+      let emailSuffix = '';
+      if (!res.queued) {
+        const emailRes = await notifyCustomerStep(
+          job,
+          'Payment Recorded',
+          `Operations recorded payment (${draft.paymentRef || `PAY-${job.boeNumber}`}) of ₹${draft.paymentAmount} for ${job.jobNumber}.`
+        );
+        emailSuffix = emailNoticeSuffix(emailRes, 'Customer');
+      }
       setNotice(
         res.queued
           ? 'Payment queued offline for sync.'
-          : 'Payment marked completed by Ops. Ready for Accounts / Keeper NDC approval.'
+          : `Payment marked completed by Ops. Ready for Accounts / Keeper NDC approval.${emailSuffix}`
       );
       onMutated();
     } catch (err) {
