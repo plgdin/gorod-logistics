@@ -5,6 +5,7 @@ import {
   ChevronRight,
   GitFork,
   Lock,
+  RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
 import type { UserRole } from '../auth/AuthContext';
@@ -14,6 +15,8 @@ import { CopyableRef, JobStatusBadge } from '../../components/ui/OperationalPrim
 import {
   analyzeJobWorkflow,
   buildSopProcessSteps,
+  getRevertableSteps,
+  getRolePermissions,
   type JobActionKind,
   type RoleAction,
   type SopParallelTrack,
@@ -31,6 +34,7 @@ interface ConsignmentStepPipelineProps {
   canViewActivityLogs: boolean;
   canViewWeighingAudit: boolean;
   onAction: (kind: JobActionKind, job: DashboardJob) => void;
+  onRevertStep?: (job: DashboardJob) => void;
   onSaved: (message: string) => void;
 }
 
@@ -277,11 +281,14 @@ export const ConsignmentStepPipeline: React.FC<ConsignmentStepPipelineProps> = (
   canViewActivityLogs,
   canViewWeighingAudit,
   onAction,
+  onRevertStep,
   onSaved,
 }) => {
   const [showAuditPanels, setShowAuditPanels] = useState(false);
 
   const workflow = useMemo(() => analyzeJobWorkflow(job, currentRole), [job, currentRole]);
+  const perms = useMemo(() => getRolePermissions(currentRole), [currentRole]);
+  const revertableSteps = useMemo(() => getRevertableSteps(job), [job]);
   const steps = useMemo(
     () => buildSopProcessSteps(job, currentRole, thresholdKg),
     [job, currentRole, thresholdKg]
@@ -302,9 +309,21 @@ export const ConsignmentStepPipeline: React.FC<ConsignmentStepPipelineProps> = (
             />
             <JobStatusBadge status={job.status} />
           </div>
-          <span className="text-sm font-semibold text-[#5A5A5A]">
-            Owner: <strong className="text-[#191919]">{workflow.waitingOnRole}</strong>
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {perms.canRevertSteps && onRevertStep && revertableSteps.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onRevertStep(job)}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-[#852929]/50 bg-[#F4E9E9]/40 px-3 text-xs font-bold text-[#852929] transition-colors hover:bg-[#F4E9E9]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Revert Step</span>
+              </button>
+            )}
+            <span className="text-sm font-semibold text-[#5A5A5A]">
+              Owner: <strong className="text-[#191919]">{workflow.waitingOnRole}</strong>
+            </span>
+          </div>
         </div>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#5A5A5A] tabular-nums">

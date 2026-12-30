@@ -59,11 +59,14 @@ import { WeighingReportsTab } from '../features/weighing/WeighingReportsTab';
 import { ConsignmentStepPipeline } from '../features/cbw/ConsignmentStepPipeline';
 import { AccountsLedgerPanel } from '../features/cbw/AccountsLedgerPanel';
 import { SecurityPortalPanel } from '../features/cbw/SecurityPortalPanel';
+import { CustomerDeskPanel } from '../features/cbw/CustomerDeskPanel';
+import { RevertStepDialog } from '../features/cbw/RevertStepDialog';
 import { OfflineSyncBar } from '../components/ui/OfflineSyncBar';
 import { computeExpiringAlerts } from '../lib/v2Api';
 
 type WorkspaceTab =
   | 'pipeline'
+  | 'customer_desk'
   | 'weighing_reports'
   | 'monthly_returns'
   | 'activity_logs'
@@ -76,7 +79,8 @@ type WorkspaceTab =
 type QueueScope = 'my_queue' | 'assigned_to_me' | 'all' | SopPipelineBucket;
 
 type DialogState =
-  | { kind: 'new_job' }
+  | { kind: 'new_job'; prefillCustomer?: import('../lib/jobsApi').CustomerDirectoryItem }
+  | { kind: 'revert_step'; job: DashboardJob }
   | { kind: 'space_cert'; job: DashboardJob }
   | { kind: 'eta'; job: DashboardJob }
   | { kind: 'gate_in'; job: DashboardJob }
@@ -282,6 +286,7 @@ export const AdminDashboard: React.FC = () => {
     count?: number;
   }> = [
     { id: 'pipeline', label: 'Consignments', count: jobs.length },
+    ...(perms.canActOnBehalf ? [{ id: 'customer_desk' as const, label: 'Customer Desk' }] : []),
     ...(canViewWeighingAudit ? [{ id: 'weighing_reports' as const, label: 'Weighing Audit' }] : []),
     ...(canViewActivityLogs ? [{ id: 'monthly_returns' as const, label: 'ICEGATE Returns' }] : []),
     ...(canViewActivityLogs ? [{ id: 'activity_logs' as const, label: 'Activity Logs' }] : []),
@@ -684,6 +689,9 @@ export const AdminDashboard: React.FC = () => {
                   canViewActivityLogs={canViewActivityLogs}
                   canViewWeighingAudit={canViewWeighingAudit}
                   onAction={openActionDialog}
+                  onRevertStep={(targetJob) =>
+                    setDialog({ kind: 'revert_step', job: targetJob })
+                  }
                   onSaved={(message) => {
                     void handleSaved(message);
                   }}
@@ -698,6 +706,28 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* SECONDARY ADMIN TABS */}
+        {resolvedActiveTab === 'customer_desk' && perms.canActOnBehalf && (
+          <CustomerDeskPanel
+            jobs={jobs}
+            refreshKey={historyRefreshKey}
+            onCreateBoeForCustomer={(customer) =>
+              setDialog({ kind: 'new_job', prefillCustomer: customer })
+            }
+            onOpenJobAction={(kind, job) => {
+              if (kind === 'revert_step') {
+                setDialog({ kind: 'revert_step', job });
+              } else {
+                setDialog({ kind, job });
+              }
+            }}
+            onSelectInPipeline={(jobId) => {
+              setSelectedJobId(jobId);
+              setQueueScope('all');
+              setActiveTab('pipeline');
+            }}
+          />
+        )}
+
         {resolvedActiveTab === 'weighing_reports' && canViewWeighingAudit && (
           <div className="overflow-hidden rounded-[6px] border border-[#D8D8D8] bg-white">
             <WeighingReportsTab
@@ -792,6 +822,28 @@ export const AdminDashboard: React.FC = () => {
       {dialog?.kind === 'new_job' && (
         <NewJobDialog
           open
+          prefillCustomer={
+            dialog.prefillCustomer
+              ? {
+                  customerName: dialog.prefillCustomer.companyName,
+                  iecCode: dialog.prefillCustomer.iecCode,
+                  contactPerson: dialog.prefillCustomer.contactPerson,
+                  contactEmail: dialog.prefillCustomer.contactEmail,
+                  contactPhone: dialog.prefillCustomer.contactPhone,
+                  addressLine: dialog.prefillCustomer.addressLine,
+                  city: dialog.prefillCustomer.city,
+                }
+              : null
+          }
+          onClose={() => setDialog(null)}
+          onSaved={handleSaved}
+        />
+      )}
+
+      {dialog?.kind === 'revert_step' && (
+        <RevertStepDialog
+          open
+          job={dialog.job}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
         />

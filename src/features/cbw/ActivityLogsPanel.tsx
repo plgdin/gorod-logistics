@@ -77,6 +77,10 @@ const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
     label: 'Role Updated',
     tone: 'border-[#D8D8D8] bg-[#F2F2F2] text-[#191919]',
   },
+  STEP_REVERTED: {
+    label: 'Step Reverted',
+    tone: 'border-[#852929] bg-[#F4E9E9] text-[#852929]',
+  },
 };
 
 function summarizeDetails(details: Record<string, unknown>): string {
@@ -95,6 +99,7 @@ function summarizeDetails(details: Record<string, unknown>): string {
   if (details.resolution_reference) parts.push(`Order ${String(details.resolution_reference)}`);
   if (details.email) parts.push(String(details.email));
   if (details.new_role) parts.push(`Role: ${String(details.new_role).replace(/_/g, ' ')}`);
+  if (details.reverted_step) parts.push(`Reverted: ${String(details.reverted_step).replace(/_/g, ' ')}`);
   if (details.reason) parts.push(String(details.reason));
   return parts.join(' · ') || 'Recorded';
 }

@@ -111,15 +111,27 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 // New inward job
 // ---------------------------------------------------------------------------
 
-export const NewJobDialog: React.FC<DialogProps> = ({ open, onClose, onSaved }) => {
+export interface NewJobPrefillCustomer {
+  customerName: string;
+  iecCode: string;
+  contactPerson: string;
+  contactEmail: string;
+  contactPhone: string;
+  addressLine: string;
+  city: string;
+}
+
+export const NewJobDialog: React.FC<
+  DialogProps & { prefillCustomer?: NewJobPrefillCustomer | null }
+> = ({ open, onClose, onSaved, prefillCustomer }) => {
   const [form, setForm] = useState({
-    customerName: '',
-    iecCode: '',
-    contactPerson: '',
-    contactEmail: '',
-    contactPhone: '',
-    addressLine: '',
-    city: 'Thiruvananthapuram',
+    customerName: prefillCustomer?.customerName || '',
+    iecCode: prefillCustomer?.iecCode || '',
+    contactPerson: prefillCustomer?.contactPerson || '',
+    contactEmail: prefillCustomer?.contactEmail || '',
+    contactPhone: prefillCustomer?.contactPhone || '',
+    addressLine: prefillCustomer?.addressLine || '',
+    city: prefillCustomer?.city || 'Thiruvananthapuram',
     boeNumber: '',
     boeDate: todayIso(),
     bondNumber: '',

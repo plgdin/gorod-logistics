@@ -2102,3 +2102,71 @@ export async function deleteStaffAccount(userId: string): Promise<void> {
   const mappedError = errorFrom(error, 'Could not delete user account.');
   if (mappedError) throw mappedError;
 }
+
+export interface CustomerDirectoryItem {
+  id: string;
+  companyName: string;
+  iecCode: string;
+  contactPerson: string;
+  contactEmail: string;
+  contactPhone: string;
+  addressLine: string;
+  city: string;
+  isVerified: boolean;
+  createdAt: string;
+}
+
+export async function fetchCustomersDirectory(): Promise<CustomerDirectoryItem[]> {
+  const { data, error } = await supabase
+    .from('customers')
+    .select(
+      'id, company_name, iec_code, contact_person, contact_email, contact_phone, address_line, city, is_verified, created_at'
+    )
+    .order('company_name', { ascending: true });
+
+  const mappedError = errorFrom(error, 'Could not load customers.');
+  if (mappedError) throw mappedError;
+
+  return ((data || []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    companyName: String(row.company_name || ''),
+    iecCode: String(row.iec_code || ''),
+    contactPerson: String(row.contact_person || ''),
+    contactEmail: String(row.contact_email || ''),
+    contactPhone: String(row.contact_phone || ''),
+    addressLine: String(row.address_line || ''),
+    city: String(row.city || ''),
+    isVerified: Boolean(row.is_verified),
+    createdAt: String(row.created_at || ''),
+  }));
+}
+
+export type RevertableStep =
+  | 'outpass'
+  | 'ndc'
+  | 'delivery_weigh'
+  | 'removal'
+  | 'gra'
+  | 'bin'
+  | 'inward_weigh';
+
+export async function revertJobStep(input: {
+  jobId: string;
+  targetStep: RevertableStep;
+  reason: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc('revert_job_step', {
+    p_job_id: input.jobId,
+    p_target_step: input.targetStep,
+    p_reason: input.reason.trim(),
+  });
+  const mappedError = errorFrom(error, 'Could not revert workflow step.');
+  if (mappedError) {
+    if (mappedError.message.includes('revert_job_step')) {
+      throw new Error(
+        'Step revert function is not installed yet. Run supabase_admin_on_behalf_and_revert.sql in the Supabase SQL Editor.'
+      );
+    }
+    throw mappedError;
+  }
+}

@@ -1,5 +1,5 @@
 import type { UserRole } from '../../features/auth/AuthContext';
-import type { DashboardJob } from '../../lib/jobsApi';
+import type { DashboardJob, RevertableStep } from '../../lib/jobsApi';
 import {
   formatCurrency,
   formatDate,
@@ -59,6 +59,8 @@ export interface RolePermissions {
   canIssueOutpass: boolean;
   canGateOut: boolean;
   canConfigureThreshold: boolean;
+  canActOnBehalf: boolean;
+  canRevertSteps: boolean;
 }
 
 /**
@@ -82,7 +84,104 @@ export function getRolePermissions(role: UserRole | null): RolePermissions {
     canIssueOutpass: role === 'warehouse_keeper',
     canGateOut: role === 'security_team' || role === 'warehouse_keeper',
     canConfigureThreshold: role === 'warehouse_keeper',
+    canActOnBehalf: role === 'admin_compliance' || role === 'warehouse_keeper',
+    canRevertSteps: role === 'admin_compliance' || role === 'warehouse_keeper',
   };
+}
+
+export interface RevertStepOption {
+  step: RevertableStep;
+  label: string;
+  description: string;
+  blockedBy?: string;
+}
+
+/**
+ * Returns currently-completed workflow steps on a consignment that Admin or
+ * Warehouse Keeper can roll back (in reverse dependency order).
+ */
+export function getRevertableSteps(job: DashboardJob): RevertStepOption[] {
+  const isClosed =
+    job.removalStatus === 'gate_exited' || job.removalStatus === 'removal_closed';
+  if (isClosed) return [];
+
+  const options: RevertStepOption[] = [];
+
+  if (job.outpassNumber) {
+    options.push({
+      step: 'outpass',
+      label: `Outpass Gate Pass (${job.outpassNumber})`,
+      description: 'Clears the issued Outpass and returns the removal to NDC Cleared.',
+    });
+  }
+  if (job.ndcNumber) {
+    options.push({
+      step: 'ndc',
+      label: `Accounts NDC (${job.ndcNumber})`,
+      description: 'Clears invoice/payment clearance and NDC number.',
+      blockedBy: job.outpassNumber ? 'Revert Outpass first.' : undefined,
+    });
+  }
+  if (job.deliveryZoneVerifiedAt) {
+    options.push({
+      step: 'delivery_weigh',
+      label: 'Delivery-Zone Weighment',
+      description: 'Clears picked count and delivery-zone verification so Ops can re-weigh.',
+      blockedBy: job.outpassNumber ? 'Revert Outpass first.' : undefined,
+    });
+  }
+  if (job.removalId) {
+    const blockedBy = job.outpassNumber
+      ? 'Revert Outpass first.'
+      : job.ndcNumber
+        ? 'Revert NDC first.'
+        : undefined;
+    options.push({
+      step: 'removal',
+      label: `Removal Request (${job.removalNumber || 'Active'})`,
+      description: 'Removes the active un-exited removal request and returns cargo to storage.',
+      blockedBy,
+    });
+  }
+  if (job.graId) {
+    options.push({
+      step: 'gra',
+      label: `GRA (${job.graNumber || 'Issued'})`,
+      description: 'Clears the Goods Received Acknowledgement so it can be re-issued.',
+      blockedBy: job.removalId ? 'Revert active Removal Request first.' : undefined,
+    });
+  }
+  if (job.assignedBin) {
+    const blockedBy = job.removalId
+      ? 'Revert active Removal Request first.'
+      : job.graId
+        ? 'Revert GRA first.'
+        : undefined;
+    options.push({
+      step: 'bin',
+      label: `Storage Bin (${job.assignedBin})`,
+      description: 'Clears bin/barcode assignment so Ops can assign a different bay.',
+      blockedBy,
+    });
+  }
+  if (job.actualWeightKg != null) {
+    const blockedBy = job.removalId
+      ? 'Revert active Removal Request first.'
+      : job.graId
+        ? 'Revert GRA first.'
+        : job.assignedBin
+          ? 'Revert Storage Bin first.'
+          : undefined;
+    options.push({
+      step: 'inward_weigh',
+      label: 'Inward Weighment',
+      description:
+        'Clears arrival scale weight & hold status on the receipt so Ops can weigh again. Immutable scale telemetry stays in the audit log.',
+      blockedBy,
+    });
+  }
+
+  return options;
 }
 
 export const ROLE_WORKSPACE_GUIDE: Record<
