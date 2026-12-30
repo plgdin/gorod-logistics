@@ -74,6 +74,7 @@ export interface StandardOperationDocsState {
   receiptPath: string;
   labelPath: string;
   unionBillPath?: string;
+  unionBillPaths?: string[];
 }
 
 /**

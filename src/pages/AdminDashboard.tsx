@@ -270,6 +270,7 @@ export const AdminDashboard: React.FC = () => {
     currentRole === 'warehouse_keeper' || currentRole === 'admin_compliance';
   const canViewWeighingAudit =
     currentRole === 'warehouse_keeper' ||
+    currentRole === 'admin_compliance' ||
     currentRole === 'warehouse_manager' ||
     currentRole === 'customs_bond_officer';
   const canManageStaffRoles = currentRole === 'warehouse_keeper';

@@ -73,10 +73,22 @@ export function getRolePermissions(role: UserRole | null): RolePermissions {
     canRegister: role === 'warehouse_keeper' || role === 'admin_compliance',
     canApproveSpaceCert: role === 'warehouse_keeper' || role === 'admin_compliance',
     canLogGateIn: role === 'security_team' || role === 'warehouse_keeper',
-    canWeigh: role === 'warehouse_manager' || role === 'warehouse_keeper',
-    canAssignBin: role === 'warehouse_manager' || role === 'warehouse_keeper',
-    canIssueGra: role === 'warehouse_manager' || role === 'warehouse_keeper',
-    canLogHandling: role === 'warehouse_manager' || role === 'warehouse_keeper',
+    canWeigh:
+      role === 'warehouse_manager' ||
+      role === 'admin_compliance' ||
+      role === 'warehouse_keeper',
+    canAssignBin:
+      role === 'warehouse_manager' ||
+      role === 'admin_compliance' ||
+      role === 'warehouse_keeper',
+    canIssueGra:
+      role === 'warehouse_manager' ||
+      role === 'admin_compliance' ||
+      role === 'warehouse_keeper',
+    canLogHandling:
+      role === 'warehouse_manager' ||
+      role === 'admin_compliance' ||
+      role === 'warehouse_keeper',
     canNotify: false, // Customs Bond Officer email workflow removed
     canResolve: role === 'warehouse_keeper' || role === 'customs_bond_officer',
     canRequestRemoval: role === 'warehouse_keeper',

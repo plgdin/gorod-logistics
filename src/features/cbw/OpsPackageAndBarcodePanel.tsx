@@ -13,7 +13,6 @@ import {
 import { generatePackageBarcodes, type PackageDimensionInput } from '../../lib/referenceSystem';
 import { useAutosaveDraft } from '../../lib/offlineSync';
 import { BarcodeSvg } from '../../components/ui/BarcodeSvg';
-import { ALLOW_ADMIN_VAS } from './workflow';
 import { buildJobTariffNdcBreakdown } from './tariffNdc';
 import { emailNoticeSuffix, notifyCustomerStep } from '../../lib/emailApi';
 
@@ -45,9 +44,12 @@ export const OpsPackageAndBarcodePanel: React.FC<OpsPackageAndBarcodePanelProps>
   currentRole,
   onMutated,
 }) => {
-  const canEditOps = currentRole === 'warehouse_manager' || currentRole === 'warehouse_keeper';
+  const canEditOps =
+    currentRole === 'warehouse_manager' ||
+    currentRole === 'admin_compliance' ||
+    currentRole === 'warehouse_keeper';
   // TBD 1: Controlled by ALLOW_ADMIN_VAS in workflow.ts
-  const canAddVas = canEditOps || (ALLOW_ADMIN_VAS && currentRole === 'admin_compliance');
+  const canAddVas = canEditOps;
 
   const { value: draft, setValue: setDraft, savedAt } = useAutosaveDraft<OpsDraftState>(
     `ops-pkg:${job.id}`,

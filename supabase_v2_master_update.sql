@@ -454,8 +454,8 @@ DECLARE
   v_existing_bin text;
   v_effective_bin text;
 BEGIN
-  IF public.current_user_role()::text NOT IN ('warehouse_manager', 'warehouse_keeper') THEN
-    RAISE EXCEPTION 'Only Operations or Warehouse Keeper can record package details.';
+  IF public.current_user_role()::text NOT IN ('warehouse_manager', 'admin_compliance', 'warehouse_keeper') THEN
+    RAISE EXCEPTION 'Only Operations, Admin, or Warehouse Keeper can record package details.';
   END IF;
 
   SELECT * INTO v_job FROM public.jobs WHERE id = p_job_id FOR UPDATE;
@@ -547,8 +547,8 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  IF public.current_user_role()::text NOT IN ('warehouse_manager', 'warehouse_keeper', 'accounts_team') THEN
-    RAISE EXCEPTION 'Only Operations or Accounts can mark payment completed.';
+  IF public.current_user_role()::text NOT IN ('warehouse_manager', 'admin_compliance', 'warehouse_keeper', 'accounts_team') THEN
+    RAISE EXCEPTION 'Only Operations, Admin, or Accounts can mark payment completed.';
   END IF;
 
   UPDATE public.removals
@@ -994,8 +994,8 @@ DECLARE
   v_bin     public.warehouse_bins%rowtype;
   v_inv_id  uuid;
 BEGIN
-  IF public.current_user_role()::text NOT IN ('warehouse_manager', 'warehouse_keeper') THEN
-    RAISE EXCEPTION 'Only Warehouse Manager / Operations or Warehouse Keeper can assign bins.';
+  IF public.current_user_role()::text NOT IN ('warehouse_manager', 'admin_compliance', 'warehouse_keeper') THEN
+    RAISE EXCEPTION 'Only Warehouse Manager / Operations, Admin, or Warehouse Keeper can assign bins.';
   END IF;
 
   SELECT * INTO v_job FROM public.jobs WHERE id = p_job_id FOR UPDATE;
