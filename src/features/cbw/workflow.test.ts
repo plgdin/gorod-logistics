@@ -60,12 +60,13 @@ describe('SOP workflow engine', () => {
 
     const adminAfterNotice = analyzeJobWorkflow(holdNotified, 'admin_compliance');
     const customsAfterNotice = analyzeJobWorkflow(holdNotified, 'customs_bond_officer');
-    expect(adminAfterNotice.needsMyAction).toBe(false);
+    expect(adminAfterNotice.needsMyAction).toBe(true);
+    expect(adminAfterNotice.availableActions.map((a) => a.kind)).toContain('resolve_hold');
     expect(customsAfterNotice.needsMyAction).toBe(true);
     expect(customsAfterNotice.availableActions.map((a) => a.kind)).toContain('resolve_hold');
   });
 
-  it('allows removal request by warehouse_keeper after a weight hold is resolved (not admin_compliance)', () => {
+  it('allows removal request by warehouse_keeper and admin_compliance after a weight hold is resolved', () => {
     const resolvedJob: DashboardJob = {
       ...baseJob,
       receiptId: 'rec-1',
@@ -82,8 +83,8 @@ describe('SOP workflow engine', () => {
     expect(keeper.isHold).toBe(false);
     expect(keeper.needsMyAction).toBe(true);
     expect(keeper.availableActions.map((a) => a.kind)).toContain('removal');
-    expect(admin.needsMyAction).toBe(false);
-    expect(admin.availableActions.map((a) => a.kind)).not.toContain('removal');
+    expect(admin.needsMyAction).toBe(true);
+    expect(admin.availableActions.map((a) => a.kind)).toContain('removal');
   });
 
   it('does not expose removal before GRA/receipt closure', () => {
@@ -126,7 +127,7 @@ describe('SOP workflow engine', () => {
     const admin = analyzeJobWorkflow(ndcClearedJob, 'admin_compliance');
     expect(keeper.needsMyAction).toBe(true);
     expect(keeper.availableActions.map((a) => a.kind)).toContain('outpass');
-    expect(admin.availableActions.map((a) => a.kind)).not.toContain('outpass');
+    expect(admin.availableActions.map((a) => a.kind)).toContain('outpass');
 
     const outpassJob: DashboardJob = {
       ...ndcClearedJob,

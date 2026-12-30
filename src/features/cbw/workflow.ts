@@ -69,35 +69,24 @@ export interface RolePermissions {
 export const ALLOW_ADMIN_VAS = true;
 
 export function getRolePermissions(role: UserRole | null): RolePermissions {
+  const isAdminOrKeeper = role === 'warehouse_keeper' || role === 'admin_compliance';
   return {
-    canRegister: role === 'warehouse_keeper' || role === 'admin_compliance',
-    canApproveSpaceCert: role === 'warehouse_keeper' || role === 'admin_compliance',
-    canLogGateIn: role === 'security_team' || role === 'warehouse_keeper',
-    canWeigh:
-      role === 'warehouse_manager' ||
-      role === 'admin_compliance' ||
-      role === 'warehouse_keeper',
-    canAssignBin:
-      role === 'warehouse_manager' ||
-      role === 'admin_compliance' ||
-      role === 'warehouse_keeper',
-    canIssueGra:
-      role === 'warehouse_manager' ||
-      role === 'admin_compliance' ||
-      role === 'warehouse_keeper',
-    canLogHandling:
-      role === 'warehouse_manager' ||
-      role === 'admin_compliance' ||
-      role === 'warehouse_keeper',
+    canRegister: isAdminOrKeeper,
+    canApproveSpaceCert: isAdminOrKeeper,
+    canLogGateIn: isAdminOrKeeper || role === 'security_team',
+    canWeigh: isAdminOrKeeper || role === 'warehouse_manager',
+    canAssignBin: isAdminOrKeeper || role === 'warehouse_manager',
+    canIssueGra: isAdminOrKeeper || role === 'warehouse_manager',
+    canLogHandling: isAdminOrKeeper || role === 'warehouse_manager',
     canNotify: false, // Customs Bond Officer email workflow removed
-    canResolve: role === 'warehouse_keeper' || role === 'customs_bond_officer',
-    canRequestRemoval: role === 'warehouse_keeper',
-    canIssueNdc: role === 'accounts_team' || role === 'warehouse_keeper',
-    canIssueOutpass: role === 'warehouse_keeper',
-    canGateOut: role === 'security_team' || role === 'warehouse_keeper',
-    canConfigureThreshold: role === 'warehouse_keeper',
-    canActOnBehalf: role === 'admin_compliance' || role === 'warehouse_keeper',
-    canRevertSteps: role === 'admin_compliance' || role === 'warehouse_keeper',
+    canResolve: isAdminOrKeeper || role === 'customs_bond_officer',
+    canRequestRemoval: isAdminOrKeeper,
+    canIssueNdc: isAdminOrKeeper || role === 'accounts_team',
+    canIssueOutpass: isAdminOrKeeper,
+    canGateOut: isAdminOrKeeper || role === 'security_team',
+    canConfigureThreshold: isAdminOrKeeper,
+    canActOnBehalf: isAdminOrKeeper,
+    canRevertSteps: isAdminOrKeeper,
   };
 }
 
