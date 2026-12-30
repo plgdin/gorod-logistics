@@ -47,7 +47,7 @@ BEGIN
     RAISE EXCEPTION 'Please provide a clear written reason (at least 5 characters) for reverting this step.';
   END IF;
 
-  IF v_step NOT IN ('outpass', 'ndc', 'delivery_weigh', 'removal', 'gra', 'bin', 'inward_weigh') THEN
+  IF v_step NOT IN ('outpass', 'ndc', 'delivery_weigh', 'removal', 'gra', 'bin', 'inward_weigh', 'gate_in', 'eta', 'space_cert') THEN
     RAISE EXCEPTION 'Unsupported revert target step: %', p_target_step;
   END IF;
 
@@ -293,6 +293,121 @@ BEGIN
       ELSE 'enquiry_registered'::public.inward_status
     END;
     UPDATE public.jobs SET status = v_next_status, updated_at = now() WHERE id = p_job_id;
+
+  -- 8. Revert Inward Gate-In
+  ELSIF v_step = 'gate_in' THEN
+    IF NOT v_has_gate_in THEN
+      RAISE EXCEPTION 'No inward gate-in record found to revert.';
+    END IF;
+    IF v_has_removal OR v_has_gra OR v_has_bin THEN
+      RAISE EXCEPTION 'Revert downstream steps (removal, GRA, bin, inward weighment) first before reverting gate-in.';
+    END IF;
+
+    SELECT * INTO v_receipt
+    FROM public.inward_receipts
+    WHERE job_id = p_job_id
+    ORDER BY created_at DESC
+    LIMIT 1;
+    IF FOUND AND v_receipt.actual_gross_weight IS NOT NULL THEN
+      RAISE EXCEPTION 'Revert Inward Weighment first before reverting gate-in.';
+    END IF;
+
+    SELECT jsonb_build_object(
+      'gate_entries', coalesce(jsonb_agg(vehicle_number), '[]'::jsonb)
+    ) INTO v_prev_state
+    FROM public.gate_inward_register
+    WHERE job_id = p_job_id;
+
+    DELETE FROM public.gate_inward_register WHERE job_id = p_job_id;
+
+    v_next_status := CASE
+      WHEN v_receipt.eta IS NOT NULL THEN 'eta_notified'::public.inward_status
+      WHEN EXISTS (SELECT 1 FROM public.space_certificates WHERE job_id = p_job_id AND status IN ('approved', 'issued'))
+        THEN 'space_cert_issued'::public.inward_status
+      ELSE 'enquiry_registered'::public.inward_status
+    END;
+    UPDATE public.jobs SET status = v_next_status, updated_at = now() WHERE id = p_job_id;
+
+  -- 9. Revert Inward ETA
+  ELSIF v_step = 'eta' THEN
+    IF v_has_removal OR v_has_gra OR v_has_bin OR v_has_gate_in THEN
+      RAISE EXCEPTION 'Revert Gate-In / downstream steps first before reverting Inward ETA.';
+    END IF;
+
+    SELECT * INTO v_receipt
+    FROM public.inward_receipts
+    WHERE job_id = p_job_id
+    ORDER BY created_at DESC
+    LIMIT 1
+    FOR UPDATE;
+
+    IF NOT FOUND OR v_receipt.eta IS NULL THEN
+      RAISE EXCEPTION 'No inward ETA found to revert.';
+    END IF;
+    IF v_receipt.actual_gross_weight IS NOT NULL THEN
+      RAISE EXCEPTION 'Revert Inward Weighment first before reverting Inward ETA.';
+    END IF;
+
+    v_prev_state := jsonb_build_object(
+      'receipt_id', v_receipt.id,
+      'previous_eta', v_receipt.eta
+    );
+
+    UPDATE public.inward_receipts
+    SET eta = NULL,
+        updated_at = now()
+    WHERE id = v_receipt.id;
+
+    v_next_status := CASE
+      WHEN EXISTS (SELECT 1 FROM public.space_certificates WHERE job_id = p_job_id AND status IN ('approved', 'issued'))
+        THEN 'space_cert_issued'::public.inward_status
+      ELSE 'enquiry_registered'::public.inward_status
+    END;
+    UPDATE public.jobs SET status = v_next_status, updated_at = now() WHERE id = p_job_id;
+
+  -- 10. Revert Space Certificate (reset to draft)
+  ELSIF v_step = 'space_cert' THEN
+    IF v_has_removal OR v_has_gra OR v_has_bin OR v_has_gate_in THEN
+      RAISE EXCEPTION 'Revert Gate-In / downstream steps first before reverting Space Certificate.';
+    END IF;
+
+    SELECT * INTO v_receipt
+    FROM public.inward_receipts
+    WHERE job_id = p_job_id
+    ORDER BY created_at DESC
+    LIMIT 1;
+    IF FOUND AND v_receipt.actual_gross_weight IS NOT NULL THEN
+      RAISE EXCEPTION 'Revert Inward Weighment first before reverting Space Certificate.';
+    END IF;
+    IF FOUND AND v_receipt.eta IS NOT NULL THEN
+      RAISE EXCEPTION 'Revert Inward ETA first before reverting Space Certificate.';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.space_certificates
+      WHERE job_id = p_job_id AND status IN ('approved', 'issued')
+    ) THEN
+      RAISE EXCEPTION 'No issued or approved Space Certificate found to revert.';
+    END IF;
+
+    SELECT jsonb_build_object(
+      'certificate_numbers', coalesce(jsonb_agg(certificate_number), '[]'::jsonb),
+      'previous_statuses', coalesce(jsonb_agg(status), '[]'::jsonb)
+    ) INTO v_prev_state
+    FROM public.space_certificates
+    WHERE job_id = p_job_id AND status IN ('approved', 'issued');
+
+    UPDATE public.space_certificates
+    SET status      = 'draft',
+        approved_by = NULL,
+        approved_at = NULL
+    WHERE job_id = p_job_id
+      AND status IN ('approved', 'issued');
+
+    UPDATE public.jobs
+    SET status = 'enquiry_registered'::public.inward_status,
+        updated_at = now()
+    WHERE id = p_job_id;
   END IF;
 
   PERFORM public.write_audit(

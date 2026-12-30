@@ -2148,7 +2148,10 @@ export type RevertableStep =
   | 'removal'
   | 'gra'
   | 'bin'
-  | 'inward_weigh';
+  | 'inward_weigh'
+  | 'gate_in'
+  | 'eta'
+  | 'space_cert';
 
 export async function revertJobStep(input: {
   jobId: string;

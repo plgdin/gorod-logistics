@@ -180,6 +180,46 @@ export function getRevertableSteps(job: DashboardJob): RevertStepOption[] {
       blockedBy,
     });
   }
+  if (job.inwardGateId) {
+    const blockedBy =
+      job.removalId || job.graId || job.assignedBin || job.actualWeightKg != null
+        ? 'Revert Inward Weighment / downstream steps first.'
+        : undefined;
+    options.push({
+      step: 'gate_in',
+      label: 'Inward Gate-In Entry',
+      description: 'Removes the inward gate arrival entry so Security can log it again.',
+      blockedBy,
+    });
+  }
+  if (job.inwardEta) {
+    const blockedBy =
+      job.inwardGateId || job.actualWeightKg != null || job.assignedBin || job.graId || job.removalId
+        ? 'Revert Gate-In / Inward Weighment first.'
+        : undefined;
+    options.push({
+      step: 'eta',
+      label: 'Inward ETA',
+      description: 'Clears the scheduled arrival ETA so a new ETA can be set.',
+      blockedBy,
+    });
+  }
+  if (
+    job.spaceCertificateStatus === 'issued' ||
+    job.spaceCertificateStatus === 'approved'
+  ) {
+    const blockedBy =
+      job.inwardEta || job.inwardGateId || job.actualWeightKg != null || job.assignedBin || job.graId || job.removalId
+        ? 'Revert Inward ETA / downstream steps first.'
+        : undefined;
+    options.push({
+      step: 'space_cert',
+      label: `Space Certificate (${job.spaceCertificateNumber || 'Issued'})`,
+      description:
+        'Resets the Space Certificate back to Draft and clears approval so Admin can edit/re-issue it.',
+      blockedBy,
+    });
+  }
 
   return options;
 }
