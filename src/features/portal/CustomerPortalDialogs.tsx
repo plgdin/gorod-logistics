@@ -16,6 +16,7 @@ import {
 import { extractPdfDocumentDetails, uploadCbwDocument } from '../../lib/documentsApi';
 import { useAutosaveDraft } from '../../lib/offlineSync';
 import type { PackageDimensionInput } from '../../lib/referenceSystem';
+import { emailNoticeSuffix, notifySmtpBestEffort } from '../../lib/emailApi';
 
 const inputClass =
   'w-full rounded-[4px] border border-[#C1C1C1] bg-white px-3 py-2 text-sm text-[#191919] focus:border-[#191919] focus:outline-none';
@@ -199,7 +200,7 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
       const s = Number(sacksCount) || 0;
       const hasBreakdown = b > 0 || p > 0 || s > 0 || dimensions.length > 0;
 
-      await submitCustomerBooking({
+      const jobId = await submitCustomerBooking({
         customerName: form.customerName,
         importerName: form.importerName,
         iecCode: form.iecCode,
@@ -233,7 +234,25 @@ export const CustomerBookingDialog: React.FC<BookingDialogProps> = ({
           : undefined,
       });
       clearDraft();
-      onSaved('Storage booking submitted. Admin / Warehouse Keeper will approve and generate your Space Certificate.');
+      const emailRes = await notifySmtpBestEffort({
+        recipientRole: 'customer',
+        to: form.contactEmail,
+        jobId,
+        subject: `Storage Booking Received: BOE ${form.boeNumber}`,
+        body: [
+          `Hello ${form.contactPerson || form.customerName},`,
+          '',
+          `Your bonded storage booking for Bill of Entry ${form.boeNumber} has been received.`,
+          `Cargo: ${form.cargoDesc}`,
+          `Packages: ${form.packages} | Declared Weight: ${form.declaredWeightKg} kg`,
+          '',
+          'Our warehouse team will review your booking and issue the Space Certificate.',
+        ].join('\n'),
+      });
+      onSaved(
+        'Storage booking submitted. Admin / Warehouse Keeper will approve and generate your Space Certificate.' +
+          emailNoticeSuffix(emailRes, 'Confirmation')
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not submit booking.');
     } finally {

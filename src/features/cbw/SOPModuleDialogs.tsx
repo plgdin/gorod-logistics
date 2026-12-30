@@ -22,6 +22,12 @@ import {
 import { uploadCbwDocument } from '../../lib/documentsApi';
 import { fetchJobV2Details, updateJobVasV2 } from '../../lib/v2Api';
 import { formatDate, formatKg, toDateTimeLocalValue } from '../../lib/format';
+import {
+  emailNoticeSuffix,
+  notifyCustomerStep,
+  notifyCustomsDiscrepancy,
+  notifySmtpBestEffort,
+} from '../../lib/emailApi';
 
 const inputClass =
   'h-10 w-full rounded-[9px] border border-[#D8D8D8] bg-[#F8F8F8] px-3 text-sm text-[#191919] placeholder:text-[#5A5A5A] focus:border-[#852929] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#852929]/25 disabled:bg-[#F2F2F2]';
@@ -98,7 +104,15 @@ export const SpaceCertDialog: React.FC<JobModalProps & { canApprove: boolean }> 
         validUntil,
         documentUrl: docPath,
       });
-      onSaved('Space Certificate prepared (draft). Awaiting Warehouse Keeper signature.');
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Space Certificate Generated (Draft)',
+        `Allocated Space: ${val} sqm | Valid Until: ${validUntil}. Awaiting Warehouse Keeper signature.`
+      );
+      onSaved(
+        'Space Certificate prepared (draft). Awaiting Warehouse Keeper signature.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to prepare certificate.');
     } finally {
@@ -112,10 +126,17 @@ export const SpaceCertDialog: React.FC<JobModalProps & { canApprove: boolean }> 
     setError(null);
     try {
       await approveSpaceCertificate(job.spaceCertificateId, approved);
-      onSaved(
+      const emailRes = await notifyCustomerStep(
+        job,
+        approved ? 'Space Certificate Approved & Issued' : 'Space Certificate Rejected',
         approved
+          ? `Space Certificate ${job.spaceCertificateNumber || ''} (${job.spaceAllocatedSqm ?? '—'} sqm) has been signed and issued. You can now submit your arrival ETA.`
+          : `Space Certificate ${job.spaceCertificateNumber || ''} was rejected by the Warehouse Keeper. Please contact Operations for updated allocation.`
+      );
+      onSaved(
+        (approved
           ? 'Space Certificate signed and issued by Warehouse Keeper.'
-          : 'Space Certificate rejected.'
+          : 'Space Certificate rejected.') + emailNoticeSuffix(emailRes, 'Customer')
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Approval failed.');
@@ -242,7 +263,15 @@ export const EtaDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
         customsEmailRef: emailRef,
         notes,
       });
-      onSaved('Inward ETA recorded. Operations team alerted.');
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Inward Arrival ETA Scheduled',
+        `Expected Arrival: ${dt.toLocaleString()}${notes.trim() ? ` | Notes: ${notes.trim()}` : ''}`
+      );
+      onSaved(
+        'Inward ETA recorded. Operations team alerted.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save ETA.');
     } finally {
@@ -324,7 +353,15 @@ export const GateInDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSa
         customsSig,
         notes,
       });
-      onSaved('Physical inward gate register logged. Vehicle directed to acceptance zone.');
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Vehicle Arrived at Warehouse Gate',
+        `Vehicle ${vehicle.trim().toUpperCase()} checked in at Security Gate (${Number(pkgs) || job.packages} packages). Proceeding to unloading & weighment.`
+      );
+      onSaved(
+        'Physical inward gate register logged. Vehicle directed to acceptance zone.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to log gate entry.');
     } finally {
@@ -464,7 +501,15 @@ export const AssignBinDialog: React.FC<JobModalProps> = ({ open, job, onClose, o
     setBusy(true);
     try {
       await assignInventoryBin({ jobId: job.id, binCode, barcodeLabel: barcode, notes });
-      onSaved(`Cargo barcoded (${barcode}) and stored in ${binCode}.`);
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Cargo Barcoded & Stored in Warehouse Bin',
+        `Assigned Bin: ${binCode} | Barcode: ${barcode}.`
+      );
+      onSaved(
+        `Cargo barcoded (${barcode}) and stored in ${binCode}.` +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to assign bin.');
     } finally {
@@ -582,7 +627,39 @@ export const GraDialog: React.FC<JobModalProps> = ({ open, job, onClose, onSaved
         emailedToCustoms: false,
         documentUrl: docPath,
       });
-      onSaved('Goods Received Acknowledgement (GRA) issued and receipt closed.');
+
+      const notices: string[] = [];
+      if (emailedCustomer) {
+        const res = await notifySmtpBestEffort({
+          recipientRole: 'customer',
+          jobId: job.id,
+          subject: `Goods Received Acknowledgement (GRA): ${job.jobNumber} (BOE ${job.boeNumber})`,
+          body: [
+            `Goods Received Acknowledgement issued for ${job.jobNumber} (BOE ${job.boeNumber}).`,
+            `Actual Weight: ${formatKg(job.actualWeightKg)} | Packages: ${job.actualPackageCount ?? job.packages}`,
+            discrepancies.trim()
+              ? `Discrepancies Noted: ${discrepancies.trim()}`
+              : 'Received in good order without discrepancies.',
+          ].join('\n'),
+        });
+        notices.push(emailNoticeSuffix(res, 'Customer'));
+      }
+      if (discrepancies.trim()) {
+        const res = await notifyCustomsDiscrepancy({
+          jobId: job.id,
+          jobNumber: job.jobNumber,
+          boeNumber: job.boeNumber,
+          customerName: job.customerName,
+          title: 'GRA Discrepancy Notice',
+          details: [
+            `Actual Weight: ${formatKg(job.actualWeightKg)} | Packages: ${job.actualPackageCount ?? job.packages}`,
+            `Discrepancy: ${discrepancies.trim()}`,
+          ],
+        });
+        notices.push(emailNoticeSuffix(res, 'Customs'));
+      }
+
+      onSaved('Goods Received Acknowledgement (GRA) issued and receipt closed.' + notices.join(''));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to issue GRA.');
     } finally {
@@ -764,7 +841,16 @@ export const HandlingDialog: React.FC<JobModalProps & { canApprove: boolean }> =
       await approveHandlingActivity(id, true);
       const updated = await fetchJobHandlingActivities(job.id);
       setItems(updated);
-      onSaved('Handling activity approved by Warehouse Keeper.');
+      const approvedItem = updated.find((item) => item.id === id);
+      const emailRes = await notifyCustomerStep(
+        job,
+        'Handling / Storage Activity Approved',
+        `${approvedItem ? approvedItem.activityType.replace(/_/g, ' ') : 'Activity'} approved by Warehouse Keeper.`
+      );
+      onSaved(
+        'Handling activity approved by Warehouse Keeper.' +
+          emailNoticeSuffix(emailRes, 'Customer')
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Approval failed.');
     } finally {
