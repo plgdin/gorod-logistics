@@ -1010,6 +1010,16 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
           </div>
         </div>
 
+        <StandardOperationDocsSection
+          jobId={job.id}
+          operation="unloading"
+          docs={opDocs}
+          onDocsChange={setOpDocs}
+          expenses={opExpenses}
+          onExpensesChange={setOpExpenses}
+          onError={setError}
+        />
+
         <fieldset className="rounded-[6px] border border-[#D8D8D8] bg-[#F2F2F2]/40 p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <legend className="text-sm font-semibold text-[#191919]">
@@ -1036,16 +1046,6 @@ export const WeighmentDialog: React.FC<JobDialogProps & { thresholdKg?: number }
             ))}
           </div>
         </fieldset>
-
-        <StandardOperationDocsSection
-          jobId={job.id}
-          operation="unloading"
-          docs={opDocs}
-          onDocsChange={setOpDocs}
-          expenses={opExpenses}
-          onExpensesChange={setOpExpenses}
-          onError={setError}
-        />
 
         <DialogError message={error} />
         <FormActions
