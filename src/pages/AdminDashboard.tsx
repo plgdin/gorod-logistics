@@ -1,18 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
+  Boxes,
   CheckCircle2,
   ChevronRight,
+  FileSpreadsheet,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlusCircle,
+  Receipt,
   RefreshCw,
+  Scale,
   Search,
+  Shield,
+  ShieldCheck,
+  UserCheck,
+  Users,
   X,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import { CBW_DETAILS, SOP_ROLES, type SOPRole } from '../features/sop/sopData';
 import { SOPDocumentTemplates } from '../features/sop/SOPDocumentTemplates';
 import { SEO } from '../components/ui/SEO';
-import { StationHeader } from '../components/layout/StationHeader';
 import { SelectDropdown, type SelectOption } from '../components/ui/SelectDropdown';
 import { CustomsStampBadge, JobStatusBadge } from '../components/ui/OperationalPrimitives';
 import {
@@ -61,10 +76,12 @@ import { AccountsLedgerPanel } from '../features/cbw/AccountsLedgerPanel';
 import { SecurityPortalPanel } from '../features/cbw/SecurityPortalPanel';
 import { CustomerDeskPanel } from '../features/cbw/CustomerDeskPanel';
 import { RevertStepDialog } from '../features/cbw/RevertStepDialog';
+import { AdminOverviewPanel } from '../features/cbw/AdminOverviewPanel';
 import { OfflineSyncBar } from '../components/ui/OfflineSyncBar';
 import { computeExpiringAlerts } from '../lib/v2Api';
 
 type WorkspaceTab =
+  | 'overview'
   | 'pipeline'
   | 'customer_desk'
   | 'weighing_reports'
@@ -98,13 +115,15 @@ type DialogState =
   | { kind: 'resolve_hold'; job: DashboardJob };
 
 export const AdminDashboard: React.FC = () => {
-  const { currentUser, currentRole, authMode, session, isSupabaseConfigured } = useAuth();
+  const { currentUser, currentRole, authMode, session, isSupabaseConfigured, logout } = useAuth();
 
   const isLive = authMode === 'supabase' && Boolean(session) && isSupabaseConfigured;
 
   const [jobs, setJobs] = useState<DashboardJob[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('pipeline');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [queueScope, setQueueScope] = useState<QueueScope>('my_queue');
 
   const [loadingJobs, setLoadingJobs] = useState<boolean>(isLive);
@@ -284,125 +303,436 @@ export const AdminDashboard: React.FC = () => {
   const tabs: Array<{
     id: WorkspaceTab;
     label: string;
+    group: 'main' | 'workspace';
+    icon: React.ReactNode;
     count?: number;
   }> = [
-    { id: 'pipeline', label: 'Consignments', count: jobs.length },
-    ...(perms.canActOnBehalf ? [{ id: 'customer_desk' as const, label: 'Customer Desk' }] : []),
-    ...(canViewWeighingAudit ? [{ id: 'weighing_reports' as const, label: 'Weighing Audit' }] : []),
-    ...(canViewActivityLogs ? [{ id: 'monthly_returns' as const, label: 'ICEGATE Returns' }] : []),
-    ...(canViewActivityLogs ? [{ id: 'activity_logs' as const, label: 'Activity Logs' }] : []),
+    {
+      id: 'overview',
+      label: 'Overview',
+      group: 'main',
+      icon: <LayoutDashboard className="h-4 w-4 shrink-0" />,
+    },
+    {
+      id: 'pipeline',
+      label: 'Consignments',
+      group: 'main',
+      icon: <Boxes className="h-4 w-4 shrink-0" />,
+      count: jobs.length,
+    },
+    ...(perms.canActOnBehalf
+      ? [
+          {
+            id: 'customer_desk' as const,
+            label: 'Customer Desk',
+            group: 'main' as const,
+            icon: <UserCheck className="h-4 w-4 shrink-0" />,
+          },
+        ]
+      : []),
+    ...(canViewWeighingAudit
+      ? [
+          {
+            id: 'weighing_reports' as const,
+            label: 'Weighing Audit',
+            group: 'main' as const,
+            icon: <Scale className="h-4 w-4 shrink-0" />,
+          },
+        ]
+      : []),
     ...(canViewAccountsLedger
-      ? [{ id: 'accounts_ledger' as const, label: 'Accounts Ledger' }]
+      ? [
+          {
+            id: 'accounts_ledger' as const,
+            label: 'Accounts Ledger',
+            group: 'main' as const,
+            icon: <Receipt className="h-4 w-4 shrink-0" />,
+          },
+        ]
       : []),
     ...(canViewSecurityGate
-      ? [{ id: 'security_gate' as const, label: 'Security Gate & Visitors' }]
+      ? [
+          {
+            id: 'security_gate' as const,
+            label: 'Security Gate',
+            group: 'main' as const,
+            icon: <Shield className="h-4 w-4 shrink-0" />,
+          },
+        ]
+      : []),
+    ...(canViewActivityLogs
+      ? [
+          {
+            id: 'monthly_returns' as const,
+            label: 'ICEGATE Returns',
+            group: 'workspace' as const,
+            icon: <FileSpreadsheet className="h-4 w-4 shrink-0" />,
+          },
+        ]
+      : []),
+    ...(canViewActivityLogs
+      ? [
+          {
+            id: 'activity_logs' as const,
+            label: 'Activity Logs',
+            group: 'workspace' as const,
+            icon: <Activity className="h-4 w-4 shrink-0" />,
+          },
+        ]
       : []),
     ...(canManageStaffRoles
       ? [
           {
             id: 'staff_roles' as const,
             label: 'Staff & Roles',
+            group: 'workspace' as const,
+            icon: <Users className="h-4 w-4 shrink-0" />,
             count: pendingStaffCount > 0 ? pendingStaffCount : undefined,
           },
         ]
       : []),
-    { id: 'roles', label: 'Roles & Permissions' },
+    {
+      id: 'roles',
+      label: 'Roles & Permissions',
+      group: 'workspace',
+      icon: <ShieldCheck className="h-4 w-4 shrink-0" />,
+    },
     ...(canViewActivityLogs
-      ? [{ id: 'forms_registers' as const, label: 'Forms & Registers' }]
+      ? [
+          {
+            id: 'forms_registers' as const,
+            label: 'Forms & Registers',
+            group: 'workspace' as const,
+            icon: <FileText className="h-4 w-4 shrink-0" />,
+          },
+        ]
       : []),
   ];
 
+  const mainTabs = tabs.filter((t) => t.group === 'main');
+  const workspaceTabs = tabs.filter((t) => t.group === 'workspace');
+  const activeTabMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
+
   const resolvedActiveTab: WorkspaceTab = tabs.some((t) => t.id === activeTab)
     ? activeTab
-    : 'pipeline';
+    : 'overview';
+
+  const userInitials = (currentUser?.full_name || 'GL')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+
+  const handleNavClick = (tabId: WorkspaceTab) => {
+    setActiveTab(tabId);
+    setMobileMenuOpen(false);
+  };
+
+  const renderSidebarNav = (collapsed: boolean) => (
+    <div className="flex h-full flex-col bg-[#191919] text-white">
+      {/* Brand */}
+      <div
+        className={`flex h-16 items-center border-b border-white/10 ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(false)}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-[#852929] text-white transition-colors hover:bg-[#9E3232]"
+            title="Expand sidebar"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+        ) : (
+          <>
+            <Link to="/" className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#852929] text-xs font-bold tracking-wider text-white">
+                GL
+              </div>
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-sm font-bold text-white">Gorod Logistics</div>
+                <div className="truncate text-[10px] font-medium uppercase tracking-wider text-white/50">
+                  CBW Operations
+                </div>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(true)}
+              className="hidden h-7 w-7 cursor-pointer items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+              title="Collapse sidebar"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Grouped Navigation */}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <div>
+          {!collapsed && (
+            <div className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">
+              Main
+            </div>
+          )}
+          <div className="space-y-1">
+            {mainTabs.map((tab) => {
+              const isSelected = resolvedActiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleNavClick(tab.id)}
+                  title={collapsed ? tab.label : undefined}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                    isSelected
+                      ? 'bg-[#852929] text-white shadow-sm'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    {tab.icon}
+                    {!collapsed && <span className="truncate">{tab.label}</span>}
+                  </span>
+                  {!collapsed && tab.count !== undefined && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                        isSelected ? 'bg-white/20 text-white' : 'bg-white/10 text-white/80'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          {!collapsed && (
+            <div className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">
+              Workspace
+            </div>
+          )}
+          <div className="space-y-1">
+            {workspaceTabs.map((tab) => {
+              const isSelected = resolvedActiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleNavClick(tab.id)}
+                  title={collapsed ? tab.label : undefined}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                    isSelected
+                      ? 'bg-[#852929] text-white shadow-sm'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    {tab.icon}
+                    {!collapsed && <span className="truncate">{tab.label}</span>}
+                  </span>
+                  {!collapsed && tab.count !== undefined && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                        isSelected ? 'bg-white/20 text-white' : 'bg-white/10 text-white/80'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </nav>
+
+      {/* Sidebar User Footer */}
+      <div className="border-t border-white/10 p-3">
+        <div
+          className={`flex items-center gap-2.5 rounded-xl bg-white/5 p-2 ${
+            collapsed ? 'justify-center' : ''
+          }`}
+        >
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#852929] text-xs font-bold text-white">
+            {userInitials || 'GL'}
+          </div>
+          {!collapsed && (
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-xs font-semibold text-white">
+                {currentUser?.full_name || 'Warehouse Staff'}
+              </div>
+              <div className="truncate text-[10px] text-white/55">
+                {roleMeta?.title || 'Unassigned'}
+              </div>
+            </div>
+          )}
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              title="Sign out"
+              className="cursor-pointer rounded-md p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="desk-surface min-h-screen bg-[#F2F2F2] font-sans text-[#191919]">
+    <div className="desk-surface flex min-h-screen bg-[#F2F2F2] font-sans text-[#191919]">
       <SEO
         title="Consignment Operations Desk | Gorod Logistics"
         description="Step-by-step Customs Bonded Warehouse operations desk."
       />
 
-      <StationHeader dbHealth={dbHealth} />
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-6">
-        <OfflineSyncBar />
-        {computeExpiringAlerts(jobs).length > 0 && (
-          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900">
-            <strong>Expiry Alert:</strong>{' '}
-            {computeExpiringAlerts(jobs)
-              .slice(0, 3)
-              .map((a) => `BOE ${a.boeNumber} (${a.daysLeft}d left)`)
-              .join(' · ')}
-          </div>
-        )}
-      </div>
+      {/* Desktop Fixed Dark Sidebar */}
+      <aside
+        className={`hidden shrink-0 transition-[width] duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
+        }`}
+      >
+        {renderSidebarNav(sidebarCollapsed)}
+      </aside>
 
-      {/* Clean Desk Header */}
-      <div className="border-b border-[#D8D8D8] bg-white">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#191919]">
-              Operations Desk
-            </h1>
-            <CustomsStampBadge variant="compliant" label={roleMeta?.title || 'Unassigned'} />
-          </div>
+      {/* Mobile Slide-Over Sidebar */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 h-full w-[256px] max-w-[82vw] shadow-xl">
+            {renderSidebarNav(false)}
+          </aside>
+        </div>
+      )}
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => void loadLiveJobs()}
-              disabled={loadingJobs}
-              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[4px] border border-[#D8D8D8] bg-white px-4 text-sm font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2] disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${loadingJobs ? 'animate-spin' : ''}`} />
-              <span>Sync</span>
-            </button>
-
-            {perms.canRegister && (
+      {/* Right Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Clean Sticky Top Header */}
+        <header className="sticky top-0 z-30 border-b border-[#E5E5E5] bg-white/95 backdrop-blur">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 type="button"
-                onClick={() => setDialog({ kind: 'new_job' })}
-                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[4px] bg-[#852929] px-5 text-sm font-bold text-white transition-colors hover:bg-[#6E2020]"
+                onClick={() => setMobileMenuOpen(true)}
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#D8D8D8] bg-white text-[#191919] lg:hidden"
+                aria-label="Open navigation"
               >
-                <PlusCircle className="h-4 w-4" />
-                <span>Register Inward BOE</span>
+                <Menu className="h-4 w-4" />
               </button>
+
+              {/* Global Search Bar */}
+              <div className="relative hidden w-full max-w-md sm:block">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5A5A]" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    if (resolvedActiveTab === 'overview' && e.target.value.trim()) {
+                      setActiveTab('pipeline');
+                    }
+                  }}
+                  placeholder="Search job #, BOE, consignee…"
+                  className="h-10 w-full rounded-full border border-[#E5E5E5] bg-[#F5F5F5] pl-10 pr-4 text-sm text-[#191919] placeholder:text-[#7A7A7A] focus:border-[#852929] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 sm:hidden">
+                <span className="truncate text-base font-bold text-[#191919]">
+                  {activeTabMeta?.label || 'Operations Desk'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {dbHealth && (
+                <span
+                  className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold md:inline-flex ${
+                    dbHealth.ok
+                      ? 'border-[#D8D8D8] bg-[#F5F5F5] text-[#191919]'
+                      : 'border-[#852929]/40 bg-[#F4E9E9] text-[#852929]'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      dbHealth.ok ? 'bg-emerald-600' : 'bg-[#852929]'
+                    }`}
+                  />
+                  {dbHealth.message}
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void loadLiveJobs()}
+                disabled={loadingJobs}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#D8D8D8] bg-white px-3.5 text-xs font-semibold text-[#191919] transition-colors hover:bg-[#F2F2F2] disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingJobs ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Sync</span>
+              </button>
+
+              {perms.canRegister && (
+                <button
+                  type="button"
+                  onClick={() => setDialog({ kind: 'new_job' })}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#852929] px-4 text-xs font-bold text-white transition-colors hover:bg-[#6E2020]"
+                >
+                  <PlusCircle className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Register Inward BOE</span>
+                  <span className="sm:hidden">New BOE</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1480px] flex-1 space-y-4 px-4 py-5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <OfflineSyncBar />
+            {computeExpiringAlerts(jobs).length > 0 && (
+              <div className="rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1 text-xs font-medium text-amber-900">
+                <strong>Expiry Alert:</strong>{' '}
+                {computeExpiringAlerts(jobs)
+                  .slice(0, 3)
+                  .map((a) => `BOE ${a.boeNumber} (${a.daysLeft}d left)`)
+                  .join(' · ')}
+              </div>
             )}
           </div>
-        </div>
 
-        {/* Workspace Section Tabs */}
-        <div className="mx-auto flex max-w-[1600px] items-center gap-1.5 overflow-x-auto border-t border-[#D8D8D8] px-4 py-2 sm:px-6 lg:px-8">
-          {tabs.map((tab) => {
-            const isSelected = resolvedActiveTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[4px] px-4 text-sm font-semibold transition-colors ${
-                  isSelected
-                    ? 'bg-[#191919] text-white'
-                    : 'text-[#5A5A5A] hover:bg-[#F2F2F2] hover:text-[#191919]'
-                }`}
-              >
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span
-                    className={`rounded-[3px] px-2 py-0.5 text-xs tabular-nums ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-[#F2F2F2] text-[#191919]'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-[1600px] space-y-4 px-4 py-4 sm:px-6 lg:px-8">
+          {resolvedActiveTab === 'overview' && (
+            <AdminOverviewPanel
+              userName={currentUser?.full_name || 'Team'}
+              roleTitle={roleMeta?.title || 'Operations Desk'}
+              currentRole={currentRole}
+              jobs={jobs}
+              canRegister={perms.canRegister}
+              onNewBoe={() => setDialog({ kind: 'new_job' })}
+              onOpenQueue={(scope) => {
+                setQueueScope(scope);
+                setActiveTab('pipeline');
+              }}
+              onOpenJob={(jobId) => {
+                setSelectedJobId(jobId);
+                setQueueScope('all');
+                setActiveTab('pipeline');
+              }}
+            />
+          )}
         {!isSupabaseConfigured && (
           <div
             role="alert"
@@ -818,7 +1148,8 @@ export const AdminDashboard: React.FC = () => {
         {resolvedActiveTab === 'forms_registers' && canViewActivityLogs && (
           <SOPDocumentTemplates canEdit={currentRole === 'warehouse_keeper'} />
         )}
-      </main>
+        </main>
+      </div>
 
       {dialog?.kind === 'new_job' && (
         <NewJobDialog
