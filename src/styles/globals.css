@@ -739,8 +739,6 @@
   object-fit: contain;
   display: block;
   user-select: none;
-  /* Opaque truck body sits slightly high in canvas; shift down so top & bottom road gaps match */
-  transform: translateY(2.8%);
 }
 
 .vehicles__img--van {

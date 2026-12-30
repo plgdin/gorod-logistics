@@ -22,7 +22,7 @@ const CATEGORIES_BY_VARIANT: Record<BackgroundVariant, FreightCategory[]> = {
       id: 'containers',
       word: 'CONTAINERS',
       subtitle: 'FCL & LCL bonded bay storage, port clearance, and calibrated ±5 kg checks.',
-      imageSrc: '/Top-Down%20GOROD%20Logistics%20Truck%20Night.png',
+      imageSrc: '/new%20truck%20white.png',
       alt: 'Gorod Logistics 40ft night container truck',
     },
     {

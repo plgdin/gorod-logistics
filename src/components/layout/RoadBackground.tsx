@@ -11,31 +11,51 @@ interface RoadBackgroundProps {
   variant?: BackgroundVariant;
 }
 
-const SLICE_SETS: Record<BackgroundVariant, RoadSlice[]> = {
-  night: [
-    { id: 1, src: '/hero.png' },
-    { id: 2, src: '/2.png' },
-    { id: 3, src: '/3.png' },
-    { id: 4, src: '/footer1.png' },
-  ],
-  day: [
-    { id: 1, src: '/Hero%20Day.png' },
-    { id: 2, src: '/2%20day.png' },
-    { id: 3, src: '/3%20day.png' },
-    { id: 4, src: '/Footer%20day.png' },
-  ],
+interface VariantRoadMetrics {
+  slices: RoadSlice[];
+  heroRoadCenterRatio: number;
+  heroRoadHeightRatio: number;
+  heroRoadTargetRatio: number;
+}
+
+const VARIANT_CONFIG: Record<BackgroundVariant, VariantRoadMetrics> = {
+  night: {
+    slices: [
+      { id: 1, src: '/new%20bg%20night.png' },
+      { id: 2, src: '/2.png' },
+      { id: 3, src: '/3.png' },
+      { id: 4, src: '/footer1.png' },
+    ],
+    // Highway asphalt spans y=382..610 (center 496/941 = 0.527, height 228/941 = 0.242; 0.205 sizes truck to clear curbs cleanly)
+    heroRoadCenterRatio: 0.527,
+    heroRoadHeightRatio: 0.205,
+    heroRoadTargetRatio: 0.455,
+  },
+  day: {
+    slices: [
+      { id: 1, src: '/Hero%20Day.png' },
+      { id: 2, src: '/2%20day.png' },
+      { id: 3, src: '/3%20day.png' },
+      { id: 4, src: '/Footer%20day.png' },
+    ],
+    heroRoadCenterRatio: 0.506,
+    heroRoadHeightRatio: 0.188,
+    heroRoadTargetRatio: 0.455,
+  },
 };
 
 const RAW_W = 1672;
 const RAW_H = 941;
 const ASPECT = RAW_W / RAW_H;
 const HERO_ZOOM = 1.22;
-const HERO_ROAD_TARGET_RATIO = 0.455;
-const HERO_ROAD_CENTER_RATIO = 0.502;
-const HERO_ROAD_HEIGHT_RATIO = 0.177;
 
 export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night' }) => {
-  const sections = SLICE_SETS[variant];
+  const {
+    slices: sections,
+    heroRoadCenterRatio,
+    heroRoadHeightRatio,
+    heroRoadTargetRatio,
+  } = VARIANT_CONFIG[variant];
   const trackRef = useRef<HTMLDivElement>(null);
   const sliceRefs = useRef<(HTMLDivElement | null)[]>([]);
   const heroImgRef = useRef<HTMLImageElement | null>(null);
@@ -69,21 +89,21 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
       // Center slice 0 vertically when viewport is wider than 16:9
       heroCropTop = Math.round(Math.max(0, secH - vh) / 2);
 
-      // Zoom slice 0 slightly and shift highway center slightly above midline without exposing edges
-      const baseCenterInSlice = secH * HERO_ROAD_CENTER_RATIO;
-      const minCenterInSlice = secH - secH * (1 - HERO_ROAD_CENTER_RATIO) * HERO_ZOOM;
-      const maxCenterInSlice = secH * HERO_ROAD_CENTER_RATIO * HERO_ZOOM;
-      const desiredCenterInSlice = heroCropTop + vh * HERO_ROAD_TARGET_RATIO;
+      // Zoom slice 0 slightly and align highway center cleanly without exposing slice edges
+      const baseCenterInSlice = secH * heroRoadCenterRatio;
+      const minCenterInSlice = secH - secH * (1 - heroRoadCenterRatio) * HERO_ZOOM;
+      const maxCenterInSlice = secH * heroRoadCenterRatio * HERO_ZOOM;
+      const desiredCenterInSlice = heroCropTop + vh * heroRoadTargetRatio;
       const clampedCenterInSlice = Math.max(
         minCenterInSlice,
         Math.min(maxCenterInSlice, desiredCenterInSlice)
       );
       const heroShiftY = clampedCenterInSlice - baseCenterInSlice;
       const viewportRoadY = clampedCenterInSlice - heroCropTop;
-      const roadDeckH = Math.round(secH * HERO_ROAD_HEIGHT_RATIO * HERO_ZOOM);
+      const roadDeckH = Math.round(secH * heroRoadHeightRatio * HERO_ZOOM);
 
       if (heroImgRef.current) {
-        heroImgRef.current.style.transformOrigin = `50% ${HERO_ROAD_CENTER_RATIO * 100}%`;
+        heroImgRef.current.style.transformOrigin = `50% ${heroRoadCenterRatio * 100}%`;
         heroImgRef.current.style.transform = `translate3d(0, ${heroShiftY}px, 0) scale(${HERO_ZOOM})`;
       }
 
@@ -124,7 +144,7 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
       window.removeEventListener('resize', updateSizing);
       resizeObserver.disconnect();
     };
-  }, [sections]);
+  }, [sections, heroRoadCenterRatio, heroRoadHeightRatio, heroRoadTargetRatio]);
 
   return (
     <div
