@@ -1094,8 +1094,8 @@ DECLARE
   v_job     public.jobs%rowtype;
   v_customer public.customers%rowtype;
 BEGIN
-  IF public.current_user_role()::text NOT IN ('security_team', 'warehouse_keeper') THEN
-    RAISE EXCEPTION 'Only the Security Team can record a gate-out.';
+  IF public.current_user_role()::text NOT IN ('security_team', 'admin_compliance', 'warehouse_keeper') THEN
+    RAISE EXCEPTION 'Only Security Team, Admin, or Warehouse Keeper can record a gate-out.';
   END IF;
 
   SELECT * INTO v_removal FROM public.removals WHERE id = p_removal_id FOR UPDATE;
