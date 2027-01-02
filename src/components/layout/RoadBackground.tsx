@@ -75,10 +75,21 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
       const vh = window.innerHeight;
       const docHeight = document.documentElement.scrollHeight;
       const maxScroll = Math.max(1, docHeight - vh);
-      const scrollY = window.scrollY || window.pageYOffset || 0;
-      const progress = Math.min(1, Math.max(0, scrollY / maxScroll));
+      const scrollY = Math.max(0, window.scrollY || window.pageYOffset || 0);
       const travelRange = Math.max(0, maxTravel - heroCropTop);
-      const translateY = -heroCropTop - progress * travelRange;
+
+      // Lock hero road slice 1:1 with document scrollY so road, truck, headlines,
+      // pagination bar, and AboutUs move together as one rigid scene with zero drift.
+      // After the hero leaves (scrollY > vh), ease remaining slices to the footer.
+      const heroTravel = Math.min(vh, travelRange);
+      const travelDelta =
+        scrollY <= vh
+          ? Math.min(scrollY, heroTravel)
+          : heroTravel +
+            ((scrollY - vh) / Math.max(1, maxScroll - vh)) *
+              Math.max(0, travelRange - heroTravel);
+
+      const translateY = -heroCropTop - Math.min(travelRange, travelDelta);
       track.style.transform = `translate3d(-50%, ${translateY}px, 0)`;
     };
 

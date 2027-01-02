@@ -216,9 +216,8 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       id="header"
-      className={`header --ready ${menuOpen ? '--menu-opened' : ''} ${
-        isScrolled || !isHome ? '--scrolled' : ''
-      } ${!isHome ? '--light-surface' : ''}`}
+      className={`header --ready ${menuOpen ? '--menu-opened' : ''} ${isScrolled || !isHome ? '--scrolled' : ''
+        } ${!isHome ? '--light-surface' : ''}`}
     >
       <div className="header__top">
         <div className="header__logo">

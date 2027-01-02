@@ -101,6 +101,7 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -149,20 +150,16 @@
 }
 
 .road-slice-wrap:not(:first-child):not(:last-child) {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 150px,
-    #000 calc(100% - 150px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 150px,
-    #000 calc(100% - 150px),
-    transparent 100%
-  );
+  -webkit-mask-image: linear-gradient(to bottom,
+      transparent 0%,
+      #000 150px,
+      #000 calc(100% - 150px),
+      transparent 100%);
+  mask-image: linear-gradient(to bottom,
+      transparent 0%,
+      #000 150px,
+      #000 calc(100% - 150px),
+      transparent 100%);
 }
 
 .road-slice-img {
@@ -178,19 +175,15 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(12, 12, 14, 0.08) 0%,
-    rgba(12, 12, 14, 0.42) 100%
-  );
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(12, 12, 14, 0.08) 0%,
+      rgba(12, 12, 14, 0.42) 100%);
 }
 
 .fixed-road-bg--day .fixed-road-bg__overlay {
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(12, 12, 14, 0.24) 0%,
-    rgba(12, 12, 14, 0.56) 100%
-  );
+  background: radial-gradient(ellipse at 50% 50%,
+      rgba(12, 12, 14, 0.24) 0%,
+      rgba(12, 12, 14, 0.56) 100%);
 }
 
 /* ======================================================
@@ -475,6 +468,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+
   .header__theme-btn.--over-light:hover,
   .header.--light-surface .header__theme-btn:hover {
     color: #ffffff;
@@ -558,6 +552,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+
   .header__enquire-btn.--over-light:hover,
   .header.--scrolled .header__enquire-btn.--over-light:hover,
   .header.--light-surface .header__enquire-btn:hover {
@@ -575,12 +570,15 @@
 }
 
 @keyframes nominateGlow {
-  0%, 100% {
+
+  0%,
+  100% {
     border-color: rgba(255, 255, 255, 0.68);
     box-shadow:
       0 4px 18px rgba(0, 0, 0, 0.28),
       inset 0 1px 1px rgba(255, 255, 255, 0.22);
   }
+
   50% {
     border-color: rgba(255, 255, 255, 0.92);
     box-shadow:
@@ -591,15 +589,19 @@
 }
 
 @keyframes nominateSheen {
-  0%, 60% {
+
+  0%,
+  60% {
     left: -120%;
   }
+
   100% {
     left: 160%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .header__enquire-btn,
   .header__enquire-btn::before {
     animation: none;
@@ -656,6 +658,7 @@
 }
 
 @media (max-width: 768px) {
+
   .header__top,
   .header.--scrolled .header__top {
     height: 64px;
@@ -849,12 +852,10 @@
   height: 140%;
   top: -20%;
   left: -10%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(230, 184, 162, 0.14) 0%,
-    rgba(133, 41, 41, 0.05) 45%,
-    transparent 70%
-  );
+  background: radial-gradient(ellipse at center,
+      rgba(230, 184, 162, 0.14) 0%,
+      rgba(133, 41, 41, 0.05) 45%,
+      transparent 70%);
   pointer-events: none;
   z-index: 0;
   filter: blur(28px);
@@ -1330,6 +1331,7 @@
 }
 
 @media (max-width: 768px) {
+
   #services,
   .section-services {
     padding: 56px 12px 48px;
@@ -1561,11 +1563,9 @@ footer#contact.footer--transparent .footer__top-copyright {
 .footer__brand-block,
 .footer__contact-card,
 .port-map-embed {
-  background: linear-gradient(
-    155deg,
-    rgba(22, 18, 20, 0.78) 0%,
-    rgba(16, 14, 16, 0.66) 100%
-  );
+  background: linear-gradient(155deg,
+      rgba(22, 18, 20, 0.78) 0%,
+      rgba(16, 14, 16, 0.66) 100%);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.25);

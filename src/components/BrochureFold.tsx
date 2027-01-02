@@ -522,9 +522,8 @@ export const BrochureFold: React.FC = () => {
 
         {/* PANEL 1 (LEFT): BRAND & OVERVIEW PANEL */}
         <div
-          className={`fold-brochure__panel fold-brochure__panel--left ${
-            mobileTab === 'about' ? 'fold-brochure__panel--active-mobile' : ''
-          }`}
+          className={`fold-brochure__panel fold-brochure__panel--left ${mobileTab === 'about' ? 'fold-brochure__panel--active-mobile' : ''
+            }`}
           aria-hidden={false}
         >
           {/* Inside Face (visible when unfolded) */}
@@ -532,7 +531,6 @@ export const BrochureFold: React.FC = () => {
             <div className="fold-brochure__sheen fold-brochure__sheen--left" aria-hidden="true" />
             <div className="inside-cover__eyebrow">
               <span className="inside-cover__eyebrow-text">OUR PROMISE</span>
-              <span className="inside-cover__eyebrow-line" />
             </div>
 
             <div className="inside-cover__mission">
@@ -673,16 +671,14 @@ export const BrochureFold: React.FC = () => {
 
         {/* PANEL 2 (MIDDLE): INTERACTIVE SERVICES SELECTOR */}
         <div
-          className={`fold-brochure__panel fold-brochure__panel--middle ${
-            mobileTab === 'services' ? 'fold-brochure__panel--active-mobile' : ''
-          }`}
+          className={`fold-brochure__panel fold-brochure__panel--middle ${mobileTab === 'services' ? 'fold-brochure__panel--active-mobile' : ''
+            }`}
           aria-hidden={false}
         >
           <div className="panel-content-selector">
             <div className="selector-header">
               <div className="selector-eyebrow">
                 <span className="selector-eyebrow__text">OUR SERVICES</span>
-                <span className="selector-eyebrow__line" />
               </div>
               <h3 className="selector-title">
                 How can we<br />
@@ -727,9 +723,8 @@ export const BrochureFold: React.FC = () => {
 
         {/* PANEL 3 (RIGHT): DYNAMIC SERVICE DETAILS */}
         <div
-          className={`fold-brochure__panel fold-brochure__panel--right ${
-            mobileTab === 'details' ? 'fold-brochure__panel--active-mobile' : ''
-          }`}
+          className={`fold-brochure__panel fold-brochure__panel--right ${mobileTab === 'details' ? 'fold-brochure__panel--active-mobile' : ''
+            }`}
           data-fade={fadeState}
           aria-hidden={false}
         >

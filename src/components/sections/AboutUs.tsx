@@ -170,16 +170,14 @@ export const AboutUs: React.FC = () => {
             </p>
 
             <p className="about-lead-paragraph about-anim-fade">
-              <strong>Gorod Logistics</strong> is the freight, fleet, and customs-bonded
-              warehousing division of Gorod International Agency Pvt. Ltd., operating across{' '}
-              <strong>UK &amp; India trade corridors</strong> and{' '}
+              <strong>Gorod Logistics</strong> operates freight, fleet, and customs-bonded
+              warehousing across <strong>UK &amp; India trade corridors</strong> under{' '}
               <strong>CBW License TRV1U001</strong> (Bond No. 2002591018).
             </p>
 
             <p className="about-lead-paragraph about-lead-paragraph--secondary about-anim-fade">
-              From international air &amp; sea container intake to OTL-sealed truck dispatch,
-              calibrated ±5 kg weighbridge verification, and final Ex-Bond release, our team
-              keeps every Bill of Entry documented and moving across cities.
+              From air &amp; sea intake to sealed truck dispatch, ±5 kg weighbridge checks, and
+              Ex-Bond release, every consignment moves documented and on time.
             </p>
           </div>
 
