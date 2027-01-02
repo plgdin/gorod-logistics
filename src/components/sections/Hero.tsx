@@ -22,14 +22,14 @@ const CATEGORIES_BY_VARIANT: Record<BackgroundVariant, FreightCategory[]> = {
       id: 'containers',
       word: 'CONTAINERS',
       subtitle: 'FCL & LCL bonded bay storage, port clearance, and calibrated ±5\u00A0kg checks.',
-      imageSrc: '/new%20truck%20white.png',
+      imageSrc: '/opt/truck-night-white.webp',
       alt: 'Gorod Logistics 40ft night container truck',
     },
     {
       id: 'trucks',
       word: 'TRUCKS',
       subtitle: 'Scheduled road haulage, OTL-sealed fleet dispatch, and 24/7 gate control.',
-      imageSrc: '/Night-Glow%20Gorod%20Logistics%20Truck.png',
+      imageSrc: '/opt/truck-night-maroon.webp',
       alt: 'Gorod Logistics maroon night container truck',
     },
   ],
@@ -38,36 +38,36 @@ const CATEGORIES_BY_VARIANT: Record<BackgroundVariant, FreightCategory[]> = {
       id: 'freight',
       word: 'FREIGHT',
       subtitle: 'Air & sea freight handling, customs bonding, and verified cargo movement.',
-      imageSrc: '/GOROD%20Logistics%20Container%20Truck.png',
+      imageSrc: '/opt/truck-day-white.webp',
       alt: 'Gorod Logistics container truck',
     },
     {
       id: 'trucks',
       word: 'TRUCKS',
       subtitle: 'Scheduled road haulage, OTL-sealed fleet dispatch, and 24/7 gate control.',
-      imageSrc: '/Maroon%20Gorod%20Logistics%20Container%20Truck.png',
+      imageSrc: '/opt/truck-day-maroon.webp',
       alt: 'Gorod Logistics maroon container truck',
     },
     {
       id: 'containers',
       word: 'CONTAINERS',
       subtitle: 'FCL & LCL bonded bay storage, port clearance, and calibrated ±5\u00A0kg checks.',
-      imageSrc: '/GOROD%20Logistics%20Container%20Truck.png',
+      imageSrc: '/opt/truck-day-white.webp',
       alt: 'Gorod Logistics 40ft container truck',
     },
     {
       id: 'express',
       word: 'EXPRESS',
       subtitle: 'Rapid last-mile cargo vans and time-sensitive customs-bonded dispatch.',
-      imageSrc: '/Top-Down%20GOROD%20Logistics%20Van.png',
+      imageSrc: '/opt/van-day.webp',
       alt: 'Gorod Logistics express cargo van',
       isVan: true,
     },
   ],
 };
 
-const VEHICLE_RAW_W = 2172;
-const VEHICLE_RAW_H = 724;
+const VEHICLE_RAW_W = 1200;
+const VEHICLE_RAW_H = 400;
 
 interface HeroProps {
   bgVariant?: BackgroundVariant;

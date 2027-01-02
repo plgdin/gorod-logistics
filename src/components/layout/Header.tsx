@@ -30,14 +30,25 @@ export const Header: React.FC<HeaderProps> = ({
   const isHome = isHomePath(pathname);
   const isDayMode = pathname === '/day';
 
-  // Preload alternate hero image so the circular wipe never flashes a blank frame
+  // Preload alternate hero image on idle so it never steals bandwidth from LCP
   useEffect(() => {
     if (!isHome) return;
-    ['/Hero%20Night%20Clean.jpg', '/Hero%20Day%20Clean.jpg'].forEach((src) => {
+    const altHero = isDayMode ? '/opt/hero-night.webp' : '/opt/hero-day.webp';
+    const preload = () => {
       const img = new Image();
-      img.src = src;
-    });
-  }, [isHome]);
+      img.src = altHero;
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(preload, { timeout: 3000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(preload, 2000);
+    return () => window.clearTimeout(timer);
+  }, [isHome, isDayMode]);
 
   const handleThemeToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     const nextPath = isDayMode ? '/' : '/day';

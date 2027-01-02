@@ -184,10 +184,10 @@ export const AboutUs: React.FC = () => {
           <div className="about-image-wrapper">
             <div ref={imageContainerRef} className="about-image-container">
               <img
-                src="/images/case-1.webp"
-                alt="Gorod Logistics container terminal and freight handling yard"
-                width={1200}
-                height={805}
+                src="/opt/about-hub-dusk.webp"
+                alt="Gorod Logistics customs-bonded warehouse hub and freight bay terminal at dusk"
+                width={960}
+                height={640}
                 className="about-vessel-photo"
                 loading="lazy"
                 decoding="async"

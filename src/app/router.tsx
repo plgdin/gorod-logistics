@@ -1,41 +1,62 @@
+import React, { Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { MainLayout } from '../components/layout/MainLayout';
 import { RequireAuth } from '../components/auth/RequireAuth';
 import { HomePage } from '../pages/HomePage';
-import { AirCargoPage } from '../pages/AirCargoPage';
-import { SeaCargoPage } from '../pages/SeaCargoPage';
-import { ServicesPage } from '../pages/ServicesPage';
-import { FacilitiesPage } from '../pages/FacilitiesPage';
-import { AboutPage } from '../pages/AboutPage';
-import { ContactPage } from '../pages/ContactPage';
-import { PrivacyPage } from '../pages/PrivacyPage';
-import { TermsPage } from '../pages/TermsPage';
-import { NotFoundPage } from '../pages/NotFoundPage';
 
-import { LoginPage } from '../pages/LoginPage';
-import { AdminDashboard } from '../pages/AdminDashboard';
-import { SOPPage } from '../pages/SOPPage';
+const AirCargoPage = React.lazy(() =>
+  import('../pages/AirCargoPage').then((m) => ({ default: m.AirCargoPage }))
+);
+const SeaCargoPage = React.lazy(() =>
+  import('../pages/SeaCargoPage').then((m) => ({ default: m.SeaCargoPage }))
+);
+const ServicesPage = React.lazy(() =>
+  import('../pages/ServicesPage').then((m) => ({ default: m.ServicesPage }))
+);
+const FacilitiesPage = React.lazy(() =>
+  import('../pages/FacilitiesPage').then((m) => ({ default: m.FacilitiesPage }))
+);
+const AboutPage = React.lazy(() =>
+  import('../pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = React.lazy(() =>
+  import('../pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPage = React.lazy(() =>
+  import('../pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = React.lazy(() =>
+  import('../pages/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const NotFoundPage = React.lazy(() =>
+  import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+const LoginPage = React.lazy(() =>
+  import('../pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const AdminDashboard = React.lazy(() =>
+  import('../pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const SOPPage = React.lazy(() =>
+  import('../pages/SOPPage').then((m) => ({ default: m.SOPPage }))
+);
+
+const withSuspense = (node: React.ReactNode) => (
+  <Suspense fallback={<div className="min-h-screen bg-[#191919]" />}>{node}</Suspense>
+);
 
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginPage />,
+    element: withSuspense(<LoginPage />),
   },
   {
     path: '/admin',
-    element: (
-      <RequireAuth>
-        <AdminDashboard />
-      </RequireAuth>
-    ),
+    element: <RequireAuth>{withSuspense(<AdminDashboard />)}</RequireAuth>,
   },
   {
     path: '/sop',
-    element: (
-      <RequireAuth>
-        <SOPPage />
-      </RequireAuth>
-    ),
+    element: <RequireAuth>{withSuspense(<SOPPage />)}</RequireAuth>,
   },
   {
     path: '/',
@@ -51,39 +72,39 @@ export const router = createBrowserRouter([
       },
       {
         path: 'tariffs/air-cargo',
-        element: <AirCargoPage />,
+        element: withSuspense(<AirCargoPage />),
       },
       {
         path: 'tariffs/sea-cargo',
-        element: <SeaCargoPage />,
+        element: withSuspense(<SeaCargoPage />),
       },
       {
         path: 'services',
-        element: <ServicesPage />,
+        element: withSuspense(<ServicesPage />),
       },
       {
         path: 'facilities',
-        element: <FacilitiesPage />,
+        element: withSuspense(<FacilitiesPage />),
       },
       {
         path: 'about',
-        element: <AboutPage />,
+        element: withSuspense(<AboutPage />),
       },
       {
         path: 'contact',
-        element: <ContactPage />,
+        element: withSuspense(<ContactPage />),
       },
       {
         path: 'privacy',
-        element: <PrivacyPage />,
+        element: withSuspense(<PrivacyPage />),
       },
       {
         path: 'terms',
-        element: <TermsPage />,
+        element: withSuspense(<TermsPage />),
       },
       {
         path: '*',
-        element: <NotFoundPage />,
+        element: withSuspense(<NotFoundPage />),
       },
     ],
   },

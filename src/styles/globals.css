@@ -312,7 +312,7 @@
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
-  transition: color var(--dur-hover) var(--ease-out), opacity var(--dur-hover) var(--ease-out);
+  transition: opacity var(--dur-hover) var(--ease-out);
   white-space: nowrap;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
   padding: 10px 6px;
@@ -881,10 +881,8 @@
 
 .vehicles__glow {
   position: absolute;
-  width: 120%;
-  height: 140%;
-  top: -20%;
-  left: -10%;
+  inset: -20% -10%;
+  contain: layout paint;
   background: radial-gradient(ellipse at center,
       rgba(230, 184, 162, 0.14) 0%,
       rgba(133, 41, 41, 0.05) 45%,

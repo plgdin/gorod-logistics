@@ -22,10 +22,10 @@ interface VariantRoadMetrics {
 const VARIANT_CONFIG: Record<BackgroundVariant, VariantRoadMetrics> = {
   night: {
     slices: [
-      { id: 1, src: '/Hero%20Night%20Clean.jpg' },
-      { id: 2, src: '/2.png' },
-      { id: 3, src: '/3.png' },
-      { id: 4, src: '/footer1.png' },
+      { id: 1, src: '/opt/hero-night.webp' },
+      { id: 2, src: '/opt/night-2.webp' },
+      { id: 3, src: '/opt/night-3.webp' },
+      { id: 4, src: '/opt/night-footer.webp' },
     ],
     // 1:1 matched pair with single dashed centerline at y=402/756 (0.5317)
     heroRoadCenterRatio: 0.5317,
@@ -35,10 +35,10 @@ const VARIANT_CONFIG: Record<BackgroundVariant, VariantRoadMetrics> = {
   },
   day: {
     slices: [
-      { id: 1, src: '/Hero%20Day%20Clean.jpg' },
-      { id: 2, src: '/2%20day.png' },
-      { id: 3, src: '/3%20day.png' },
-      { id: 4, src: '/Footer%20day.png' },
+      { id: 1, src: '/opt/hero-day.webp' },
+      { id: 2, src: '/opt/day-2.webp' },
+      { id: 3, src: '/opt/day-3.webp' },
+      { id: 4, src: '/opt/day-footer.webp' },
     ],
     // 1:1 matched pair with single dashed centerline at y=402/756 (0.5317)
     heroRoadCenterRatio: 0.5317,

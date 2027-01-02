@@ -634,10 +634,10 @@ export const BrochureFold: React.FC = () => {
                 }}
               >
                 <img
-                  src="/logo-tint.png"
+                  src="/opt/logo-tint.webp"
                   alt="Gorod Logistics"
                   width={120}
-                  height={58}
+                  height={85}
                   loading="lazy"
                   decoding="async"
                   className="panel-cover__logo-img"
@@ -735,6 +735,8 @@ export const BrochureFold: React.FC = () => {
                 <img
                   src={currentService.image}
                   alt={currentService.title}
+                  width={1200}
+                  height={670}
                   className="details-hero__img"
                   loading="lazy"
                   decoding="async"
@@ -804,10 +806,10 @@ export const BrochureFold: React.FC = () => {
             <div className="panel-cover__header">
               <div className="panel-cover__logo-wrap">
                 <img
-                  src="/logo-tint.png"
+                  src="/opt/logo-tint.webp"
                   alt="Gorod Logistics"
                   width={120}
-                  height={58}
+                  height={85}
                   loading="lazy"
                   decoding="async"
                   className="panel-cover__logo-img"
