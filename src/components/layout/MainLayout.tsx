@@ -20,28 +20,60 @@ export const MainLayout: React.FC = () => {
     const nowIsHome = isHomePath(pathname);
     // Keep scroll position when toggling between night (/) and day (/day) modes
     if (!(prevIsHomeRef.current && nowIsHome)) {
-      window.scrollTo(0, 0);
+      if (window.__lenis) {
+        window.__lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
     }
     prevIsHomeRef.current = nowIsHome;
   }, [pathname]);
 
   useEffect(() => {
+    const expoOut = (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t));
+
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.0,
+      easing: expoOut,
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
       smoothWheel: true,
+      syncTouch: false,
+      wheelMultiplier: 0.9,
+      respectReducedMotion: false,
     });
     window.__lenis = lenis;
 
     lenis.on('scroll', ScrollTrigger.update);
 
-    const tick = (time: number) => {
-      lenis.raf(time * 1000);
+    let rafId: number;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
     };
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    rafId = requestAnimationFrame(raf);
+
+    const handleAnchorClick = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement).closest('a[href^="#"]');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (!href || href === '#' || href === '#!') return;
+      const targetEl = document.querySelector(href);
+      if (targetEl) {
+        e.preventDefault();
+        lenis.scrollTo(targetEl as HTMLElement, {
+          offset: -70,
+          duration: 1.2,
+          easing: expoOut,
+        });
+      }
+    };
+
+    document.addEventListener('click', handleAnchorClick);
 
     return () => {
-      gsap.ticker.remove(tick);
+      cancelAnimationFrame(rafId);
+      document.removeEventListener('click', handleAnchorClick);
       lenis.destroy();
       if (window.__lenis === lenis) {
         delete window.__lenis;
