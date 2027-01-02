@@ -1,0 +1,8 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Gorod Logistics",
+    "identifier": "gorod-logistics.vercel.app"
+  },
+  "entries": []
+}

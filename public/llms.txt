@@ -1,0 +1,24 @@
+# Gorod Logistics
+
+> Licensed Public Customs-Bonded Warehouse (CBW License TRV1U001, Bond No. 2002591018) and integrated freight operations in Thiruvananthapuram, Kerala, India, serving UK & India air and sea cargo corridors.
+
+Gorod Logistics (Gorod International Agency Pvt. Ltd.) provides customs-bonded warehousing under Section 57 of the Indian Customs Act 1962, FCL & LCL container handling, road haulage, calibrated ±5 kg weighbridge verification, and outward Ex-Bond gatepass clearance.
+
+## Core Pages
+
+- [Home](https://gorod-logistics.vercel.app/): Overview of freight, fleet, containers, and customs-bonded warehousing operations.
+- [Services](https://gorod-logistics.vercel.app/services): Bonded custody, air & sea cargo handling, road dispatch, and Ex-Bond release services.
+- [Facilities](https://gorod-logistics.vercel.app/facilities): Warehouse infrastructure, loading bays, perimeter security, and weighbridge capabilities.
+- [About Us](https://gorod-logistics.vercel.app/about): Company profile, statutory licence details (TRV1U001), and operational standards.
+- [Contact](https://gorod-logistics.vercel.app/contact): Location in Valiyathura, Thiruvananthapuram, and cargo enquiry form.
+
+## Published Tariffs & Documentation
+
+- [Air Cargo Tariff](https://gorod-logistics.vercel.app/tariffs/air-cargo): Published handling and storage tariff schedule for air cargo consignments.
+- [Sea Cargo Tariff](https://gorod-logistics.vercel.app/tariffs/sea-cargo): Published handling and storage tariff schedule for sea freight consignments.
+- [Facility SOP (PDF)](https://gorod-logistics.vercel.app/sop/GL-BWH-SOP-01.pdf): Standard Operating Procedure manual for bonded warehouse intake, custody, and release.
+
+## Governance
+
+- [Warehouse Terms & Conditions](https://gorod-logistics.vercel.app/terms): Terms governing bonded custody, storage, and cargo release.
+- [Privacy Policy](https://gorod-logistics.vercel.app/privacy): Privacy and data handling policy.
