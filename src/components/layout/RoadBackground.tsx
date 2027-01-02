@@ -16,38 +16,41 @@ interface VariantRoadMetrics {
   heroRoadCenterRatio: number;
   heroRoadHeightRatio: number;
   heroRoadTargetRatio: number;
+  heroZoom: number;
 }
 
 const VARIANT_CONFIG: Record<BackgroundVariant, VariantRoadMetrics> = {
   night: {
     slices: [
-      { id: 1, src: '/new%20bg%20night.png' },
+      { id: 1, src: '/Hero%20Night%20Clean.jpg' },
       { id: 2, src: '/2.png' },
       { id: 3, src: '/3.png' },
       { id: 4, src: '/footer1.png' },
     ],
-    // Highway asphalt spans y=382..610 (center 496/941 = 0.527, height 228/941 = 0.242; 0.205 sizes truck to clear curbs cleanly)
-    heroRoadCenterRatio: 0.527,
+    // 1:1 matched pair with single dashed centerline at y=402/756 (0.5317)
+    heroRoadCenterRatio: 0.5317,
     heroRoadHeightRatio: 0.205,
     heroRoadTargetRatio: 0.455,
+    heroZoom: 1.22,
   },
   day: {
     slices: [
-      { id: 1, src: '/Hero%20Day.png' },
+      { id: 1, src: '/Hero%20Day%20Clean.jpg' },
       { id: 2, src: '/2%20day.png' },
       { id: 3, src: '/3%20day.png' },
       { id: 4, src: '/Footer%20day.png' },
     ],
-    heroRoadCenterRatio: 0.506,
-    heroRoadHeightRatio: 0.188,
+    // 1:1 matched pair with single dashed centerline at y=402/756 (0.5317)
+    heroRoadCenterRatio: 0.5317,
+    heroRoadHeightRatio: 0.205,
     heroRoadTargetRatio: 0.455,
+    heroZoom: 1.22,
   },
 };
 
 const RAW_W = 1672;
 const RAW_H = 941;
 const ASPECT = RAW_W / RAW_H;
-const HERO_ZOOM = 1.22;
 
 export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night' }) => {
   const {
@@ -55,6 +58,7 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
     heroRoadCenterRatio,
     heroRoadHeightRatio,
     heroRoadTargetRatio,
+    heroZoom,
   } = VARIANT_CONFIG[variant];
   const trackRef = useRef<HTMLDivElement>(null);
   const sliceRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -91,8 +95,8 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
 
       // Zoom slice 0 slightly and align highway center cleanly without exposing slice edges
       const baseCenterInSlice = secH * heroRoadCenterRatio;
-      const minCenterInSlice = secH - secH * (1 - heroRoadCenterRatio) * HERO_ZOOM;
-      const maxCenterInSlice = secH * heroRoadCenterRatio * HERO_ZOOM;
+      const minCenterInSlice = secH - secH * (1 - heroRoadCenterRatio) * heroZoom;
+      const maxCenterInSlice = secH * heroRoadCenterRatio * heroZoom;
       const desiredCenterInSlice = heroCropTop + vh * heroRoadTargetRatio;
       const clampedCenterInSlice = Math.max(
         minCenterInSlice,
@@ -100,11 +104,11 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
       );
       const heroShiftY = clampedCenterInSlice - baseCenterInSlice;
       const viewportRoadY = clampedCenterInSlice - heroCropTop;
-      const roadDeckH = Math.round(secH * heroRoadHeightRatio * HERO_ZOOM);
+      const roadDeckH = Math.round(secH * heroRoadHeightRatio * heroZoom);
 
       if (heroImgRef.current) {
         heroImgRef.current.style.transformOrigin = `50% ${heroRoadCenterRatio * 100}%`;
-        heroImgRef.current.style.transform = `translate3d(0, ${heroShiftY}px, 0) scale(${HERO_ZOOM})`;
+        heroImgRef.current.style.transform = `translate3d(0, ${heroShiftY}px, 0) scale(${heroZoom})`;
       }
 
       document.documentElement.style.setProperty('--hero-road-y', `${Math.round(viewportRoadY)}px`);
@@ -144,7 +148,7 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
       window.removeEventListener('resize', updateSizing);
       resizeObserver.disconnect();
     };
-  }, [sections, heroRoadCenterRatio, heroRoadHeightRatio, heroRoadTargetRatio]);
+  }, [sections, heroRoadCenterRatio, heroRoadHeightRatio, heroRoadTargetRatio, heroZoom]);
 
   return (
     <div

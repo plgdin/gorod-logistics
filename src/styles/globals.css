@@ -455,6 +455,39 @@
   transform: scale(0.95);
 }
 
+.header__theme-btn svg {
+  transition: transform 320ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .header__theme-btn:hover svg {
+    transform: rotate(18deg) scale(1.06);
+  }
+}
+
+/* View Transition API circular iris wipe for Night <-> Day toggle */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  will-change: clip-path, transform, filter;
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+  transform-origin: center center;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+::view-transition-group(root) {
+  animation-duration: 760ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .header__theme-btn.--over-light,
 .header.--light-surface .header__theme-btn {
   color: #191919;

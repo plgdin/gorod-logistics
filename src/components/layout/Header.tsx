@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { smoothScrollTo } from '../../utils/smoothScroll';
@@ -29,8 +30,72 @@ export const Header: React.FC<HeaderProps> = ({
   const isHome = isHomePath(pathname);
   const isDayMode = pathname === '/day';
 
-  const handleThemeToggle = () => {
-    navigate(isDayMode ? '/' : '/day', { replace: true });
+  // Preload alternate hero image so the circular wipe never flashes a blank frame
+  useEffect(() => {
+    if (!isHome) return;
+    ['/Hero%20Night%20Clean.jpg', '/Hero%20Day%20Clean.jpg'].forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, [isHome]);
+
+  const handleThemeToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const nextPath = isDayMode ? '/' : '/day';
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => {
+        ready: Promise<void>;
+      };
+    };
+
+    if (!doc.startViewTransition) {
+      navigate(nextPath, { replace: true });
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(rect.left + rect.width / 2);
+    const y = Math.round(rect.top + rect.height / 2);
+    const endRadius =
+      Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) * 1.04;
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        navigate(nextPath, { replace: true });
+      });
+    });
+
+    transition.ready
+      .then(() => {
+        const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+        const duration = 760;
+
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration,
+            easing,
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+
+        document.documentElement.animate(
+          {
+            transform: ['scale(1)', 'scale(1.018)'],
+            filter: ['brightness(1)', 'brightness(0.86)'],
+          },
+          {
+            duration,
+            easing,
+            pseudoElement: '::view-transition-old(root)',
+          }
+        );
+      })
+      .catch(() => undefined);
   };
 
   useEffect(() => {

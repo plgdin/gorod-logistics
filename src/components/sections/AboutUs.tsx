@@ -73,18 +73,32 @@ export const AboutUs: React.FC = () => {
         }
       );
 
-      gsap.from('.about-anim-fade', {
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 75%',
-          onEnter: () => setHasAnimated(true),
-        },
-        y: 28,
-        opacity: 0,
-        duration: 0.8,
-        stagger: 0.1,
-        ease: 'power3.out',
-      });
+      gsap.fromTo(
+        '.about-anim-fade',
+        { y: 18, opacity: 0.92 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          stagger: 0.06,
+          ease: 'power3.out',
+          immediateRender: false,
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 92%',
+            once: true,
+            onEnter: () => setHasAnimated(true),
+          },
+        }
+      );
+
+      // Ensure counter triggers immediately if section is already in view
+      if (section.getBoundingClientRect().top < window.innerHeight * 0.95) {
+        setHasAnimated(true);
+      }
+
+      ScrollTrigger.refresh();
     }, section);
 
     return () => ctx.revert();
