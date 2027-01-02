@@ -21,7 +21,7 @@ const CATEGORIES_BY_VARIANT: Record<BackgroundVariant, FreightCategory[]> = {
     {
       id: 'containers',
       word: 'CONTAINERS',
-      subtitle: 'FCL & LCL bonded bay storage, port clearance, and calibrated ±5 kg checks.',
+      subtitle: 'FCL & LCL bonded bay storage, port clearance, and calibrated ±5\u00A0kg checks.',
       imageSrc: '/new%20truck%20white.png',
       alt: 'Gorod Logistics 40ft night container truck',
     },
@@ -51,7 +51,7 @@ const CATEGORIES_BY_VARIANT: Record<BackgroundVariant, FreightCategory[]> = {
     {
       id: 'containers',
       word: 'CONTAINERS',
-      subtitle: 'FCL & LCL bonded bay storage, port clearance, and calibrated ±5 kg checks.',
+      subtitle: 'FCL & LCL bonded bay storage, port clearance, and calibrated ±5\u00A0kg checks.',
       imageSrc: '/GOROD%20Logistics%20Container%20Truck.png',
       alt: 'Gorod Logistics 40ft container truck',
     },
@@ -380,8 +380,10 @@ export const Hero: React.FC<HeroProps> = ({ bgVariant = 'night' }) => {
         <div className="main-screen__sub-row">
           <p className="main-screen__subtitle">
             {categories[activeIdx]?.subtitle ?? categories[0].subtitle}
-            <br />
-            Bonded custody from air &amp; sea ports to every inland hub.
+            <span className="main-screen__subtitle-extra">
+              <br />
+              Bonded custody from air &amp; sea ports to every inland hub.
+            </span>
           </p>
 
           <a

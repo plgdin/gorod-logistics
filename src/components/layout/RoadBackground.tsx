@@ -97,9 +97,9 @@ export const RoadBackground: React.FC<RoadBackgroundProps> = ({ variant = 'night
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
-      // Each slice covers at least vh and vw while preserving aspect ratio
-      const secH = Math.max(vh, Math.round(vw / ASPECT));
-      const secW = Math.max(vw, Math.round(secH * ASPECT));
+      // Each slice covers at least vh and vw (+4px overscan to prevent sub-pixel edge slivers on DPR screens)
+      const secH = Math.max(vh, Math.round(vw / ASPECT)) + 2;
+      const secW = Math.max(vw, Math.round(secH * ASPECT)) + 4;
 
       // Center slice 0 vertically when viewport is wider than 16:9
       heroCropTop = Math.round(Math.max(0, secH - vh) / 2);
